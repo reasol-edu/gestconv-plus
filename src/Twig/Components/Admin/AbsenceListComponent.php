@@ -28,13 +28,13 @@ class AbsenceListComponent extends AbstractController
     #[LiveProp]
     public AcademicYear $year;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $dateFrom = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $dateTo = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $teacherId = '';
 
     public function __construct(

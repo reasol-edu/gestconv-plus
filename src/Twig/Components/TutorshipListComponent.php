@@ -32,16 +32,16 @@ class TutorshipListComponent extends AbstractController
     #[LiveProp]
     public Teacher $viewer;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $search = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $groupId = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $sort = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $sortDir = 'asc';
 
     public function __construct(

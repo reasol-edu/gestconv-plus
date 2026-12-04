@@ -127,6 +127,18 @@ agrupan por tipo y se filtran mientras se escribe, sin distinguir mayúsculas ni
   [Reservas](09-reservas.md) está habilitada para el centro, también **Reservar recurso** y **Ver el
   calendario de reservas** (no se ofrecen al consultar un curso pasado).
 
+## Los filtros se guardan en la dirección {#filtros-en-la-direccion}
+
+Al filtrar un listado (partes, sanciones, notas, salidas, incidencias, reservas, actividades, Mi tutoría y los
+listados de administración), la búsqueda, los filtros y el orden se añaden a la dirección de la página. Así:
+
+- al **recargar** la página o **volver atrás** desde un parte, el listado sigue filtrado como lo dejaste;
+- puedes **guardar el enlace** en favoritos o **enviarlo** a un compañero: lo abrirá con los mismos filtros
+  (y verá solo lo que su perfil le permita ver);
+- **Limpiar filtros** deja la dirección sin ellos.
+
+La página en la que estabas no se guarda: el listado vuelve a empezar por la primera.
+
 ## Exportar un listado a Excel {#exportar-un-listado-a-excel}
 
 Los listados de **partes**, **sanciones**, **notas**, **historial de notificaciones** y **Mi tutoría**

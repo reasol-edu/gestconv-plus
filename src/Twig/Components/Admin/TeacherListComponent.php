@@ -20,7 +20,7 @@ class TeacherListComponent extends AbstractController
     use DefaultActionTrait;
     use PaginatedListTrait;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $search = '';
 
     public function __construct(

@@ -44,32 +44,32 @@ class ResourceBookingListComponent extends AbstractController
     #[LiveProp]
     public EducationalCentre $centre;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $scope = self::SCOPE_MINE;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $categoryId = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $resourceId = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $teacherId = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $groupId = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $status = '';
 
     /** Filtro de incidencias: '' (todas), 'to_receive', 'open' o 'any'. */
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $issue = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $dateFrom = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $dateTo = '';
 
     public function __construct(

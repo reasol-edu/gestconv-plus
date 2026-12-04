@@ -27,19 +27,19 @@ class SanctionListComponent extends AbstractController
     #[LiveProp]
     public EducationalCentre $centre;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $search = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public bool $effectiveToday = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public bool $pendingOnly = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public bool $pendingTasksOnly = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public bool $pendingSenecaOnly = false;
 
     /** @var Paginator<Sanction>|null */

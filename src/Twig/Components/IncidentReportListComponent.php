@@ -27,27 +27,27 @@ class IncidentReportListComponent extends AbstractController
     #[LiveProp]
     public EducationalCentre $centre;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $search = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public bool $ownOnly = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $groupId = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $dateFrom = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $dateTo = '';
 
     /** '' = all, '1' = only serious, '0' = only non-serious */
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $serious = '';
 
     /** '' = all, '1' = expelled, '0' = not expelled */
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $expelled = '';
 
     public function __construct(

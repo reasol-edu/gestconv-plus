@@ -40,29 +40,29 @@ class IssueListComponent extends AbstractController
     #[LiveProp]
     public EducationalCentre $centre;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $search = '';
 
     /** '' = abiertas (abiertas y en proceso); 'all' = todas; o un estado concreto. */
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $status = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $typeId = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $priorityId = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $scope = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public bool $overdueOnly = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $sort = 'created';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $sortDir = 'desc';
 
     /** @var list<string> ids de las incidencias marcadas para el cambio en bloque */

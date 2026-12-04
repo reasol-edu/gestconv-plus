@@ -35,10 +35,10 @@ class DailyNoteStudentListComponent extends AbstractController
     #[LiveProp(writable: true)]
     public string $typeId = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $search = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $groupId = '';
 
     /** @var list<DailyNoteType>|null */
