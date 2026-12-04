@@ -30,8 +30,9 @@ for (const dir of ['partes', 'notas', 'sanciones', 'salidas', 'buscar', 'alumnad
 const browser = await chromium.launch({ args: ['--lang=es-ES'] });
 
 async function hideToolbar(page) {
-    // Además de la barra de depuración, la cabecera fija se suelta para que no tape las capturas de elementos.
-    await page.addStyleTag({ content: 'div[id^="sfwdt"] { display: none !important; } header.sticky { position: static !important; }' });
+    // Además de la barra de depuración, la cabecera fija y la barra de envío de los formularios largos se sueltan para
+    // que no tapen las capturas de elementos.
+    await page.addStyleTag({ content: 'div[id^="sfwdt"] { display: none !important; } header.sticky, .form-actions-sticky { position: static !important; }' });
 }
 
 async function login(page, username, password) {

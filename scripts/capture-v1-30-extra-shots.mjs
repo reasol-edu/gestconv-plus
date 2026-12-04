@@ -51,7 +51,9 @@ if (page.url().includes('/seleccion/centro')) {
 }
 
 // ── Analítica de convivencia ─────────────────────────────────────────────────────────────────────────
-await open(`/centro/${centreId}/informes/analitica`);
+// Con rango explícito: por defecto la analítica usa las fechas del curso (15/09/2025–14/09/2026), y la demo fecha sus
+// partes alrededor de su «hoy» (octubre de 2026).
+await open(`/centro/${centreId}/informes/analitica?from=2026-09-01&to=2026-10-05`);
 await page.waitForTimeout(500);
 await page.screenshot({ path: `${root}/informes/informes-analitica.png` });
 

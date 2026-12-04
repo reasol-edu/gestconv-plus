@@ -15,8 +15,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * TEMPORAL — salidas de demostración para las capturas de la sección Salidas (manual y fichas). Se
  * ejecuta tras migrate + fixtures (--append) + tmp:seed-shots sobre una BD desechable. Las salidas se
- * fechan respecto a «ahora» = SHOTS_NOW (por defecto, el lunes 2026-10-05 09:30 UTC), el mismo reloj
- * que fija el router de capturas. No debe commitearse en src/Command: ver scripts/seed/README.md.
+ * fechan respecto a «ahora» = SHOTS_NOW (por defecto, el lunes 2026-10-05 09:30), en la zona horaria de la
+ * aplicación (APP_TIMEZONE, Europe/Madrid por defecto): el mismo reloj que fija el router de capturas
+ * (scripts/seed/index-clock.php). Con UTC, las salidas quedaban dos horas en el futuro y los cronómetros
+ * salían a cero. No debe commitearse en src/Command: ver scripts/seed/README.md.
  */
 #[AsCommand(name: 'tmp:seed-exits', description: 'Siembra salidas y un pase prioritario para las capturas (desechable).')]
 final class TmpSeedExitsCommand extends Command
@@ -30,7 +32,7 @@ final class TmpSeedExitsCommand extends Command
     {
         $centre = $this->em->createQuery("SELECT c FROM App\\Entity\\EducationalCentre c WHERE c.name LIKE '%Ada Lovelace%'")->getSingleResult();
         $year   = $centre->getActiveAcademicYear();
-        $now    = new \DateTimeImmutable(getenv('SHOTS_NOW') ?: '2026-10-05 09:30:00', new \DateTimeZone('UTC'));
+        $now    = new \DateTimeImmutable(getenv('SHOTS_NOW') ?: '2026-10-05 09:30:00', new \DateTimeZone(getenv('APP_TIMEZONE') ?: 'Europe/Madrid'));
 
         $teacher = fn (string $u) => $this->em->createQuery('SELECT t FROM App\Entity\Teacher t WHERE t.username = :u')->setParameter('u', $u)->getSingleResult();
         $roberto = $teacher('roberto.guerrero');

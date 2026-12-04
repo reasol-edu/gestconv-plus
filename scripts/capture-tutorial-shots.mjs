@@ -11,7 +11,8 @@ for (const dir of ['sanciones', 'alumnado', 'buscar', 'centro', 'ajustes', 'admi
 const browser = await chromium.launch({ args: ['--lang=es-ES'] });
 
 async function hideToolbar(page) {
-    await page.addStyleTag({ content: 'div[id^="sfwdt"] { display: none !important; }' });
+    // La barra de envío fija de los formularios largos se suelta: en las capturas taparía la parte de abajo.
+    await page.addStyleTag({ content: 'div[id^="sfwdt"] { display: none !important; } .form-actions-sticky { position: static !important; }' });
 }
 
 async function login(page, username, password) {

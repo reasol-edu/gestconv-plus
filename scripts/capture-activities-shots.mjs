@@ -75,7 +75,16 @@ await admin.fill('#start_time', '09:30');
 await admin.fill('#end_time', '10:15');
 await admin.fill('#name', 'Charla sobre el acoso escolar');
 await admin.fill('#description', 'Charla de prevención para el alumnado de 1º ESO A, a cargo de la orientadora.');
-await admin.fill('#location', 'Salón de actos');
+// El lugar también es un Tom Select que admite escribir uno nuevo: se crea la opción y se elige.
+await admin.evaluate(() => {
+    const select = document.getElementById('location');
+    const option = Array.from(select.options).find((o) => o.textContent.trim() === 'Salón de actos');
+    if (option) {
+        select.tomselect.setValue(option.value);
+    } else {
+        select.tomselect.createItem('Salón de actos');
+    }
+});
 await admin.fill('#organizing_department', 'Orientación');
 // El coordinador se elige en un Tom Select: se fija el valor por la API del propio componente.
 await admin.evaluate(() => {

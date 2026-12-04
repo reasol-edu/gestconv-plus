@@ -200,6 +200,19 @@ navegador. No requiere descargarla de ninguna tienda ni instalar nada aparte.
 En ambos casos queda un icono de GestConv+ en la pantalla de inicio del dispositivo que abre la
 aplicación a pantalla completa.
 
+### Cómo se ve en el móvil {#como-se-ve-en-el-movil}
+
+Todas las pantallas se adaptan al ancho del móvil: el menú lateral se abre con el botón de arriba a la
+izquierda, los accesos directos del inicio pasan a una columna y los filtros de los listados ocupan el ancho
+de la pantalla. En los formularios largos, como el **nuevo parte** o la **nueva sanción**, los botones
+**Cancelar** y **Guardar** quedan **fijos al pie de la pantalla** mientras se rellena: no hace falta bajar
+hasta el final para guardar.
+
+![En el móvil: la pantalla de inicio, el listado de partes, el nuevo parte con los botones fijos abajo y «Quién está fuera»](img/movil/movil-pantallas.png)
+
+Cuando una pantalla tarda en responder (al filtrar un listado, por ejemplo), aparece una **barra fina en lo alto**
+que indica que está trabajando.
+
 ### Avisos en el móvil {#avisos-en-el-movil}
 
 Si en tu centro está activada (ver [Avisos push al móvil](13-administrar-la-plataforma.md#avisos-push-al-movil)),
