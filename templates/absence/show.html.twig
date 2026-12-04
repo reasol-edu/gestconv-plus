@@ -24,7 +24,7 @@
                     {{ ux_icon('heroicons:user-plus', {class: 'h-3.5 w-3.5'}) }}{{ 'absence.badge.has_substitute'|trans({}, 'admin') }}
                 </p>
             {% endif %}
-            {% if not is_granted('absence.edit', absence) and absence.endDate < date() %}
+            {% if not is_granted('absence.edit', absence) and absence.endDate < app_now() %}
                 <p class="mt-1 text-xs text-gray-400">{{ 'absence.locked_past_end_date'|trans({}, 'admin') }}</p>
             {% endif %}
         </div>

@@ -9,7 +9,7 @@
                 {% if last is null %}
                     {{ 'system.backup_status.none'|trans({}, 'admin') }}
                 {% else %}
-                    {{ 'system.backup_status.stale'|trans({'%days%': ((date().timestamp - last) / 86400)|round(0, 'floor'), '%date%': last|date('d/m/Y H:i')}, 'admin') }}
+                    {{ 'system.backup_status.stale'|trans({'%days%': ((app_now().timestamp - last) / 86400)|round(0, 'floor'), '%date%': last|date('d/m/Y H:i')}, 'admin') }}
                 {% endif %}
             </span>
         </p>
