@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
-use App\Attribute\CurrentCentre;
 use App\Controller\TranslatorTrait;
 use App\Entity\CentreSettingValue;
 use App\Entity\EducationalCentre;
@@ -12,6 +11,7 @@ use App\Entity\SettingDefinition;
 use App\Entity\SettingFile;
 use App\Entity\SettingType;
 use App\Repository\CentreSettingValueRepository;
+use App\Repository\EducationalCentreRepository;
 use App\Repository\SettingDefinitionRepository;
 use App\Repository\SettingFileRepository;
 use App\Security\Voter\EducationalCentreVoter;
@@ -29,7 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[Route('/ajustes/plantillas-pdf/{key}')]
+/** Plantillas PDF de un centro. El centro va en la URL, no se toma del seleccionado en la sesión (puede ser otro). */
+#[Route('/centro/{centreId}/ajustes/plantillas-pdf/{key}')]
 class SettingPdfTemplateController extends AbstractController
 {
     use TranslatorTrait;
@@ -48,12 +49,13 @@ class SettingPdfTemplateController extends AbstractController
         private readonly AppSettings $appSettings,
         private readonly EntityManagerInterface $em,
         private readonly UploadLimits $uploadLimits,
+        private readonly EducationalCentreRepository $centres,
     ) {}
 
     #[Route('/subir', name: 'app_settings_pdf_template_upload', methods: ['POST'])]
-    public function upload(string $key, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
+    public function upload(string $centreId, string $key, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
+        $centre = $this->requireCentre($centreId);
         $definition = $this->requireDefinition($key);
 
         if (!$this->isCsrfTokenValid('settings_pdf_template_' . $key, $request->request->getString('_token'))) {
@@ -97,9 +99,9 @@ class SettingPdfTemplateController extends AbstractController
     }
 
     #[Route('/eliminar', name: 'app_settings_pdf_template_delete', methods: ['POST'])]
-    public function delete(string $key, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
+    public function delete(string $centreId, string $key, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
+        $centre = $this->requireCentre($centreId);
         $definition = $this->requireDefinition($key);
 
         if (!$this->isCsrfTokenValid('settings_pdf_template_delete_' . $key, $request->request->getString('_token'))) {
@@ -124,9 +126,9 @@ class SettingPdfTemplateController extends AbstractController
     }
 
     #[Route('/descargar', name: 'app_settings_pdf_template_download', methods: ['GET'])]
-    public function download(string $key, #[CurrentCentre] EducationalCentre $centre): Response
+    public function download(string $centreId, string $key): Response
     {
-        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
+        $centre = $this->requireCentre($centreId);
         $definition = $this->requireDefinition($key);
 
         $value = $this->centreValues->findByDefinitionAndCentre($definition, $centre);
@@ -162,6 +164,14 @@ class SettingPdfTemplateController extends AbstractController
         }
 
         $this->appSettings->invalidate();
+    }
+
+    private function requireCentre(string $centreId): EducationalCentre
+    {
+        $centre = $this->centres->findById($centreId) ?? throw $this->createNotFoundException();
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
+
+        return $centre;
     }
 
     private function requireDefinition(string $key): SettingDefinition

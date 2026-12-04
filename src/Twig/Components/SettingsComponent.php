@@ -7,6 +7,7 @@ namespace App\Twig\Components;
 use App\Entity\EducationalCentre;
 use App\Entity\SettingDefinition;
 use App\Entity\Teacher;
+use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AppSettings;
 use App\Service\NonTeachingAccess;
 use App\Service\SettingsManager;
@@ -38,6 +39,13 @@ class SettingsComponent extends AbstractController
     #[LiveProp]
     public string $scope = 'teacher';
 
+    /**
+     * Centro cuyos ajustes se editan con el ámbito 'centre': el de la URL (`/centro/{id}/ajustes`), nunca el seleccionado en la
+     * sesión, que puede ser otro (quien administra varios centros, o quien es docente de uno y directiva de otro).
+     */
+    #[LiveProp]
+    public ?EducationalCentre $centre = null;
+
     /** Key of the last saved/reset setting — used for inline feedback. */
     #[LiveProp]
     public string $lastSaved = '';
@@ -63,7 +71,8 @@ class SettingsComponent extends AbstractController
      */
     public function getRows(): array
     {
-        $rows = $this->settingsManager->getRows($this->scope, $this->centreForScope(), $this->teacherForScope());
+        $this->denyUnlessAllowed();
+        $rows =$this->settingsManager->getRows($this->scope, $this->centreForScope(), $this->teacherForScope());
 
         // El personal no docente solo configura lo que le afecta: el correo y los avisos de incidencias.
         if ($this->scope === 'teacher' && $this->nonTeaching->isRestricted($this->security->getUser())) {
@@ -83,6 +92,7 @@ class SettingsComponent extends AbstractController
     #[LiveAction]
     public function save(#[LiveArg] string $key, #[LiveArg] string $value): void
     {
+        $this->denyUnlessAllowed();
         $outcome = $this->settingsManager->save(
             $this->scope,
             $key,
@@ -101,6 +111,7 @@ class SettingsComponent extends AbstractController
     #[LiveAction]
     public function toggleLock(#[LiveArg] string $key): void
     {
+        $this->denyUnlessAllowed();
         $this->settingsManager->toggleLock($this->scope, $key, $this->centreForScope());
         $this->appSettings->invalidate();
     }
@@ -114,15 +125,31 @@ class SettingsComponent extends AbstractController
         $this->appSettings->invalidate();
     }
 
-    /** Centre is required for the 'centre' scope; used opportunistically (for lock inheritance) in 'teacher' scope. */
+    /**
+     * Cada acción comprueba que quien la hace puede tocar estos ajustes (no basta con que pudiera abrir la página: la petición
+     * del componente es otra): los globales, la administración de la plataforma; los de un centro, su dirección.
+     */
+    private function denyUnlessAllowed(): void
+    {
+        match ($this->scope) {
+            'global'  => $this->denyAccessUnlessGranted('ROLE_ADMIN'),
+            'centre'  => $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $this->centre ?? throw $this->createAccessDeniedException()),
+            'teacher' => $this->teacherForScope(),
+            default   => throw $this->createAccessDeniedException(),
+        };
+    }
+
+    /**
+     * El ámbito 'centre' usa el centro de la página; el 'teacher', el seleccionado en la sesión, solo para heredar los
+     * bloqueos del centro en el que se trabaja.
+     */
     private function centreForScope(): ?EducationalCentre
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($this->scope === 'centre' && $centre === null) {
-            throw $this->createAccessDeniedException();
+        if ($this->scope === 'centre') {
+            return $this->centre ?? throw $this->createAccessDeniedException();
         }
 
-        return $centre;
+        return $this->tenant->getSelectedCentre();
     }
 
     private function teacherForScope(): ?Teacher

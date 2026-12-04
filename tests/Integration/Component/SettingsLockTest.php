@@ -59,7 +59,7 @@ class SettingsLockTest extends ControllerTestCase
 
         $this->loginAs($admin, $centre);
 
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('toggleLock', ['key' => 'email.notifications']);
 
         $this->em->clear();
@@ -88,7 +88,7 @@ class SettingsLockTest extends ControllerTestCase
         [$admin, $centre] = $this->makeAdminWithCentre();
         $this->loginAs($admin, $centre);
 
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('toggleLock', ['key' => 'email.notifications']);
 
         $def    = $this->em->getRepository(SettingDefinition::class)->findOneBy(['key' => 'email.notifications']);
@@ -108,7 +108,7 @@ class SettingsLockTest extends ControllerTestCase
 
         $this->loginAs($admin, $centre);
 
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('save', ['key' => 'email.notifications', 'value' => 'true']);
 
         $def         = $this->em->getRepository(SettingDefinition::class)->findOneBy(['key' => 'email.notifications']);

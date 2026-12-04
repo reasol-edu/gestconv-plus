@@ -142,7 +142,7 @@ class SettingPdfTemplateControllerTest extends ControllerTestCase
         $this->persist($teacher);
         $this->loginAs($teacher, $centre);
 
-        $this->client->request('POST', '/ajustes/plantillas-pdf/reports.incident_pdf_template/subir', [
+        $this->client->request('POST', $this->base($centre) . 'reports.incident_pdf_template/subir', [
             '_token' => 'irrelevant-since-denied-before-csrf-check',
         ], ['file' => $this->makePdfFile('P')]);
 
@@ -154,7 +154,7 @@ class SettingPdfTemplateControllerTest extends ControllerTestCase
         [$admin, $centre] = $this->makeScenario();
         $this->loginAs($admin, $centre);
 
-        $this->client->request('POST', '/ajustes/plantillas-pdf/reports.does_not_exist/subir', [
+        $this->client->request('POST', $this->base($centre) . 'reports.does_not_exist/subir', [
             '_token' => 'irrelevant-since-404-before-csrf-check',
         ], ['file' => $this->makePdfFile('P')]);
 
@@ -202,7 +202,7 @@ class SettingPdfTemplateControllerTest extends ControllerTestCase
 
         $this->uploadFile($centre, 'reports.incident_pdf_template', $this->makePdfFile('P'));
 
-        $this->client->request('GET', '/ajustes/plantillas-pdf/reports.incident_pdf_template/descargar');
+        $this->client->request('GET', $this->base($centre) . 'reports.incident_pdf_template/descargar');
 
         self::assertResponseIsSuccessful();
         self::assertSame('application/pdf', $this->client->getResponse()->headers->get('Content-Type'));
@@ -214,7 +214,7 @@ class SettingPdfTemplateControllerTest extends ControllerTestCase
         [$admin, $centre] = $this->makeScenario();
         $this->loginAs($admin, $centre);
 
-        $this->client->request('GET', '/ajustes/plantillas-pdf/reports.incident_pdf_template/descargar');
+        $this->client->request('GET', $this->base($centre) . 'reports.incident_pdf_template/descargar');
 
         self::assertResponseStatusCodeSame(404);
     }
@@ -246,7 +246,7 @@ class SettingPdfTemplateControllerTest extends ControllerTestCase
 
         $this->client->request(
             'POST',
-            '/ajustes/plantillas-pdf/' . $key . '/subir',
+            $this->base($centre) . $key . '/subir',
             ['_token' => $token],
             ['file' => $file],
         );
@@ -256,7 +256,12 @@ class SettingPdfTemplateControllerTest extends ControllerTestCase
     {
         $token = $this->crawlToken($centre, 'form[action$="' . $key . '/eliminar"] [name="_token"]');
 
-        $this->client->request('POST', '/ajustes/plantillas-pdf/' . $key . '/eliminar', ['_token' => $token]);
+        $this->client->request('POST', $this->base($centre) . $key . '/eliminar', ['_token' => $token]);
+    }
+
+    private function base(EducationalCentre $centre): string
+    {
+        return '/centro/' . $centre->getId()->toRfc4122() . '/ajustes/plantillas-pdf/';
     }
 
     /** Fetches the centre settings page and reads a CSRF token off one of its embedded forms. */

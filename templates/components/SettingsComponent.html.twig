@@ -272,11 +272,11 @@
                                     {{ ux_icon('heroicons:document', {class: 'h-4 w-4 shrink-0 text-gray-400'}) }}
                                     <span class="flex-1 min-w-0 truncate text-gray-700">{{ stored }}</span>
                                     <span class="shrink-0 text-xs text-gray-400">{{ (row.storedFile.size / 1024)|round }} KB</span>
-                                    <a href="{{ path('app_settings_pdf_template_download', {key: key}) }}"
+                                    <a href="{{ path('app_settings_pdf_template_download', {centreId: centre.id.toRfc4122, key: key}) }}"
                                        class="shrink-0 text-xs font-medium text-forest-600 hover:text-forest-700">
                                         {{ 'settings.pdf_template.view'|trans({}, 'settings') }}
                                     </a>
-                                    <form method="post" action="{{ path('app_settings_pdf_template_delete', {key: key}) }}" class="shrink-0">
+                                    <form method="post" action="{{ path('app_settings_pdf_template_delete', {centreId: centre.id.toRfc4122, key: key}) }}" class="shrink-0">
                                         <input type="hidden" name="_token" value="{{ csrf_token('settings_pdf_template_delete_' ~ key) }}">
                                         <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-700">
                                             {{ 'settings.pdf_template.delete'|trans({}, 'settings') }}
@@ -284,7 +284,7 @@
                                     </form>
                                 </div>
                             {% else %}
-                                <form method="post" action="{{ path('app_settings_pdf_template_upload', {key: key}) }}" enctype="multipart/form-data">
+                                <form method="post" action="{{ path('app_settings_pdf_template_upload', {centreId: centre.id.toRfc4122, key: key}) }}" enctype="multipart/form-data">
                                     <input type="hidden" name="_token" value="{{ csrf_token('settings_pdf_template_' ~ key) }}">
                                     <twig:Form:PdfDropzone id="pdf-template-{{ keySlug }}" name="file"
                                                        submitLabel="{{ 'settings.pdf_template.upload'|trans({}, 'settings') }}" />
