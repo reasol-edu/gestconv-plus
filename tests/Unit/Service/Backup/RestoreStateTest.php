@@ -68,6 +68,31 @@ class RestoreStateTest extends TestCase
         self::assertFalse(is_file($this->dir . '/restore.lock'), 'Y se limpia el bloqueo abandonado.');
     }
 
+    public function testALockHeldOnAnotherHostIsNotJudgedByItsPid(): void
+    {
+        // Docker: la restauración corre en el contenedor de la aplicación y el worker, en otro, comparte var/ pero no ve ese
+        // proceso. Para él el PID no existe, y antes borraba el bloqueo a mitad de restauración.
+        $this->writeLock(['started' => time() - 30, 'pid' => 4_194_000, 'host' => 'otro-contenedor', 'by' => 'a', 'file' => 'f.zip']);
+
+        self::assertTrue($this->state->isRunning());
+        self::assertTrue(is_file($this->dir . '/restore.lock'), 'El bloqueo de otra máquina no se toca.');
+    }
+
+    public function testALockHeldOnAnotherHostStillExpiresWithAge(): void
+    {
+        $this->writeLock(['started' => time() - 5 * 3600, 'pid' => 4_194_000, 'host' => 'otro-contenedor', 'by' => 'a', 'file' => 'f.zip']);
+
+        self::assertFalse($this->state->isRunning());
+    }
+
+    public function testThePidIsRecordedWithTheHost(): void
+    {
+        $this->state->acquire('admin', 'copia.zip');
+        $this->state->attachPid((int) getmypid());
+
+        self::assertSame(gethostname(), $this->state->lockInfo()['host']);
+    }
+
     public function testALockThatNeverGotAProcessExpiresAfterAMinute(): void
     {
         $this->writeLock(['started' => time() - 30, 'pid' => 0, 'by' => 'a', 'file' => 'f.zip']);

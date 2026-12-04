@@ -12,6 +12,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * - Mientras el bloqueo existe, la aplicación responde 503 (ver RestoreGuardSubscriber). El bloqueo guarda el PID y la hora de
  *   inicio: si el proceso ha muerto o pasan unas horas se considera abandonado, para que un fallo no deje el sitio caído.
+ *   Guarda también la máquina del proceso: solo allí se puede saber si sigue vivo (en Docker, el worker es otro contenedor).
  * - Las sesiones creadas antes de la última restauración se cierran: los usuarios de la copia pueden no ser los mismos.
  *
  * Usa `time()` y no el reloj de la aplicación a propósito: se compara con la hora de creación de la sesión, que PHP calcula
@@ -41,10 +42,15 @@ class RestoreState
         $info = $this->readJson($lock);
         $started = is_int($info['started'] ?? null) ? $info['started'] : (int) @filemtime($lock);
         $pid     = is_int($info['pid'] ?? null) ? $info['pid'] : 0;
+        $host    = is_string($info['host'] ?? null) ? $info['host'] : null;
 
         // Sin PID es que el proceso hijo todavía no ha arrancado: si tarda más de un minuto, no arrancó (y no se quedará esperando horas).
         $neverStarted = $pid === 0 && time() - $started > self::NO_PID_AFTER;
-        if (time() - $started > self::STALE_AFTER || $neverStarted || ($pid > 0 && !$this->isAlive($pid))) {
+        // El PID solo dice algo en la máquina (o el contenedor) donde corre la restauración. En Docker el worker es otro contenedor
+        // que comparte var/ pero no ve los procesos de la aplicación: para él, el PID no existiría y daría por abandonado un
+        // bloqueo vivo. Desde otra máquina solo cuenta la antigüedad; la propia aplicación sí detecta un proceso muerto.
+        $died = $pid > 0 && ($host === null || $host === self::hostname()) && !$this->isAlive($pid);
+        if (time() - $started > self::STALE_AFTER || $neverStarted || $died) {
             @unlink($lock);
 
             return false;
@@ -78,7 +84,8 @@ class RestoreState
         if ($info === []) {
             return;
         }
-        $info['pid'] = $pid;
+        $info['pid']  = $pid;
+        $info['host'] = self::hostname();
         file_put_contents($this->lockPath(), json_encode($info, JSON_THROW_ON_ERROR));
     }
 
@@ -168,6 +175,14 @@ class RestoreState
         }
 
         return $clean;
+    }
+
+    /** Nombre de la máquina; en Docker, el de cada contenedor (por defecto, su identificador). */
+    private static function hostname(): string
+    {
+        $name = gethostname();
+
+        return $name === false ? '' : $name;
     }
 
     private function isAlive(int $pid): bool
