@@ -178,7 +178,7 @@
                     {{ 'incident.field.occurred_at'|trans({}, 'admin') }}
                 </label>
                 <input type="datetime-local" id="occurred_at" name="occurred_at"
-                       value="{{ formData.occurredAt ?? '' ? formData.occurredAt : 'now'|date('Y-m-d\\TH:i') }}"
+                       value="{{ formData.occurredAt ?? '' ? formData.occurredAt : app_now()|date('Y-m-d\\TH:i') }}"
                        {% if errors.occurred_at is defined %}aria-invalid="true"{% endif %}
                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-900
                               focus:border-forest-500 focus:bg-white focus:outline-none focus:ring-3 focus:ring-forest-500/20 transition-colors">
@@ -322,7 +322,8 @@
         </div>
 
         {# ── Botones ────────────────────────────────────────────────────── #}
-        <div class="flex items-center justify-end gap-3">
+        {# Fijos al pie de la ventana mientras se recorre el formulario, que es largo: siempre a mano. #}
+        <div class="form-actions-sticky sticky bottom-0 z-20-mx-2 flex items-center justify-end gap-3 rounded-t-2xl border-t border-gray-200 bg-white/95 px-2 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/80">
             <a href="{{ path('app_incidents_index') }}"
                class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700
                       hover:bg-gray-50 transition-colors">
