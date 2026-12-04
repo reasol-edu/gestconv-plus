@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.41.0] - 2026-12-04
+
+### Added
+
+- **Los filtros de los listados se guardan en la dirección de la página.** La búsqueda, los filtros y el orden de partes, sanciones, notas, salidas, incidencias, reservas, actividades, Mi tutoría y los listados de administración viajan en la URL: al recargar o volver atrás el listado sigue filtrado, y el enlace se puede guardar o compartir (cada cual ve solo lo que su perfil le permite). Solo aparecen los filtros que se usan.
+- **Botones de envío fijos en los formularios largos.** En el nuevo parte, su edición, la nueva sanción y su edición, Cancelar y Guardar quedan fijos al pie de la ventana mientras se rellena.
+- **Indicador de «trabajando».** Cuando una pantalla que se actualiza sin recargar tarda en responder, el puntero lo indica y aparece una barra fina en lo alto de la ventana.
+- Manual: los filtros en la dirección y una vista de la aplicación en el móvil (capítulo 3); todas las capturas regeneradas con la versión actual.
+
+### Changed
+
+- Listado de partes: en vez de «1 conducta(s)» se ve la conducta (la grave primero), con «+N» si hay más; los desplegables de filtro de partes y notas dicen «Todos los grupos», «Cualquier gravedad» o «Todos los tipos» en lugar de un «Todos» genérico.
+- Las plantillas PDF de un centro se gestionan en `/centro/{id}/ajustes/plantillas-pdf/…` (el centro va en la dirección).
+- `update-ubuntu.sh` comprueba el paquete contra `SHA256SUMS` antes de parar los servicios y se renueva solo con el script publicado en la última versión, también comprobado; cada versión publica ese script y su suma. `install-ubuntu.sh` ya no acepta una versión sin `SHA256SUMS`. **Si tienes activada la actualización automática con temporizador** (`setup-update-timer.sh`), vuelve a ejecutar `setup-update-timer.sh` una vez tras instalar esta versión: tu copia de `gestconv-update.sh` es anterior y no se renueva sola.
+
+### Fixed
+
+- **Docker: el worker ya no borra el bloqueo de una restauración en curso.** El worker corre en otro contenedor y no ve el proceso que restaura: daba el bloqueo por abandonado y lo borraba en menos de un minuto, con lo que la web dejaba de responder «en mantenimiento» a mitad de la restauración. Introducido en la 1.39.1; las instalaciones nativas (Ubuntu, Plesk) no estaban afectadas.
+- **Los ajustes de un centro eran los del centro seleccionado en la sesión, no los de la página.** Quien administra varios centros podía cambiar los de otro sin saberlo, y quien dirige un centro y da clase en otro podía cambiar los de este último. Ahora se usan los del centro de la dirección y cada guardado o bloqueo comprueba los permisos.
+- Dependencias actualizadas (Symfony 8.1.12–8.1.13, Symfony UX 3.8, Twig 3.31, Doctrine DBAL 4.6 y ORM 3.8): `composer audit` vuelve a quedar sin avisos (entre ellos, un salto de autorización en Live Components y XSS en ux-icons).
+- «Hace N días» en las notificaciones pendientes, los días sin copia de seguridad, la hora propuesta en una comunicación y si una ausencia ya pasó se calculan con el reloj de la aplicación.
+- Un id de filtro que no es válido en un listado se descarta en vez de dar un error.
+
 ## [1.40.0] - 2026-11-24
 
 ### Added
