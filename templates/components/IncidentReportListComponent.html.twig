@@ -34,9 +34,10 @@
                         data-model="norender|groupId"
                         data-action="change->live#action"
                         data-live-action-param="resetPage"
+                        aria-label="{{ 'incident.filter.group'|trans({}, 'admin') }}"
                         class="rounded-lg border border-gray-200 bg-white py-2 pl-3 pr-8 text-sm text-gray-700
                                focus:border-forest-500 focus:outline-none focus:ring-3 focus:ring-forest-500/20 transition-colors shrink-0 min-w-[8rem] w-full sm:w-auto">
-                    <option value="">{{ 'incident.filter.all'|trans({}, 'admin') }}</option>
+                    <option value="">{{ 'incident.filter.all_groups'|trans({}, 'admin') }}</option>
                     {% for group in groups %}
                         <option value="{{ group.id.toRfc4122 }}"
                                 {{ groupId == group.id.toRfc4122 ? 'selected' : '' }}>
@@ -50,9 +51,10 @@
             <select data-model="norender|serious"
                     data-action="change->live#action"
                     data-live-action-param="resetPage"
+                    aria-label="{{ 'incident.filter.severity'|trans({}, 'admin') }}"
                     class="rounded-lg border border-gray-200 bg-white py-2 pl-3 pr-8 text-sm text-gray-700
                            focus:border-forest-500 focus:outline-none focus:ring-3 focus:ring-forest-500/20 transition-colors shrink-0 w-full sm:w-auto">
-                <option value="">{{ 'incident.filter.all'|trans({}, 'admin') }}</option>
+                <option value="">{{ 'incident.filter.all_severities'|trans({}, 'admin') }}</option>
                 <option value="1" {{ serious == '1' ? 'selected' : '' }}>{{ 'incident.filter.serious'|trans({}, 'admin') }}</option>
                 <option value="0" {{ serious == '0' ? 'selected' : '' }}>{{ 'behavior.badge.contrary'|trans({}, 'admin') }}</option>
             </select>
@@ -136,15 +138,22 @@
                                 <td data-label="{{ 'incident.col.behaviors'|trans({}, 'admin')|e('html_attr') }}"
                                     class="px-4 py-4">
                                     <div class="flex flex-wrap gap-1 sm:justify-start justify-end">
-                                        {% set hasSerious = report.behaviors|filter(b => b.serious)|length > 0 %}
+                                        {% set behaviors = report.behaviors|sort((a, b) => b.serious <=> a.serious) %}
+                                        {% set hasSerious = behaviors|filter(b => b.serious)|length > 0 %}
                                         {% if hasSerious %}
                                             <span class="inline-flex items-center rounded-full bg-red-100 text-red-700 px-2 py-0.5 text-xs font-medium">
                                                 {{ ux_icon('heroicons:exclamation-triangle', {class: 'h-3 w-3 mr-0.5'}) }}
                                                 {{ 'incident.badge.serious'|trans({}, 'admin') }}
                                             </span>
-                                        {% else %}
-                                            <span class="inline-flex items-center rounded-full bg-gray-100 text-gray-600 px-2 py-0.5 text-xs font-medium">
-                                                {{ 'incident.badge.behavior_count'|trans({'%count%': report.behaviors|length}, 'admin') }}
+                                        {% endif %}
+                                        {# La conducta (la grave primero) en vez de un recuento; el resto, en el «+N» y al pasar el ratón. #}
+                                        {% if behaviors is not empty %}
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 text-gray-700 px-2 py-0.5 text-xs font-medium max-w-[14rem]"
+                                                  title="{{ behaviors|map(b => b.name)|join(' · ') }}">
+                                                <span class="truncate">{{ (behaviors|first).name }}</span>
+                                                {% if behaviors|length > 1 %}
+                                                    <span class="shrink-0 text-gray-500">{{ 'incident.badge.more_behaviors'|trans({'%count%': behaviors|length - 1}, 'admin') }}</span>
+                                                {% endif %}
                                             </span>
                                         {% endif %}
                                         {% if report.expelledFromClass %}
