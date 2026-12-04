@@ -268,20 +268,17 @@ RELEASE_URL="https://github.com/reasol-edu/gestconv-plus/releases/download/v${VE
 echo "   Descargando gestconv-plus v${VERSION} (${ASSET_ARCH})..."
 # Primero a un fichero y se comprueba su suma contra SHA256SUMS de la release; solo después se
 # extrae. Las sumas viajan con la release: detectan una descarga corrupta o alterada por el
-# camino, no a quien pueda publicar una release. Las releases anteriores a la que empezó a
-# publicar SHA256SUMS no lo tienen: en ese caso se avisa y se continúa.
+# camino, no a quien pueda publicar una release.
 DL_TMP="$(mktemp)"
 SUMS_TMP="$(mktemp)"
 trap 'rm -f "$DL_TMP" "$SUMS_TMP"' EXIT
 curl -fsSL "${RELEASE_URL}/${TARBALL_NAME}" -o "$DL_TMP" || die "No se pudo descargar ${TARBALL_NAME}."
-if curl -fsSL "${RELEASE_URL}/SHA256SUMS" -o "$SUMS_TMP" 2> /dev/null; then
-    EXPECTED_SUM="$(awk -v f="$TARBALL_NAME" '{ n = $2; sub(/^\*/, "", n); if (n == f) { print $1; exit } }' "$SUMS_TMP")"
-    [[ -n "$EXPECTED_SUM" && "$(sha256sum "$DL_TMP" | awk '{ print $1 }')" == "$EXPECTED_SUM" ]] \
-        || die "La suma de verificación de ${TARBALL_NAME} no coincide con SHA256SUMS (o no figura): descarga corrupta o manipulada."
-    ok "Suma de verificación correcta"
-else
-    warn "La release v${VERSION} no publica SHA256SUMS: no se puede comprobar la integridad del paquete."
-fi
+curl -fsSL "${RELEASE_URL}/SHA256SUMS" -o "$SUMS_TMP" \
+    || die "No se pudo descargar SHA256SUMS de v${VERSION}: no se puede comprobar el paquete."
+EXPECTED_SUM="$(awk -v f="$TARBALL_NAME" '{ n = $2; sub(/^\*/, "", n); if (n == f) { print $1; exit } }' "$SUMS_TMP")"
+[[ -n "$EXPECTED_SUM" && "$(sha256sum "$DL_TMP" | awk '{ print $1 }')" == "$EXPECTED_SUM" ]] \
+    || die "La suma de verificación de ${TARBALL_NAME} no coincide con SHA256SUMS (o no figura): descarga corrupta o manipulada."
+ok "Suma de verificación correcta"
 sudo -u gestconvplus tar xzf - -C /opt/gestconv-plus --strip-components=1 < "$DL_TMP"
 ok "GestConv+ v${VERSION} extraído en /opt/gestconv-plus"
 

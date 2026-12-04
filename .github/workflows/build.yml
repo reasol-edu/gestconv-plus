@@ -293,16 +293,23 @@ jobs:
       contents: write
 
     steps:
+      # Antes de descargar los artefactos: el checkout limpia el directorio de trabajo.
+      - uses: actions/checkout@v4   # para publicar dist/update-ubuntu.sh
+
       - name: Descargar todos los artefactos
         uses: actions/download-artifact@v4
         with:
           pattern: gestconv-plus-*
           merge-multiple: true
 
-      # Sumas SHA256 de los paquetes: install-ubuntu.sh comprueba la descarga contra este fichero.
-      - name: Calcular las sumas de verificación
+      # Sumas SHA256 de los paquetes y del script de actualización: install-ubuntu.sh,
+      # update-ubuntu.sh y setup-update-timer.sh no instalan nada sin comprobarlo contra este
+      # fichero. El script se publica como asset de la release (en vez de leerse de la rama
+      # main) para que a los servidores solo llegue lo que se ha publicado.
+      - name: Preparar el script de actualización y las sumas de verificación
         run: |
-          sha256sum gestconv-plus-*.tar.gz gestconv-plus-*.zip > SHA256SUMS
+          cp dist/update-ubuntu.sh update-ubuntu.sh
+          sha256sum gestconv-plus-*.tar.gz gestconv-plus-*.zip update-ubuntu.sh > SHA256SUMS
           cat SHA256SUMS
 
       - name: Publicar GitHub Release
@@ -310,6 +317,7 @@ jobs:
         with:
           files: |
             SHA256SUMS
+            update-ubuntu.sh
             gestconv-plus-*.tar.gz
             gestconv-plus-*.zip
             gestconv-plus-manual-*.pdf

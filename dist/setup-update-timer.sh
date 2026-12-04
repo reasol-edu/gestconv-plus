@@ -51,9 +51,30 @@ id gestconvplus &> /dev/null \
 # ── descargar el script de actualización ──────────────────────────────────────
 step "Descargando gestconv-update.sh"
 
-curl -fsSL https://raw.githubusercontent.com/reasol-edu/gestconv-plus/main/dist/update-ubuntu.sh \
-    -o "$UPDATE_SCRIPT" || die "No se pudo descargar update-ubuntu.sh."
-chmod +x "$UPDATE_SCRIPT"
+# Del script publicado con la última release (no de la rama main), comprobado contra el
+# SHA256SUMS de esa misma release antes de dejarlo en su sitio. Las releases anteriores a la
+# que empezó a publicarlo no lo traen: entonces se toma de la rama main, avisando; la copia
+# local se renueva sola, comprobada, en cuanto haya una release que lo publique.
+REPO="reasol-edu/gestconv-plus"
+TAG="$(curl -fsSL --max-time 30 "https://api.github.com/repos/${REPO}/releases/latest" \
+    | grep '"tag_name"' | head -1 | sed 's/.*"tag_name": *"\([^"]*\)".*/\1/')"
+[[ -n "$TAG" ]] || die "No se pudo obtener la última versión desde GitHub."
+RELEASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
+SCRIPT_TMP="$(mktemp)"
+SUMS_TMP="$(mktemp)"
+trap 'rm -f "$SCRIPT_TMP" "$SUMS_TMP"' EXIT
+if curl -fsSL "${RELEASE_URL}/update-ubuntu.sh" -o "$SCRIPT_TMP" 2> /dev/null; then
+    curl -fsSL "${RELEASE_URL}/SHA256SUMS" -o "$SUMS_TMP" || die "No se pudo descargar SHA256SUMS de ${TAG}."
+    EXPECTED_SUM="$(awk '{ n = $2; sub(/^\*/, "", n); if (n == "update-ubuntu.sh") { print $1; exit } }' "$SUMS_TMP")"
+    [[ -n "$EXPECTED_SUM" && "$(sha256sum "$SCRIPT_TMP" | awk '{ print $1 }')" == "$EXPECTED_SUM" ]] \
+        || die "La suma de verificación de update-ubuntu.sh no coincide con SHA256SUMS (o no figura)."
+    ok "Script de la release ${TAG}, suma de verificación correcta"
+else
+    warn "La release ${TAG} no publica update-ubuntu.sh: se toma de la rama main, sin comprobar."
+    curl -fsSL "https://raw.githubusercontent.com/${REPO}/main/dist/update-ubuntu.sh" -o "$SCRIPT_TMP" \
+        || die "No se pudo descargar update-ubuntu.sh."
+fi
+install -m 0755 "$SCRIPT_TMP" "$UPDATE_SCRIPT"
 ok "Guardado en ${UPDATE_SCRIPT}"
 
 # ── crear el servicio y el timer de systemd ───────────────────────────────────

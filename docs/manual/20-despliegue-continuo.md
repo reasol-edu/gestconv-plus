@@ -18,6 +18,15 @@ servicios, descarga y extrae el paquete nuevo, y los vuelve a arrancar. Si ya es
 versión no hace nada y termina en `0`, así que es seguro invocarlo repetidamente desde un timer o
 un webhook.
 
+!!! info "Comprobación de integridad"
+    Cada versión publica un fichero `SHA256SUMS` con las sumas de sus paquetes y del propio
+    script de actualización. El script no instala nada sin comprobar el paquete contra ese
+    fichero: si falta o no coincide, se detiene **antes de parar los servicios**, sin tocar la
+    instalación. Además, al arrancar se renueva a sí mismo con el script publicado en la última
+    versión (también comprobado), para que una copia antigua no se quede sin las correcciones
+    posteriores. Las sumas detectan una descarga corrupta o alterada por el camino; no protegen
+    frente a quien pueda publicar una versión.
+
 Descárgalo a la instalación:
 
 ```bash

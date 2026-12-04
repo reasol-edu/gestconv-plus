@@ -512,6 +512,9 @@ O, si ya tienes el script descargado (por ejemplo, tras clonar el repositorio):
 sudo bash install-ubuntu.sh
 ```
 
+El paquete descargado se comprueba contra las sumas SHA256 publicadas con la versión
+(`SHA256SUMS`); si no coinciden, la instalación se detiene.
+
 El script solicita el **nombre de dominio**, la **contraseña de la base de datos**, la **dirección de
 correo remitente** (opcional) y el **modo de acceso**: HTTPS directo (opción por defecto), proxy
 inverso propio o Cloudflare Tunnel. Instala PostgreSQL, configura el cortafuegos, crea el
