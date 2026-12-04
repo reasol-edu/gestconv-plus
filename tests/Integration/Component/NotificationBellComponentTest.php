@@ -27,6 +27,8 @@ class NotificationBellComponentTest extends ControllerTestCase
 {
     use InteractsWithLiveComponents;
 
+    private static int $reportNumber = 0;
+
     public function testBellIncludesOwnPendingSanctionTask(): void
     {
         [$centre, $year, $course, $group, $teacher] = $this->makeScenario('task');
@@ -271,7 +273,7 @@ class NotificationBellComponentTest extends ControllerTestCase
             ->setActive(true);
         $report = (new IncidentReport())
             ->setAcademicYear($year)
-            ->setNumber(random_int(1, 1_000_000))
+            ->setNumber(++self::$reportNumber)   // la columna es SMALLINT en PostgreSQL y MySQL
             ->setStudent($student)
             ->setGroup($group)
             ->setRegisteredBy($creator)

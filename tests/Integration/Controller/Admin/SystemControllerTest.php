@@ -158,7 +158,7 @@ class SystemControllerTest extends ControllerTestCase
         $zip = new \ZipArchive();
         self::assertTrue($zip->open($zipFile));
         $manifest = json_decode((string) $zip->getFromName('manifest.json'), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('sqlite', $manifest['platform']);
+        self::assertSame(\App\Tests\Support\TestDatabase::platform($this->em->getConnection()), $manifest['platform']);
         self::assertArrayHasKey('teacher', $manifest['tables']);
         self::assertNotFalse($zip->locateName('data/teacher.ndjson'));
         $zip->close();

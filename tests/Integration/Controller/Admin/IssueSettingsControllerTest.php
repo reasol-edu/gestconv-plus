@@ -437,10 +437,15 @@ class IssueSettingsControllerTest extends ControllerTestCase
 
     private function findType(string $name): IssueType
     {
-        $found = $this->em->getRepository(IssueType::class)->findOneBy(['name' => $name]);
-        self::assertNotNull($found, $name);
+        // Coincidencia exacta: en MySQL la comparación de la consulta no distingue mayúsculas («mantenimiento» encontraría
+        // también «Mantenimiento» de otro centro).
+        $matches = array_values(array_filter(
+            $this->em->getRepository(IssueType::class)->findBy(['name' => $name]),
+            static fn (IssueType $type): bool => $type->getName() === $name,
+        ));
+        self::assertCount(1, $matches, $name);
 
-        return $found;
+        return $matches[0];
     }
 
     private function findPriority(string $name, ?EducationalCentre $centre = null): IssuePriority

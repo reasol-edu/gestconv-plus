@@ -10,6 +10,7 @@ use App\Entity\Teacher;
 use App\Service\Backup\BackupLibrary;
 use App\Service\Backup\BackupManifest;
 use App\Tests\Integration\RepositoryTestCase;
+use App\Tests\Support\TestDatabase;
 
 /** Copias guardadas en el servidor: listar, localizar por nombre exacto, guardar, borrar. */
 class BackupLibraryTest extends RepositoryTestCase
@@ -35,7 +36,7 @@ class BackupLibraryTest extends RepositoryTestCase
 
         self::assertMatchesRegularExpression('/^gestconv-copia-\d{8}-\d{6}\.zip$/', $stored->name);
         self::assertFileExists($this->dir . '/' . $stored->name);
-        self::assertSame('sqlite', $stored->manifest?->platform);
+        self::assertSame(TestDatabase::platform($this->em->getConnection()), $stored->manifest?->platform);
         self::assertTrue($stored->isRestorable());
 
         $list = $this->library->list();
@@ -116,7 +117,7 @@ class BackupLibraryTest extends RepositoryTestCase
         $zip = new \ZipArchive();
         $zip->open($path);
         $data = json_decode((string) $zip->getFromName('manifest.json'), true, 512, JSON_THROW_ON_ERROR);
-        $data['platform'] = 'postgresql';
+        $data['platform'] = TestDatabase::otherPlatform($this->em->getConnection());
         $zip->addFromString('manifest.json', json_encode($data, JSON_THROW_ON_ERROR));
         $zip->close();
 

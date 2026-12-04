@@ -99,7 +99,8 @@ class GroupRepository extends ServiceEntityRepository
             ->addOrderBy('g.name', \SortDirection::Ascending)
             ->addOrderBy('s.name.lastName', \SortDirection::Ascending)
             ->addOrderBy('s.name.firstName', \SortDirection::Ascending)
-            ->distinct()
+            // Sin DISTINCT: el fetch join ya devuelve cada grupo una vez (Doctrine agrupa las filas por entidad), y PostgreSQL y
+            // MySQL rechazan un SELECT DISTINCT ordenado por una columna (c.name) que no está en la lista de selección.
             ->getQuery()
             ->getResult();
     }

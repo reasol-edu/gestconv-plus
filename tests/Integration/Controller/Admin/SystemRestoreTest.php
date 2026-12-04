@@ -336,7 +336,7 @@ class SystemRestoreTest extends ControllerTestCase
         $zip  = new \ZipArchive();
         $zip->open($path);
         $manifest = json_decode((string) $zip->getFromName('manifest.json'), true, 512, JSON_THROW_ON_ERROR);
-        $manifest['platform'] = 'mysql';
+        $manifest['platform'] = \App\Tests\Support\TestDatabase::otherPlatform($this->em->getConnection());
         $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
         $zip->close();
 

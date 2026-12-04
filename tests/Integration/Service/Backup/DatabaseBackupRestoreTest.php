@@ -18,6 +18,7 @@ use App\Service\Backup\DatabaseRestore;
 use App\Service\Backup\SchemaMigrator;
 use App\Service\Backup\SchemaTouchedException;
 use App\Tests\Integration\RepositoryTestCase;
+use App\Tests\Support\TestDatabase;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Symfony\Component\Uid\Uuid;
@@ -66,7 +67,7 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
         $manifest = $this->backup->create($path);
 
         self::assertSame(BackupManifest::FORMAT, $manifest->format);
-        self::assertSame('sqlite', $manifest->platform);
+        self::assertSame(TestDatabase::platform($this->db), $manifest->platform);
         self::assertSame(1, $manifest->tables['educational_centre']['rows']);
         self::assertSame(1, $manifest->tables['academic_year']['rows']);
         self::assertSame(1, $manifest->tables['group_tutor']['rows'], 'Las tablas de unión sin entidad también entran.');
@@ -102,8 +103,10 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
         $this->em->clear();
 
         self::assertSame(1, $restored['group']);
-        // Como los guarda Doctrine en SQLite: un texto con los 16 bytes del UUID (no un BLOB).
-        self::assertSame('text', $this->db->fetchOne('SELECT typeof(id) FROM "group"'));
+        if (TestDatabase::platform($this->db) === 'sqlite') {
+            // Como los guarda Doctrine en SQLite: un texto con los 16 bytes del UUID (no un BLOB).
+            self::assertSame('text', $this->db->fetchOne('SELECT typeof(id) FROM "group"'));
+        }
 
         self::assertSame(1, $restored['educational_centre'], 'La restauración vacía lo que no estaba en la copia.');
         self::assertNull($this->em->getRepository(EducationalCentre::class)->findOneBy(['code' => '41009999']));
@@ -153,31 +156,33 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
     public function testACopyOfAnotherPlatformOrSchemaIsRefusedBeforeTouchingAnything(): void
     {
         $this->world();
-        $this->db->executeStatement('CREATE TABLE doctrine_migration_versions (version VARCHAR(191) PRIMARY KEY, executed_at DATETIME, execution_time INTEGER)');
-        $this->db->executeStatement("INSERT INTO doctrine_migration_versions (version) VALUES ('DoctrineMigrations\\Version20260101000083')");
+        $this->db->executeStatement('CREATE TABLE doctrine_migration_versions (version VARCHAR(191) PRIMARY KEY, executed_at TIMESTAMP NULL, execution_time INTEGER)');
+        // Como parámetro: en MySQL la barra invertida de un literal SQL es un carácter de escape.
+        $this->db->executeStatement('INSERT INTO doctrine_migration_versions (version) VALUES (?)', ['DoctrineMigrations\Version20260101000083']);
 
         $manifest = $this->backup->create($this->zipPath());
         self::assertSame('DoctrineMigrations\Version20260101000083', $manifest->schemaVersion);
         self::assertSame([], $this->restore->problems($manifest));
 
-        $otherPlatform = new BackupManifest(1, '1.0.0', $manifest->schemaVersion, 'postgresql', $manifest->createdAt, $manifest->tables, []);
+        $here          = TestDatabase::platform($this->db);
+        $otherPlatform = new BackupManifest(1, '1.0.0', $manifest->schemaVersion, TestDatabase::otherPlatform($this->db), $manifest->createdAt, $manifest->tables, []);
         self::assertStringContainsString('misma plataforma', implode(' ', $this->restore->problems($otherPlatform)));
 
         // Una copia de una migración anterior que la aplicación conoce se admite (se reconstruye el esquema y se migra después).
-        $older = new BackupManifest(1, '1.30.0', 'DoctrineMigrations\Version20260101000079', 'sqlite', $manifest->createdAt, $manifest->tables, []);
+        $older = new BackupManifest(1, '1.30.0', 'DoctrineMigrations\Version20260101000079', $here, $manifest->createdAt, $manifest->tables, []);
         self::assertSame([], $this->restore->problems($older));
         self::assertTrue($this->restore->needsRebuild($older));
         self::assertFalse($this->restore->needsRebuild($manifest));
 
         // Una de una migración que esta aplicación no trae (de una versión posterior) se rechaza antes de tocar nada.
-        $newer = new BackupManifest(1, '9.0.0', 'DoctrineMigrations\Version29990101000000', 'sqlite', $manifest->createdAt, $manifest->tables, []);
+        $newer = new BackupManifest(1, '9.0.0', 'DoctrineMigrations\Version29990101000000', $here, $manifest->createdAt, $manifest->tables, []);
         $text  = implode(' ', $this->restore->problems($newer));
         self::assertStringContainsString('no conoce', $text);
         self::assertStringContainsString('9.0.0', $text);
 
         $withoutTable = $manifest->tables;
         unset($withoutTable['group_tutor']);
-        self::assertStringContainsString('group_tutor', implode(' ', $this->restore->problems(new BackupManifest(1, '1', $manifest->schemaVersion, 'sqlite', $manifest->createdAt, $withoutTable, []))));
+        self::assertStringContainsString('group_tutor', implode(' ', $this->restore->problems(new BackupManifest(1, '1', $manifest->schemaVersion, $here, $manifest->createdAt, $withoutTable, []))));
 
         $before = (int) $this->db->fetchOne('SELECT COUNT(*) FROM educational_centre');
         try {

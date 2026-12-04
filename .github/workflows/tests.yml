@@ -53,3 +53,126 @@ jobs:
 
       - name: Ejecutar tests
         run: php bin/phpunit
+
+  # Análisis estático y comprobaciones que PHPUnit no ve: tipos (PHPStan, nivel máximo), avisos de
+  # seguridad de las dependencias, sintaxis de plantillas, YAML y scripts de despliegue, y el
+  # cableado del contenedor de servicios.
+  analisis:
+    runs-on: ubuntu-latest
+
+    env:
+      APP_ENV: test
+      APP_SECRET: test-secret-for-ci-only
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: intl, pdo_sqlite, mbstring, ctype, dom, iconv, libxml
+          coverage: none
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Instalar dependencias
+        run: composer install --prefer-dist --no-interaction
+
+      - name: Avisos de seguridad de las dependencias
+        run: composer audit
+
+      # PHPStan lee el contenedor compilado del entorno dev (phpstan.dist.neon).
+      - name: Compilar el contenedor de dev
+        run: php bin/console cache:warmup
+        env:
+          APP_ENV: dev
+
+      - name: PHPStan
+        run: php vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      - name: Plantillas, YAML y contenedor
+        run: |
+          php bin/console lint:twig templates
+          php bin/console lint:yaml config translations
+          php bin/console lint:container
+
+      - name: Sintaxis de los scripts de despliegue
+        run: for f in dist/*.sh docker/*.sh; do bash -n "$f"; done
+
+  # La aplicación admite PostgreSQL y MySQL además de SQLite: las migraciones de cada plataforma y la
+  # batería completa se prueban también contra un servidor real.
+  bases-de-datos:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - db: postgresql
+            url: "postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8"
+          - db: mysql
+            url: "mysql://root:app@127.0.0.1:3306/app?serverVersion=8.4.0&charset=utf8mb4"
+
+    # Los dos servidores arrancan en los dos trabajos de la matriz (cuesta segundos); cada uno usa el suyo.
+    services:
+      postgresql:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U app" --health-interval 5s --health-timeout 5s --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: app
+          MYSQL_DATABASE: app_test
+        ports: ["3306:3306"]
+        options: --health-cmd "mysqladmin ping -papp" --health-interval 5s --health-timeout 5s --health-retries 20
+
+    env:
+      APP_ENV: test
+      APP_SECRET: test-secret-for-ci-only
+      DATABASE_URL: ${{ matrix.url }}
+      MIGRATIONS_PATH: migrations/${{ matrix.db }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: intl, pdo_sqlite, pdo_pgsql, pdo_mysql, mbstring, ctype, dom, iconv, libxml
+          coverage: none
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Instalar dependencias
+        run: composer install --prefer-dist --no-interaction
+
+      - name: Cachear binario de Tailwind
+        uses: actions/cache@v4
+        with:
+          path: var/tailwind/v4.1.11
+          key: tailwind-v4.1.11-linux-x64
+
+      - name: Compilar Tailwind CSS
+        run: php bin/console tailwind:build
+
+      - name: Calentar caché de test
+        run: php bin/console cache:warmup
+
+      - name: Pre-compilar íconos para los tests
+        run: php bin/console ux:icons:warm-cache
+
+      - name: Ejecutar tests
+        run: php bin/phpunit

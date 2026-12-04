@@ -11,8 +11,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Uid\Uuid;
 
-require_once __DIR__ . '/../../../migrations/sqlite/Version20260101000049.php';
-
 /**
  * La migración 049 repara los ids que antiguas migraciones sembraron en SQLite como texto de 36
  * caracteres o como blob, y que Doctrine no encuentra: Doctrine guarda el tipo uuid como un TEXTO con
@@ -24,6 +22,13 @@ final class SqliteUuidNormalizationMigrationTest extends TestCase
 
     protected function setUp(): void
     {
+        // La clase de la migración se llama igual en las tres carpetas: con la batería sobre PostgreSQL o MySQL, Doctrine
+        // carga la suya y cargar aquí la de SQLite la declararía dos veces.
+        if (!str_contains((string) ($_SERVER['MIGRATIONS_PATH'] ?? $_ENV['MIGRATIONS_PATH'] ?? 'migrations/sqlite'), 'sqlite')) {
+            self::markTestSkipped('Migración propia de SQLite: la batería corre sobre otra plataforma.');
+        }
+        require_once __DIR__ . '/../../../migrations/sqlite/Version20260101000049.php';
+
         $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
         $this->connection->executeStatement('PRAGMA foreign_keys = ON');
         $this->connection->executeStatement('CREATE TABLE parent (id CHAR(36) NOT NULL, name VARCHAR(20) NOT NULL, PRIMARY KEY(id))');

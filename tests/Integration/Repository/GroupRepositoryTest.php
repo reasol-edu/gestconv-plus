@@ -175,7 +175,7 @@ class GroupRepositoryTest extends RepositoryTestCase
         $this->persist($group);
 
         // Re-fetch centre without active year
-        [$centre] = $this->makeChain('41000008b');
+        [$centre] = $this->makeChain('4100008b');   // el código tiene 8 caracteres como máximo
         self::assertCount(0, $this->repo->findByActiveYearOfCentreOrderedByName($centre));
     }
 
@@ -294,7 +294,7 @@ class GroupRepositoryTest extends RepositoryTestCase
         [, , $course] = $this->makeChain('41000017');
         $this->persist($this->makeGroup($course, 'Grupo A'));
 
-        [$centre] = $this->makeChain('41000017b');
+        [$centre] = $this->makeChain('4100017b');   // el código tiene 8 caracteres como máximo
         self::assertCount(0, $this->repo->findByActiveYearOfCentreWithCourse($centre));
     }
 
