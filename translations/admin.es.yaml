@@ -2495,6 +2495,10 @@ activity_log.field.errors: 'Errores'
 sanction_category.cancel: 'Cancelar'
 
 # Títulos de los informes PDF (marcador {title} de los encabezados personalizables)
+# Encabezado y pie de fábrica de los PDF (PdfHeaderBuilder). Las llaves son marcadores que se rellenan al generar cada PDF.
+pdf.layout.course: 'Curso {academic_year}'
+pdf.layout.page: 'Página {page} de {pages}'
+pdf.layout.generated: 'Generado con %app% el {current_date} a las {current_time}'
 pdf.incident_report.title: 'Informe de parte de convivencia'
 pdf.sanction.title: 'Informe de sanción de convivencia'
 pdf.sanction.tasks_link.title: 'Tareas de la sanción'

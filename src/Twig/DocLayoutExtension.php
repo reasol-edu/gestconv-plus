@@ -9,6 +9,7 @@ use App\Service\AppSettingsInterface;
 use App\Service\PdfHeaderBuilder;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -23,11 +24,17 @@ final class DocLayoutExtension extends AbstractExtension
         private readonly AppSettingsInterface $settings,
         private readonly UrlGeneratorInterface $urls,
         private readonly ClockInterface $clock,
+        private readonly PdfHeaderBuilder $headers,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     public function getFunctions(): array
     {
-        return [new TwigFunction('doc_layout_sample', $this->sample(...))];
+        return [
+            new TwigFunction('doc_layout_sample', $this->sample(...)),
+            // El encabezado o pie de fábrica de un ajuste, con los textos traducidos (no se guarda en la base de datos).
+            new TwigFunction('doc_layout_default', $this->headers->defaultFor(...)),
+        ];
     }
 
     /** @return array<string, string> marcador => texto; `logo` y `logo2` son la dirección de la imagen ('' si no hay) */
@@ -37,10 +44,11 @@ final class DocLayoutExtension extends AbstractExtension
         $centre = $scope === 'centre' ? $centre : null;
 
         $sample = [
-            'title'         => 'Informe de parte de convivencia',
-            'centre_name'   => $centre?->getName() ?? 'IES Nombre del centro',
-            'city'          => $centre?->getCity() ?? 'Localidad',
-            'academic_year' => $centre?->getActiveAcademicYear()?->getName() ?? '2026-2027',
+            'title'         => $this->translator->trans('pdf.incident_report.title', [], 'admin'),
+            'centre_name'   => $centre?->getName() ?? $this->translator->trans('layout.sample.centre_name', [], 'settings'),
+            'city'          => $centre?->getCity() ?? $this->translator->trans('layout.sample.city', [], 'settings'),
+            // Sin centro (los ajustes globales), el curso que va de septiembre a septiembre alrededor de hoy.
+            'academic_year' => $centre?->getActiveAcademicYear()?->getName() ?? (static fn (int $y): string => $y . '-' . ($y + 1))((int) $now->format('Y') - ((int) $now->format('n') < 9 ? 1 : 0)),
             'current_date'  => $now->format('d/m/Y'),
             'current_time'  => $now->format('H:i'),
             'page'          => '1',

@@ -48,6 +48,8 @@ final class PdfHeaderBuilder
         private readonly LayoutHtml $layout,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
+        #[Autowire('%app.name%')]
+        private readonly string $appName = 'GestConv+',
     ) {}
 
     /** @param array<string, string|int> $placeholders claves sin llaves, p. ej. 'title' => 'Informe…' */
@@ -56,8 +58,9 @@ final class PdfHeaderBuilder
         $replacements = $this->replacements($centre, $placeholders);
         $images       = $this->logos($centre);
 
-        $header = $this->layoutHtml($images === [] ? self::HEADER : self::HEADER_LOGOS, $centre, $images === [] ? self::defaultHeader() : self::defaultHeaderWithLogos());
-        $footer = $this->layoutHtml(self::FOOTER, $centre, self::defaultFooter());
+        $headerKey = $images === [] ? self::HEADER : self::HEADER_LOGOS;
+        $header    = $this->layoutHtml($headerKey, $centre, $this->defaultFor($headerKey));
+        $footer    = $this->layoutHtml(self::FOOTER, $centre, $this->defaultFor(self::FOOTER));
         $margin = $this->settings->getForCentre(self::MARGIN, $centre);
 
         return new PdfHeader(
@@ -86,43 +89,69 @@ final class PdfHeaderBuilder
     }
 
     /**
-     * Encabezado con logotipos: cinco columnas, como los documentos habituales de los centros — el logotipo del centro, el texto (tres
-     * columnas en tres filas: centro y localidad, título, y curso, fecha y página) y el de la administración educativa, cada logotipo
-     * tan alto como las tres filas.
+     * El encabezado o el pie de fábrica de un ajuste (el que se usa mientras nadie escriba otro, y al que vuelve «Restaurar» en el
+     * editor). No se guarda en la base de datos: se compone aquí con los textos traducidos (translations/admin.*.yaml, «pdf.layout.*»).
      */
-    public static function defaultHeaderWithLogos(): string
+    public function defaultFor(string $key): string
+    {
+        return match ($key) {
+            self::HEADER_LOGOS => $this->defaultHeaderWithLogos(),
+            self::HEADER       => $this->defaultHeader(),
+            self::FOOTER       => $this->defaultFooter(),
+            default            => '',
+        };
+    }
+
+    /**
+     * Encabezado con logotipos: cuatro columnas, como los documentos habituales de los centros — el logotipo del centro, el texto (dos
+     * columnas en tres filas: centro y localidad, título, y curso y página) y el de la administración educativa, cada logotipo tan alto
+     * como las tres filas.
+     */
+    public function defaultHeaderWithLogos(): string
     {
         $logo = static fn (string $token): string => '<td rowspan="3" data-colwidth="360" style="' . self::CELL . '; text-align: center; vertical-align: middle"><p style="text-align: center">' . $token . '</p></td>';
 
         return '<table style="width: 100%; border-collapse: collapse"><tbody>'
             . '<tr>' . $logo('{logo}')
-            . '<td colspan="3" data-colwidth="400,300,284" style="' . self::CELL . '; text-align: center; vertical-align: middle; background-color: #e8ebf4"><p style="text-align: center"><strong>{centre_name} - {city}</strong></p></td>'
+            . '<td colspan="2" data-colwidth="492,492" style="' . self::CELL . '; text-align: center; vertical-align: middle; background-color: #e8ebf4"><p style="text-align: center"><strong>{centre_name} - {city}</strong></p></td>'
             . $logo('{logo2}') . '</tr>'
-            . '<tr><td colspan="3" style="' . self::CELL . '; text-align: center"><p style="text-align: center"><strong>{title}</strong></p></td></tr>'
-            . '<tr>' . self::bottomRow() . '</tr>'
+            . '<tr><td colspan="2" style="' . self::CELL . '; text-align: center"><p style="text-align: center"><strong>{title}</strong></p></td></tr>'
+            . '<tr>' . $this->bottomRow() . '</tr>'
             . '</tbody></table>';
     }
 
-    /** Encabezado sin logotipos: las tres columnas centrales del anterior. */
-    public static function defaultHeader(): string
+    /** Encabezado sin logotipos: las columnas centrales del anterior. */
+    public function defaultHeader(): string
     {
         return '<table style="width: 100%; border-collapse: collapse"><tbody>'
-            . '<tr><td colspan="3" data-colwidth="400,300,284" style="' . self::CELL . '; text-align: center; vertical-align: middle; background-color: #e8ebf4"><p style="text-align: center"><strong>{centre_name} - {city}</strong></p></td></tr>'
-            . '<tr><td colspan="3" style="' . self::CELL . '; text-align: center"><p style="text-align: center"><strong>{title}</strong></p></td></tr>'
-            . '<tr>' . self::bottomRow() . '</tr>'
+            . '<tr><td colspan="2" data-colwidth="492,492" style="' . self::CELL . '; text-align: center; vertical-align: middle; background-color: #e8ebf4"><p style="text-align: center"><strong>{centre_name} - {city}</strong></p></td></tr>'
+            . '<tr><td colspan="2" style="' . self::CELL . '; text-align: center"><p style="text-align: center"><strong>{title}</strong></p></td></tr>'
+            . '<tr>' . $this->bottomRow() . '</tr>'
             . '</tbody></table>';
     }
 
-    public static function defaultFooter(): string
+    public function defaultFooter(): string
     {
-        return '<p><span style="color: #6b7280">Generado con GestConv+ el {current_date} a las {current_time}</span></p>';
+        return '<p><span style="color: #6b7280">' . $this->text('pdf.layout.generated', ['%app%' => $this->appName]) . '</span></p>';
     }
 
-    private static function bottomRow(): string
+    /** El curso y la página (la fecha de generación ya la dice el pie). */
+    private function bottomRow(): string
     {
         $cell = static fn (string $content): string => '<td style="' . self::CELL . '; text-align: center"><p style="text-align: center">' . $content . '</p></td>';
 
-        return $cell('{academic_year}') . $cell('{current_date}') . $cell('Página {page} de {pages}');
+        return $cell($this->text('pdf.layout.course')) . $cell($this->text('pdf.layout.page'));
+    }
+
+    /**
+     * Un texto traducido, escapado para ir dentro del HTML. Los marcadores entre llaves ({academic_year}, {page}…) son parte del
+     * texto traducido: cada idioma los coloca donde le corresponde.
+     *
+     * @param array<string, string> $parameters
+     */
+    private function text(string $id, array $parameters = []): string
+    {
+        return htmlspecialchars($this->translator->trans($id, $parameters, 'admin'), ENT_QUOTES);
     }
 
     /** El HTML saneado de un encabezado o un pie: el del ajuste o, si se ha dejado vacío, el de fábrica. */

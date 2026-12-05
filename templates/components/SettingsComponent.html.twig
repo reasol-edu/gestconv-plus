@@ -262,15 +262,17 @@
 
                     {% elseif def.type.value == 'layout' %}
                         {# El encabezado o el pie de los documentos: un editor de tablas (Tiptap) fuera del morphing del LiveComponent. #}
+                        {# Sin valor propio ni heredado, el de fábrica (doc_layout_default: compuesto con los textos traducidos). #}
+                        {% set layoutDefault = def.defaultValue ?: doc_layout_default(key) %}
                         {% if parentLock is not null %}
                             <div class="w-full overflow-x-auto rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500 doc-layout-prose">
-                                {{ effective|sanitize_html('app.doc_layout') }}
+                                {{ (effective ?: layoutDefault)|sanitize_html('app.doc_layout') }}
                             </div>
                         {% else %}
                             {{ include('components/_doc_layout_editor.html.twig', {
                                 id: 'setting-layout-' ~ keySlug,
-                                value: displayValue ?? effective ?? '',
-                                default: def.defaultValue,
+                                value: displayValue ?? (effective ?: layoutDefault),
+                                default: layoutDefault,
                                 input: 'data-controller="setting-save" data-action="change->setting-save#save" data-setting-key="' ~ key|e('html_attr') ~ '"',
                                 sample_scope: scope,
                                 sample_centre: centre,

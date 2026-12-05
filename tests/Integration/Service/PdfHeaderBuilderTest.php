@@ -33,10 +33,8 @@ final class PdfHeaderBuilderTest extends KernelTestCase
 
         self::assertStringContainsString('IES Azahar - Sevilla', $html);
         self::assertStringContainsString('Informe de parte', $html);
-        self::assertStringContainsString('2026-2027', $html);
-        self::assertStringNotContainsString('Curso', $html);
-        self::assertStringContainsString('04/12/2026', $html);
-        self::assertStringNotContainsString('Fecha:', $html);
+        self::assertStringContainsString('Curso 2026-2027', $html);
+        self::assertStringNotContainsString('04/12/2026', $html, 'la fecha de generación la dice el pie, no el encabezado');
         self::assertStringContainsString('Página {PAGENO} de {nbpg}', $html);
         self::assertStringNotContainsString('{page}', $html);
         self::assertStringNotContainsString('<img', $html);
@@ -65,11 +63,30 @@ final class PdfHeaderBuilderTest extends KernelTestCase
         self::assertStringContainsString('Ana &lt;b&gt;&amp;&lt;/b&gt; Cía', $html);
     }
 
+    public function testTheBuiltInHeaderAndFooterAreComposedFromTranslations(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id, array $parameters = []): string => match ($id) {
+            'pdf.layout.course'    => 'Year {academic_year}',
+            'pdf.layout.page'      => 'Page {page} of {pages}',
+            'pdf.layout.generated' => strtr('Made with %app% <on> {current_date}', $parameters),
+            default                => $id,
+        });
+        $builder = $this->builder(translator: $translator);
+
+        $header = $this->headerHtml($builder->build($this->centre(), []));
+        self::assertStringContainsString('Year 2026-2027', $header);
+        self::assertStringContainsString('Page {PAGENO} of {nbpg}', $header);
+        self::assertStringNotContainsString('Curso', $header);
+
+        self::assertStringContainsString('Made with GestConv+ &lt;on&gt; {current_date}', $builder->defaultFor(PdfHeaderBuilder::FOOTER), 'escapado y con el nombre de la aplicación');
+    }
+
     public function testTheCourseOfTheDocumentWinsOverTheActiveOne(): void
     {
         $html = $this->headerHtml($this->builder()->build($this->centre(), ['academic_year' => '2024-2025']));
 
-        self::assertStringContainsString('2024-2025', $html);
+        self::assertStringContainsString('Curso 2024-2025', $html);
         self::assertStringNotContainsString('2026-2027', $html);
     }
 
@@ -114,15 +131,16 @@ final class PdfHeaderBuilderTest extends KernelTestCase
      * @param array<string, mixed>  $values valores por clave de ajuste (sin valor: el de fábrica)
      * @param array<string, string> $logos  bytes de imagen por clave de ajuste de logotipo
      */
-    private function builder(array $values = [], array $logos = []): PdfHeaderBuilder
+    private function builder(array $values = [], array $logos = [], ?TranslatorInterface $translator = null): PdfHeaderBuilder
     {
         self::bootKernel();
         $container = self::getContainer();
 
         $defaults = [
-            PdfHeaderBuilder::HEADER_LOGOS => PdfHeaderBuilder::defaultHeaderWithLogos(),
-            PdfHeaderBuilder::HEADER       => PdfHeaderBuilder::defaultHeader(),
-            PdfHeaderBuilder::FOOTER       => PdfHeaderBuilder::defaultFooter(),
+            // Sin valor por defecto guardado (migración 090): el de fábrica sale de los textos traducidos.
+            PdfHeaderBuilder::HEADER_LOGOS => '',
+            PdfHeaderBuilder::HEADER       => '',
+            PdfHeaderBuilder::FOOTER       => '',
             PdfHeaderBuilder::MARGIN       => 22,
             PdfHeaderBuilder::CLOSING      => '<p>En {city} a {current_day} de {current_month_name} de {current_year}</p>',
         ];
@@ -135,7 +153,7 @@ final class PdfHeaderBuilderTest extends KernelTestCase
         $layoutSanitizer = $container->get('html_sanitizer.sanitizer.app.doc_layout');
         $richSanitizer   = $container->get('html_sanitizer.sanitizer.app.rich_text');
         $layout          = $container->get(LayoutHtml::class);
-        $translator      = $container->get(TranslatorInterface::class);
+        $translator    ??= $container->get(TranslatorInterface::class);
         \assert($layoutSanitizer instanceof HtmlSanitizerInterface && $richSanitizer instanceof HtmlSanitizerInterface && $layout instanceof LayoutHtml && $translator instanceof TranslatorInterface);
 
         return new PdfHeaderBuilder($settings, $layoutSanitizer, $richSanitizer, $layout, $translator, new MockClock('2026-12-04 10:30:00'));

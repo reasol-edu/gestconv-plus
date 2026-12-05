@@ -76,9 +76,10 @@ abstract class ControllerTestCase extends WebTestCase
             // El encabezado, el pie y el texto final de todos los PDF (migración 089), con los valores de fábrica de PdfHeaderBuilder.
             ['centre.logo',                     SettingType::Image,    '', true, true, false, null, 200,    'settings.category.reports', 60, 1, null],
             ['centre.education_authority_logo', SettingType::Image,    '', true, true, false, null, 200,    'settings.category.reports', 60, 2, null],
-            ['reports.document_header_logos',   SettingType::Layout,   \App\Service\PdfHeaderBuilder::defaultHeaderWithLogos(), true, true, false, 0, 100000, 'settings.category.reports', 60, 3, null],
-            ['reports.document_header',         SettingType::Layout,   \App\Service\PdfHeaderBuilder::defaultHeader(), true, true, false, 0, 100000, 'settings.category.reports', 60, 4, null],
-            ['reports.document_footer',         SettingType::Layout,   \App\Service\PdfHeaderBuilder::defaultFooter(), true, true, false, 0, 100000, 'settings.category.reports', 60, 5, null],
+            // Encabezado y pie sin valor por defecto guardado (migración 090): el de fábrica lo compone PdfHeaderBuilder::defaultFor.
+            ['reports.document_header_logos',   SettingType::Layout,   '', true, true, false, 0, 100000, 'settings.category.reports', 60, 3, null],
+            ['reports.document_header',         SettingType::Layout,   '', true, true, false, 0, 100000, 'settings.category.reports', 60, 4, null],
+            ['reports.document_footer',         SettingType::Layout,   '', true, true, false, 0, 100000, 'settings.category.reports', 60, 5, null],
             ['reports.document_header_margin',  SettingType::Integer,  '22', true, true, false, 10, 80, 'settings.category.reports', 60, 6, null],
             ['reports.document_closing',        SettingType::RichText, '<p>En {city} a {current_day} de {current_month_name} de {current_year}</p>', true, true, false, 0, 5000, 'settings.category.reports', 60, 7, null],
             ['notifications.email_report_attach_pdf',   SettingType::Boolean, 'false', true, true, false, null, null, 'settings.category.email_alerts', 50, 90,  null],

@@ -468,10 +468,12 @@ más de 1,6 cm de alto y ajustados al ancho de su celda.
 que aún no ha subido logotipos no tiene huecos vacíos en sus documentos. De fábrica, los dos son una
 tabla como la de los documentos habituales de los centros:
 
-- con logotipos, cinco columnas: el logotipo del centro, el texto en tres filas («Centro -
-  Localidad» sobre fondo de color, el título del informe y, abajo, el curso, la fecha y «Página X de
-  Y») y el logotipo de la administración, cada logotipo tan alto como las tres filas;
-- sin logotipos, solo las tres columnas centrales.
+- con logotipos: el logotipo del centro, el texto en tres filas («Centro - Localidad» sobre fondo
+  de color, el título del informe y, abajo, «Curso 2025-2026» y «Página X de Y») y el logotipo de la
+  administración, cada logotipo tan alto como las tres filas;
+- sin logotipos, solo las columnas centrales.
+
+La fecha en que se genera el PDF no va en el encabezado: la dice el pie de página.
 
 ![El encabezado con logotipos en el editor, con la vista previa con los datos y los logotipos del centro](img/ajustes/ajustes-encabezado-documentos.png)
 

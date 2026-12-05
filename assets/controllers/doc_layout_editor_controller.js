@@ -104,12 +104,17 @@ export default class extends Controller {
             content: this.inputTarget.value || '',
             editorProps: { attributes: { class: 'doc-layout-prose doc-layout-editing min-h-24 px-3 py-2 text-xs focus:outline-none', 'aria-label': L.editor || '' } },
             onUpdate: () => {
+                this.restored = undefined;
                 this.queueSave();
                 this.renderPreview();
             },
             onBlur: () => this.save(),
             onTransaction: () => this.refresh(),
         });
+
+        // El editor normaliza el HTML que recibe (atributos, anchos de columna…): esa versión es el punto de partida, sin avisar a nadie.
+        // Si no, entrar y salir sin cambiar nada guardaría una copia del encabezado (o del de fábrica) como valor propio.
+        this.inputTarget.value = this.editor.isEmpty ? '' : this.editor.getHTML();
 
         this.build(L);
         this.refresh();
@@ -286,8 +291,13 @@ export default class extends Controller {
             rest.className = 'ml-auto flex items-center';
             this.toolbar.appendChild(rest);
             button(rest, icon('arrow-uturn-left'), L.restore, () => {
-                this.editor.commands.setContent(this.defaultHtmlValue);
-                this.save();
+                // Volver al de fábrica es quitar el valor propio (un valor vacío lo borra), no guardar una copia de él: así sigue
+                // los cambios del de fábrica y sus textos traducidos.
+                this.editor.commands.setContent(this.defaultHtmlValue, { emitUpdate: false });
+                clearTimeout(this.timer);
+                this.restored = this.editor.getHTML();
+                this.inputTarget.value = '';
+                this.inputTarget.dispatchEvent(new Event('change', { bubbles: true }));
                 this.renderPreview();
             }, () => false);
         }
@@ -344,7 +354,8 @@ export default class extends Controller {
     save() {
         clearTimeout(this.timer);
         const html = this.editor.isEmpty ? '' : this.editor.getHTML();
-        if (html === this.inputTarget.value) {
+        // Lo mismo que el de fábrica recién restaurado: no hay nada propio que guardar.
+        if (html === this.inputTarget.value || (this.restored !== undefined && html === this.restored)) {
             return;
         }
         this.inputTarget.value = html;
