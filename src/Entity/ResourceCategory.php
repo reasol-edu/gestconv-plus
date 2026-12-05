@@ -34,15 +34,15 @@ class ResourceCategory
     #[ORM\Column(length: 7, nullable: true)]
     private ?string $color = null;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
     /** Solo sus responsables y la dirección pueden reservar sus recursos. */
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $restricted = false;
 
     /** Las reservas de docentes que no gestionan la categoría quedan pendientes hasta que un responsable las valida. */
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $requiresApproval = false;
 
     /** Días máximos de antelación para reservar; null = el ajuste del centro (bookings.max_advance_days). */

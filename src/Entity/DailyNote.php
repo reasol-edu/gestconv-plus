@@ -50,7 +50,7 @@ class DailyNote
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $observations = null;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
     public function __construct()

@@ -25,7 +25,7 @@ class LocationOptionCategory implements CatalogCategoryInterface
     #[ORM\Column(length: 200)]
     private string $name;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => 0])]
     private int $position = 0;
 
     /** Dónde se ofrecen sus ubicaciones: solo en los partes o en todos los sitios. */

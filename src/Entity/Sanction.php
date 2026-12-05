@@ -54,7 +54,7 @@ class Sanction
     #[ORM\Column(type: Types::TEXT)]
     private string $details;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $noMeasureApplied = false;
 
     /**

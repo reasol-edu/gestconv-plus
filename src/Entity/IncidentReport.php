@@ -62,7 +62,7 @@ class IncidentReport
     #[ORM\Column(type: Types::TEXT)]
     private string $description;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $expelledFromClass = false;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]

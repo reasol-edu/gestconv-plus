@@ -19,14 +19,14 @@ class GroupTeacher
     private Uuid $id;
 
     #[ORM\ManyToOne(inversedBy: 'groupTeachers')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Group $group;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Teacher $teacher;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 255, options: ['default' => ''])]
     private string $subject;
 
     public function __construct(Group $group, Teacher $teacher, string $subject)

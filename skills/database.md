@@ -72,8 +72,24 @@ migrations were left alone on purpose: they already ran in every published versi
 `SELECT typeof(id), length(id) = 36, count(*) FROM <table> GROUP BY 1, 2` must say `text|0`, never `blob`
 or `text|1`; the real test is the ORM: `find()` a seeded row and save something that references it.
 
+### Migrations and the entity mapping must describe the same schema
+
+The test suite builds its tables from the **mapping** (`tests/Support/TestDatabase`), installations
+from the **migrations**. Whatever a migration adds (an `ON DELETE CASCADE`, a column `DEFAULT`, an
+index, `NOT NULL`) must also be in the entity: `#[ORM\JoinColumn(onDelete: 'CASCADE')]`,
+`#[ORM\Column(options: ['default' => …])]`, `#[ORM\Index(name: …, columns: […])]`. Otherwise the tests
+run on a schema nobody has, and a future `doctrine:migrations:diff` proposes undoing it.
+
+CI checks it: the PostgreSQL and MySQL jobs run every migration into a separate database and
+`tests/Integration/Doctrine/MigrationsMatchMappingTest` compares it with the mapping (it skips without
+`SCHEMA_DRIFT_DATABASE_URL`, and always on SQLite, whose introspection can't tell a uuid from text).
+It tolerates what changes nothing: index **names** (migrations keep the `idx_…` convention), column
+comments (`DC2Type`) and PostgreSQL `SERIAL` vs `IDENTITY`. Locally: migrate a disposable database,
+then run that test with `SCHEMA_DRIFT_DATABASE_URL` pointing at it (the URL is used as is, no `_test`
+suffix) and `DATABASE_URL` at an existing test database of the same platform.
+
 Verify manually against a disposable database before considering a migration done
-(there's no automated suite that runs them against all three platforms):
+(CI runs the migrations up on PostgreSQL and MySQL, but not `down()`, and not on SQLite):
 
 - SQLite: `DATABASE_URL="sqlite:////tmp/algo.sqlite" php bin/console doctrine:migrations:migrate`
   — note the **four** slashes for an absolute path (three fails with "unable to

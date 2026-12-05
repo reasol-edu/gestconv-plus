@@ -25,10 +25,10 @@ class IncidentBehaviorCategory implements CatalogCategoryInterface
     #[ORM\Column(length: 200)]
     private string $name;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $serious = false;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => 0])]
     private int $position = 0;
 
     public function getId(): Uuid

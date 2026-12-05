@@ -21,7 +21,7 @@ class Activity
     private Uuid $id;
 
     #[ORM\ManyToOne(inversedBy: 'activities')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Absence $absence;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]

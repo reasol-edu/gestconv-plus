@@ -19,7 +19,7 @@ class ActivityAttachment
     private Uuid $id;
 
     #[ORM\ManyToOne(inversedBy: 'attachments')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Activity $activity;
 
     #[ORM\Column(length: 255)]

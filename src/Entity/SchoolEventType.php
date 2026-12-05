@@ -30,10 +30,10 @@ class SchoolEventType implements CatalogEntryInterface
     #[ORM\Column(length: 7, nullable: true)]
     private ?string $color = null;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => 0])]
     private int $position = 0;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
     public function getId(): Uuid

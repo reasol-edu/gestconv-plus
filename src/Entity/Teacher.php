@@ -52,7 +52,7 @@ class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private bool $active = true;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $forcePasswordChange = false;
 
     #[ORM\Column(length: 180, nullable: true)]

@@ -26,17 +26,17 @@ class DailyNoteType implements CatalogEntryInterface
     private string $name;
 
     /** Ocurrencias activas de este tipo que, para un mismo estudiante, dan lugar a un aviso de parte. 0 = nunca. */
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => 0])]
     private int $occurrencesForReport = 0;
 
     /** Días desde el registro tras los que una nota de este tipo se desactiva automáticamente. 0 = no caduca nunca. */
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => 0])]
     private int $expiryDays = 0;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => 0])]
     private int $position = 0;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
     public function getId(): Uuid

@@ -33,7 +33,7 @@ class SharedResource
     private ?string $location = null;
 
     /** Un recurso inactivo no admite reservas nuevas, pero conserva las existentes. */
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
     public function getId(): Uuid

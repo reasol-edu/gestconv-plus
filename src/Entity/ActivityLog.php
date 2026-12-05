@@ -17,7 +17,7 @@ class ActivityLog
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[ORM\Column(type: Types::INTEGER)]
+    #[ORM\Column(type: Types::INTEGER, options: ['unsigned' => true])]
     private int $id;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]

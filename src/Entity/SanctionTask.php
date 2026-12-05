@@ -22,7 +22,7 @@ class SanctionTask
     private Uuid $id;
 
     #[ORM\ManyToOne(inversedBy: 'tasks')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Sanction $sanction;
 
     #[ORM\ManyToOne]
@@ -32,7 +32,7 @@ class SanctionTask
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $notApplicable = false;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]

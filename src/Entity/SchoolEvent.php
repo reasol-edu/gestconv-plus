@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: SchoolEventRepository::class)]
+#[ORM\Index(name: 'idx_school_event_date', columns: ['date'])]
 class SchoolEvent
 {
     #[ORM\Id]
@@ -42,7 +43,7 @@ class SchoolEvent
     #[ORM\Column(length: 500, nullable: true)]
     private ?string $url = null;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $general = false;
 
     /** En borrador no se tiene en cuenta para mostrarla en ningún sitio (calendario, tablón, panel…); solo se ve al gestionarla. */

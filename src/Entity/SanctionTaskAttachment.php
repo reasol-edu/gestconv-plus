@@ -19,7 +19,7 @@ class SanctionTaskAttachment
     private Uuid $id;
 
     #[ORM\ManyToOne(inversedBy: 'attachments')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private SanctionTask $task;
 
     #[ORM\Column(length: 255)]

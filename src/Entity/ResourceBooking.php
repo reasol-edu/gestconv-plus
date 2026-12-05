@@ -63,7 +63,7 @@ class ResourceBooking
     private ?Uuid $seriesId = null;
 
     /** Falso mientras el docente no ha visto cómo se resolvió su solicitud (aprobada o rechazada): lo avisa la campana. */
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => true])]
     private bool $resolutionSeen = true;
 
     public function __construct()

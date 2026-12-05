@@ -30,7 +30,7 @@ class CentreSettingValue
     #[ORM\Column(type: Types::TEXT)]
     private string $value;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $locked = false;
 
     #[ORM\ManyToOne]

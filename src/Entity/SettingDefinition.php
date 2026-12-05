@@ -28,13 +28,13 @@ class SettingDefinition
     #[ORM\Column(type: Types::TEXT)]
     private string $defaultValue;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $globalScope = false;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $centreScope = false;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => false])]
     private bool $teacherScope = false;
 
     #[ORM\Column(nullable: true)]
@@ -46,13 +46,13 @@ class SettingDefinition
     #[ORM\Column(length: 500, nullable: true)]
     private ?string $choices = null;
 
-    #[ORM\Column(length: 100)]
+    #[ORM\Column(length: 100, options: ['default' => ''])]
     private string $category = '';
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => 0])]
     private int $categoryOrder = 0;
 
-    #[ORM\Column]
+    #[ORM\Column(options: ['default' => 0])]
     private int $position = 0;
 
     public function getId(): Uuid
