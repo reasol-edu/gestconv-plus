@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.0] - 2026-12-05
+
+### Added
+
+- **Logotipos y un solo encabezado y pie para todos los informes PDF.** En Ajustes (de la plataforma o de cada centro), categoría Personalización de informes, se suben el **logotipo del centro** y el **de la administración educativa** (PNG o JPEG) y se configuran, una vez para todos los PDF (partes, sanciones, incidencias, actividades, informe del estudiante, estadísticas, salidas, analítica y profesorado de guardia):
+  - el **encabezado con logotipos**, que se usa si hay alguno subido, y el **encabezado sin logotipos**, si no hay ninguno: de fábrica, una tabla con los logotipos a los lados, el centro y la localidad, el título del informe y una fila con el curso, la fecha y «Página X de Y»;
+  - el **pie de página** («Generado con GestConv+ el … a las …» por defecto) y el **texto al final del documento** («En Sevilla a … de … de …»);
+  - un **margen mínimo** del encabezado: el encabezado se mide en cada PDF y el contenido empieza debajo, sin pisar nunca el membrete de la plantilla PDF de fondo.
+
+  El encabezado y el pie se editan como tablas (celdas combinadas, bordes, colores, alineación, campos como `{centre_name}`, `{page}` o `{logo}`), con una vista previa a escala con los datos y los logotipos del centro. Manual: «Personalización de informes».
+- **Verificación en dos pasos, opcional.** Además de la contraseña (propia o de Séneca), un código de seis cifras de una aplicación del móvil (Google Authenticator, Microsoft Authenticator, FreeOTP…). El ajuste global Seguridad › Verificación en dos pasos la deja desactivada (por defecto), opcional (cada uno la activa en Mi perfil) u obligatoria para los administradores de la plataforma y de los centros, a quienes se lleva a configurarla al entrar. Diez códigos de recuperación de un solo uso; cinco intentos cada quince minutos; un código no vale dos veces. Si alguien pierde el móvil y los códigos, un administrador la restablece desde Administración › Usuarios (o, para el único administrador, `php bin/console app:two-factor:reset <usuario>`). Todo queda en el registro de actividad. Manual: «Verificación en dos pasos».
+
+### Changed
+
+- **Los encabezados y pies por tipo de informe desaparecen** (izquierda, derecha, margen y pie de diez informes): los sustituyen los ajustes únicos. Lo que se hubiera personalizado en el **informe de partes** pasa a ellos, en el mismo nivel y con su candado (su encabezado, como tabla de dos columnas sin líneas en el encabezado sin logotipos, con «Página X de Y»; su margen; y su pie, como texto final). **Lo personalizado en los demás informes se pierde**, y si después se suben logotipos, el encabezado con logotipos es el de fábrica. Los calendarios de Utilidades conservan su encabezado propio.
+- El editor de texto con formato (partes, sanciones, incidencias, ajustes…) es ahora Tiptap, el de ÁTICA Calidad. Los textos ya guardados se abren igual; sus listas con viñetas antiguas se ven con viñetas.
+
+### Fixed
+
+- **Los ajustes de un centro no se guardaban sin un centro elegido en la sesión.** Quien administra varios centros y abría los ajustes de uno sin haber elegido centro era enviado a elegirlo al guardar (también al subir un logotipo o una plantilla PDF), y el cambio se perdía.
+- El esquema de la base de datos y el de la aplicación coinciden: la aplicación conoce ya los borrados en cascada, valores por defecto e índices que solo tenían las migraciones, se quita un índice repetido y el curso de un grupo pasa a ser obligatorio en PostgreSQL y MySQL (migración 087). La integración continua comprueba en PostgreSQL y MySQL que las migraciones y la aplicación describen el mismo esquema.
+
 ## [1.41.1] - 2026-12-04
 
 ### Security
