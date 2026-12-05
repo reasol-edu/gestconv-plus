@@ -8,6 +8,7 @@ use App\Service\AppSettingsInterface;
 use App\Service\SystemState;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * La copia automática nocturna (ver Schedule.php) y lo que Administración muestra de ella.
@@ -30,6 +31,7 @@ class AutomaticBackup
         private readonly AppSettingsInterface $settings,
         #[Autowire('%app.backup_stale_days%')]
         private readonly int $staleDays,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     public function isEnabled(): bool
@@ -70,8 +72,10 @@ class AutomaticBackup
             $this->state->write(self::STATE, ['ok' => true, 'at' => time(), 'file' => $backup->name, 'size' => $backup->size, 'pruned' => $deleted]);
             $this->logger->info('Copia automática guardada: {file} ({size} bytes); {pruned} antigua(s) eliminada(s).', ['file' => $backup->name, 'size' => $backup->size, 'pruned' => $deleted]);
         } catch (\Throwable $e) {
-            $this->state->write(self::STATE, ['ok' => false, 'at' => time(), 'error' => mb_substr($e->getMessage(), 0, 300)]);
-            $this->logger->error('La copia automática ha fallado: {reason}', ['reason' => $e->getMessage(), 'exception' => $e]);
+            // El motivo se guarda ya traducido: es lo que Administración muestra de la última ejecución.
+            $reason = $e instanceof BackupException ? $e->trans($this->translator) : $e->getMessage();
+            $this->state->write(self::STATE, ['ok' => false, 'at' => time(), 'error' => mb_substr($reason, 0, 300)]);
+            $this->logger->error('La copia automática ha fallado: {reason}', ['reason' => $reason, 'exception' => $e]);
         }
     }
 

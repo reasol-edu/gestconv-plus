@@ -15,6 +15,8 @@ use App\Tests\Support\TestDatabase;
 /** Copias guardadas en el servidor: listar, localizar por nombre exacto, guardar, borrar. */
 class BackupLibraryTest extends RepositoryTestCase
 {
+    use \App\Tests\Support\BackupMessages;
+
     private BackupLibrary $library;
     private string $dir;
 
@@ -124,7 +126,7 @@ class BackupLibraryTest extends RepositoryTestCase
         $found = $this->library->find($stored->name);
         self::assertNotNull($found);
         self::assertFalse($found->isRestorable());
-        self::assertStringContainsString('misma plataforma', implode(' ', $found->problems));
+        self::assertStringContainsString('misma plataforma', $this->text($found->problems));
         self::assertInstanceOf(BackupManifest::class, $found->manifest);
     }
 

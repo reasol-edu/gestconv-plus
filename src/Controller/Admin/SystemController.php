@@ -99,7 +99,7 @@ class SystemController extends AbstractController
             $manifest = $this->backup->create($file);
         } catch (BackupException $e) {
             @unlink($file);
-            $this->addFlash('error', $this->translator->trans('system.backup.error', ['%reason%' => $e->getMessage()], 'admin'));
+            $this->addFlash('error', $this->translator->trans('system.backup.error', ['%reason%' => $e->trans($this->translator)], 'admin'));
 
             return $this->redirectToRoute('app_admin_system');
         }
@@ -135,7 +135,7 @@ class SystemController extends AbstractController
         try {
             $stored = $this->library->save();
         } catch (BackupException $e) {
-            $this->addFlash('error', $this->translator->trans('system.backup.error', ['%reason%' => $e->getMessage()], 'admin'));
+            $this->addFlash('error', $this->translator->trans('system.backup.error', ['%reason%' => $e->trans($this->translator)], 'admin'));
 
             return $this->redirectToRoute('app_admin_system');
         }
@@ -262,7 +262,7 @@ class SystemController extends AbstractController
             // Si el proceso no arrancó, nadie liberaría el bloqueo y el sitio se quedaría en 503.
             $this->restoreState->release();
 
-            return $this->translator->trans('system.restore.error.launch', ['%reason%' => $e->getMessage()], 'admin');
+            return $this->translator->trans('system.restore.error.launch', ['%reason%' => $e->trans($this->translator)], 'admin');
         }
 
         $this->logger->warning('Restauración de copia de seguridad solicitada desde la web.', ['by' => $user->getUserIdentifier(), 'file' => $copy->name, 'ip' => $request->getClientIp()]);

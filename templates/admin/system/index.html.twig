@@ -121,7 +121,7 @@
                                 {% if copy.manifest %}· GestConv+ {{ copy.manifest.appVersion }} · {{ copy.manifest.platform }}{% endif %}
                             </p>
                             {% if copy.problems is not empty %}
-                                <p class="mt-1 text-xs text-red-600">{{ copy.problems|join(' ') }}</p>
+                                <p class="mt-1 text-xs text-red-600">{{ copy.problems|map(p => p|trans)|join(' ') }}</p>
                             {% endif %}
                         </div>
                         {# Botones: en móvil, en columnas del mismo ancho y de altura táctil (~40 px); desde «sm», compactos y en línea. #}

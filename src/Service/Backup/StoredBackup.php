@@ -10,7 +10,7 @@ namespace App\Service\Backup;
  */
 final readonly class StoredBackup
 {
-    /** @param list<string> $problems */
+    /** @param list<\Symfony\Contracts\Translation\TranslatableInterface> $problems motivos traducibles (en Twig, con el filtro trans) */
     public function __construct(
         public string $name,
         public int $size,

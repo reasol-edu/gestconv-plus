@@ -45,7 +45,7 @@ final class DatabaseBackup
 
         $tmp = sys_get_temp_dir() . '/gestconv-backup-' . bin2hex(random_bytes(6));
         if (!mkdir($tmp, 0700) && !is_dir($tmp)) {
-            throw new BackupException('No se pudo crear la carpeta temporal de la copia de seguridad.');
+            throw new BackupException('backup.error.temp_dir');
         }
 
         try {
@@ -87,7 +87,7 @@ final class DatabaseBackup
                 $columns = $this->tables->columns($table);
                 $handle  = fopen($dir . '/' . $table . '.ndjson', 'wb');
                 if ($handle === false) {
-                    throw new BackupException(sprintf('No se pudo escribir la tabla «%s» en la carpeta temporal.', $table));
+                    throw new BackupException('backup.error.write_table', ['%table%' => $table]);
                 }
 
                 $rows = 0;
@@ -222,7 +222,7 @@ final class DatabaseBackup
             return $value;
         }
 
-        $value = is_scalar($value) || $value instanceof \Stringable ? (string) $value : throw new BackupException('Un valor de la base de datos no se puede copiar (tipo no admitido).');
+        $value = is_scalar($value) || $value instanceof \Stringable ? (string) $value : throw new BackupException('backup.error.unsupported_value');
 
         return ($binaryColumn || !mb_check_encoding($value, 'UTF-8')) ? ['$b64' => base64_encode($value)] : $value;
     }
@@ -231,7 +231,7 @@ final class DatabaseBackup
     {
         $zip = new \ZipArchive();
         if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
-            throw new BackupException('No se pudo crear el fichero de la copia de seguridad.');
+            throw new BackupException('backup.error.create_file');
         }
 
         $zip->addFromString('manifest.json', json_encode($manifest->toArray(), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
@@ -241,7 +241,7 @@ final class DatabaseBackup
         }
 
         if (!$zip->close()) {
-            throw new BackupException('No se pudo terminar de escribir la copia de seguridad (¿falta espacio en disco?).');
+            throw new BackupException('backup.error.finish_file');
         }
     }
 }

@@ -9,6 +9,7 @@ use App\Service\Backup\BackupLibrary;
 use App\Service\Backup\BackupManifest;
 use App\Service\Backup\DatabaseRestore;
 use App\Service\Backup\RestoreState;
+use App\Service\Backup\BackupProblems;
 use App\Service\Backup\SchemaTouchedException;
 use App\Service\Backup\StoredBackup;
 use Psr\Log\LoggerInterface;
@@ -79,7 +80,7 @@ class BackupRestoreCommand extends Command
             $manifest = $this->restore->readManifest($file);
             $problems = $this->restore->problems($manifest);
         } catch (BackupException $e) {
-            return $this->fail($io, $e->getMessage(), $by, $file, $lockHeld);
+            return $this->fail($io, $e->trans($this->translator), $by, $file, $lockHeld);
         }
 
         $io->definitionList(
@@ -91,7 +92,7 @@ class BackupRestoreCommand extends Command
         );
 
         if ($problems !== []) {
-            return $this->fail($io, implode("\n", $problems), $by, $file, $lockHeld);
+            return $this->fail($io, (new BackupProblems($problems))->trans($this->translator), $by, $file, $lockHeld);
         }
 
         if (!$lockHeld && !$input->getOption('force')) {
@@ -152,7 +153,7 @@ class BackupRestoreCommand extends Command
         } catch (SchemaTouchedException $e) {
             return $this->recover($io, $e, $previous, $by, $file);
         } catch (BackupException $e) {
-            return $this->fail($io, $e->getMessage(), $by, $file, true);
+            return $this->fail($io, $e->trans($this->translator), $by, $file, true);
         }
 
         $rows = array_sum($restored);
@@ -174,17 +175,17 @@ class BackupRestoreCommand extends Command
         $t = fn (string $key, array $params = []): string => $this->translator->trans($key, $params, 'command');
 
         if ($previous === null) {
-            return $this->fail($io, $e->getMessage(), $by, $file, true);
+            return $this->fail($io, $e->trans($this->translator), $by, $file, true);
         }
 
         $io->warning($t('backup_restore.recovering', ['%name%' => $previous->name]));
         try {
             $this->restore->restore($this->library->path($previous), null, true);
         } catch (BackupException $again) {
-            return $this->fail($io, $e->getMessage() . "\n" . $t('backup_restore.recover_failed', ['%name%' => $previous->name, '%reason%' => $again->getMessage()]), $by, $file, true);
+            return $this->fail($io, $e->trans($this->translator) . "\n" . $t('backup_restore.recover_failed', ['%name%' => $previous->name, '%reason%' => $again->trans($this->translator)]), $by, $file, true);
         }
 
-        return $this->fail($io, $e->getMessage() . "\n" . $t('backup_restore.recovered', ['%name%' => $previous->name]), $by, $file, true);
+        return $this->fail($io, $e->trans($this->translator) . "\n" . $t('backup_restore.recovered', ['%name%' => $previous->name]), $by, $file, true);
     }
 
     /** Falla dejando constancia: en el registro del servidor y, para la pantalla de administración, en el resultado de la última restauración. */

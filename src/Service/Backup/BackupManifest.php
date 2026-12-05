@@ -50,13 +50,13 @@ final readonly class BackupManifest
     {
         $tables = $data['tables'] ?? null;
         if (!is_array($tables) || !isset($data['format'], $data['platform'], $data['app_version'], $data['created_at'])) {
-            throw new BackupException('El fichero no es una copia de seguridad de GestConv+ (el manifiesto está incompleto).');
+            throw new BackupException('backup.error.manifest_incomplete');
         }
 
         $clean = [];
         foreach ($tables as $name => $info) {
             if (!is_string($name) || !is_array($info) || !isset($info['rows']) || !is_array($info['columns'] ?? null)) {
-                throw new BackupException('El manifiesto de la copia de seguridad no es válido.');
+                throw new BackupException('backup.error.manifest_invalid');
             }
             $clean[$name] = ['rows' => self::int($info['rows']), 'columns' => self::strings($info['columns'])];
         }
@@ -74,12 +74,12 @@ final readonly class BackupManifest
 
     private static function int(mixed $value): int
     {
-        return is_numeric($value) ? (int) $value : throw new BackupException('El manifiesto de la copia de seguridad no es válido.');
+        return is_numeric($value) ? (int) $value : throw new BackupException('backup.error.manifest_invalid');
     }
 
     private static function string(mixed $value): string
     {
-        return is_scalar($value) ? (string) $value : throw new BackupException('El manifiesto de la copia de seguridad no es válido.');
+        return is_scalar($value) ? (string) $value : throw new BackupException('backup.error.manifest_invalid');
     }
 
     /**

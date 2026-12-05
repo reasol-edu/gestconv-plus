@@ -253,7 +253,7 @@ final class AutomaticBackupTest extends RepositoryTestCase
         $settings = self::getContainer()->get(AppSettings::class);
         $settings->invalidate();
 
-        $service = new AutomaticBackup($this->library, $this->restoreState(), $this->systemState(), new NullLogger(), $settings, 7);
+        $service = new AutomaticBackup($this->library, $this->restoreState(), $this->systemState(), new NullLogger(), $settings, 7, $this->translator());
 
         self::assertSame(BackupRetentionPolicy::Off, $service->policy()); // el valor por defecto: desactivada
         self::assertSame(0, $service->maxSizeMb());
@@ -310,7 +310,15 @@ final class AutomaticBackupTest extends RepositoryTestCase
             default                   => null,
         });
 
-        return new AutomaticBackup($this->library, $this->restoreState(), $this->systemState(), new NullLogger(), $settings, 7);
+        return new AutomaticBackup($this->library, $this->restoreState(), $this->systemState(), new NullLogger(), $settings, 7, $this->translator());
+    }
+
+    private function translator(): \Symfony\Contracts\Translation\TranslatorInterface
+    {
+        $translator = self::getContainer()->get(\Symfony\Contracts\Translation\TranslatorInterface::class);
+        \assert($translator instanceof \Symfony\Contracts\Translation\TranslatorInterface);
+
+        return $translator;
     }
 
     private function removeDir(string $dir): void

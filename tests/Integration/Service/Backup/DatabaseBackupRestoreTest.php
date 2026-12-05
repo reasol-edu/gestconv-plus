@@ -26,6 +26,8 @@ use Symfony\Component\Uid\Uuid;
 /** Copia de seguridad portable y su restauración (SQLite, la base de datos de los tests). */
 class DatabaseBackupRestoreTest extends RepositoryTestCase
 {
+    use \App\Tests\Support\BackupMessages;
+
     private DatabaseBackup $backup;
     private DatabaseRestore $restore;
     private Connection $db;
@@ -147,7 +149,7 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
             $this->restore->restore($broken);
             self::fail('Debería haber fallado.');
         } catch (BackupException $e) {
-            self::assertStringContainsString('no se ha cambiado nada', $e->getMessage());
+            self::assertStringContainsString('no se ha cambiado nada', $this->text($e));
         }
 
         self::assertSame($before, (int) $this->db->fetchOne('SELECT COUNT(*) FROM educational_centre'), 'La transacción deshace el vaciado.');
@@ -166,7 +168,7 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
 
         $here          = TestDatabase::platform($this->db);
         $otherPlatform = new BackupManifest(1, '1.0.0', $manifest->schemaVersion, TestDatabase::otherPlatform($this->db), $manifest->createdAt, $manifest->tables, []);
-        self::assertStringContainsString('misma plataforma', implode(' ', $this->restore->problems($otherPlatform)));
+        self::assertStringContainsString('misma plataforma', $this->text($this->restore->problems($otherPlatform)));
 
         // Una copia de una migración anterior que la aplicación conoce se admite (se reconstruye el esquema y se migra después).
         $older = new BackupManifest(1, '1.30.0', 'DoctrineMigrations\Version20260101000079', $here, $manifest->createdAt, $manifest->tables, []);
@@ -176,13 +178,13 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
 
         // Una de una migración que esta aplicación no trae (de una versión posterior) se rechaza antes de tocar nada.
         $newer = new BackupManifest(1, '9.0.0', 'DoctrineMigrations\Version29990101000000', $here, $manifest->createdAt, $manifest->tables, []);
-        $text  = implode(' ', $this->restore->problems($newer));
+        $text  = $this->text($this->restore->problems($newer));
         self::assertStringContainsString('no conoce', $text);
         self::assertStringContainsString('9.0.0', $text);
 
         $withoutTable = $manifest->tables;
         unset($withoutTable['group_tutor']);
-        self::assertStringContainsString('group_tutor', implode(' ', $this->restore->problems(new BackupManifest(1, '1', $manifest->schemaVersion, $here, $manifest->createdAt, $withoutTable, []))));
+        self::assertStringContainsString('group_tutor', $this->text($this->restore->problems(new BackupManifest(1, '1', $manifest->schemaVersion, $here, $manifest->createdAt, $withoutTable, []))));
 
         $before = (int) $this->db->fetchOne('SELECT COUNT(*) FROM educational_centre');
         try {
@@ -245,7 +247,7 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
             $this->restore->restore($copy);
             self::fail('Debería fallar.');
         } catch (SchemaTouchedException $e) {
-            self::assertStringContainsString('estado intermedio', $e->getMessage());
+            self::assertStringContainsString('estado intermedio', $this->text($e));
         }
 
         // Con la copia buena y `rebuild`, se vuelve a un estado coherente.
@@ -261,7 +263,7 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
             $this->restore->readManifest($notZip);
             self::fail();
         } catch (BackupException $e) {
-            self::assertStringContainsString('zip', $e->getMessage());
+            self::assertStringContainsString('zip', $this->text($e));
         }
 
         $empty = $this->tmpFile();

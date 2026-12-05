@@ -36,7 +36,7 @@ final class DatabaseTables
             $platform instanceof PostgreSQLPlatform    => 'postgresql',
             $platform instanceof AbstractMySQLPlatform => 'mysql',
             $platform instanceof SQLitePlatform        => 'sqlite',
-            default => throw new BackupException('Plataforma de base de datos no admitida: ' . $platform::class),
+            default => throw new BackupException('backup.error.platform', ['%platform%' => $platform::class]),
         };
     }
 

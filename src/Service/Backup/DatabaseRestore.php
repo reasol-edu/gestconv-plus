@@ -6,6 +6,7 @@ namespace App\Service\Backup;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Restaura una copia hecha con DatabaseBackup **sustituyendo todos los datos** de la base de datos actual. Solo es posible
@@ -33,11 +34,11 @@ final class DatabaseRestore
         try {
             $raw = $zip->getFromName('manifest.json');
             if ($raw === false) {
-                throw new BackupException('El fichero no es una copia de seguridad de GestConv+ (falta manifest.json).');
+                throw new BackupException('backup.error.no_manifest');
             }
             $data = json_decode($raw, true);
             if (!is_array($data)) {
-                throw new BackupException('El manifiesto de la copia de seguridad no se puede leer.');
+                throw new BackupException('backup.error.manifest_unreadable');
             }
 
             return BackupManifest::fromArray($data);
@@ -49,40 +50,38 @@ final class DatabaseRestore
     /**
      * Comprueba que la copia se puede restaurar en esta base de datos y devuelve los motivos por los que no (vacío = se puede).
      *
-     * @return list<string>
+     * @return list<TranslatableMessage> traducciones del dominio `admin` («backup.problem.*»)
      */
     public function problems(BackupManifest $manifest, bool $rebuild = false): array
     {
         $problems = [];
 
         if ($manifest->format !== BackupManifest::FORMAT) {
-            $problems[] = sprintf('El formato de la copia (%d) no es el que entiende esta versión (%d).', $manifest->format, BackupManifest::FORMAT);
+            $problems[] = new TranslatableMessage('backup.problem.format', ['%copy%' => $manifest->format, '%supported%' => BackupManifest::FORMAT], 'admin');
         }
         if ($manifest->platform !== $this->tables->platform()) {
-            $problems[] = sprintf('La copia es de %s y esta base de datos es %s: solo se puede restaurar en la misma plataforma.', $manifest->platform, $this->tables->platform());
+            $problems[] = new TranslatableMessage('backup.problem.platform', ['%copy%' => $manifest->platform, '%here%' => $this->tables->platform()], 'admin');
         }
         if ($this->needsRebuild($manifest, $rebuild)) {
             // Una copia de un esquema anterior (o distinto del actual) se admite si la aplicación conoce esa migración: se
             // reconstruye el esquema en esa versión, se restaura y se migra hasta la última. Una copia de una versión
             // posterior a esta aplicación no se puede restaurar.
             if (!$this->migrator->isKnown((string) $manifest->schemaVersion)) {
-                $problems[] = sprintf(
-                    'La copia es del esquema «%s», que esta versión de la aplicación no conoce (la última que trae es «%s»): actualiza la aplicación a la versión de la copia, la %s, o a una posterior, y repite la restauración.',
-                    $manifest->schemaVersion,
-                    $this->migrator->latest(),
-                    $manifest->appVersion,
-                );
+                $problems[] = new TranslatableMessage('backup.problem.unknown_schema', [
+                    '%schema%'  => (string) $manifest->schemaVersion,
+                    '%latest%'  => $this->migrator->latest(),
+                    '%version%' => $manifest->appVersion,
+                ], 'admin');
             }
 
             return $problems;
         }
         if ($manifest->schemaVersion !== $this->tables->schemaVersion()) {
-            $problems[] = sprintf(
-                'La copia es del esquema «%s» y esta base de datos está en «%s»: migra la base de datos (o instala la versión de la aplicación de la copia, la %s) y repite la restauración.',
-                $manifest->schemaVersion ?? '—',
-                $this->tables->schemaVersion() ?? '—',
-                $manifest->appVersion,
-            );
+            $problems[] = new TranslatableMessage('backup.problem.other_schema', [
+                '%schema%'  => $manifest->schemaVersion ?? '—',
+                '%here%'    => $this->tables->schemaVersion() ?? '—',
+                '%version%' => $manifest->appVersion,
+            ], 'admin');
         }
         if ($problems !== []) {
             return $problems;
@@ -106,22 +105,22 @@ final class DatabaseRestore
         return $force || ($current !== null && $current !== $manifest->schemaVersion);
     }
 
-    /** @return list<string> */
+    /** @return list<TranslatableMessage> */
     private function tableProblems(BackupManifest $manifest): array
     {
         $problems = [];
         $present  = $this->tables->names();
         foreach (array_diff($present, array_keys($manifest->tables)) as $missing) {
-            $problems[] = sprintf('La copia no incluye la tabla «%s».', $missing);
+            $problems[] = new TranslatableMessage('backup.problem.missing_table', ['%table%' => $missing], 'admin');
         }
         foreach ($manifest->tables as $table => $info) {
             if (!in_array($table, $present, true)) {
-                $problems[] = sprintf('La copia lleva la tabla «%s», que no existe en esta base de datos.', $table);
+                $problems[] = new TranslatableMessage('backup.problem.unknown_table', ['%table%' => $table], 'admin');
                 continue;
             }
             $columns = array_keys($this->tables->columns($table));
             if (array_diff($columns, $info['columns']) !== [] || array_diff($info['columns'], $columns) !== []) {
-                $problems[] = sprintf('Las columnas de la tabla «%s» no coinciden con las de la copia.', $table);
+                $problems[] = new TranslatableMessage('backup.problem.columns', ['%table%' => $table], 'admin');
             }
         }
 
@@ -144,7 +143,7 @@ final class DatabaseRestore
         $manifest = $this->readManifest($zipPath);
         $problems = $this->problems($manifest, $rebuild);
         if ($problems !== []) {
-            throw new BackupException(implode("\n", $problems));
+            throw new BackupException('backup.error.problems', ['%problems%' => new BackupProblems($problems)]);
         }
 
         if (!$this->needsRebuild($manifest, $rebuild)) {
@@ -157,12 +156,12 @@ final class DatabaseRestore
             $this->migrator->rebuildAt((string) $manifest->schemaVersion);
             $problems = $this->tableProblems($manifest);
             if ($problems !== []) {
-                throw new BackupException(implode("\n", $problems));
+                throw new BackupException('backup.error.problems', ['%problems%' => new BackupProblems($problems)]);
             }
             $restored = $this->replaceData($zipPath, $manifest, $progress, false);
             $this->migrator->migrateToLatest();
         } catch (\Throwable $e) {
-            throw new SchemaTouchedException('La restauración ha fallado cuando ya se había reconstruido la base de datos, que ha quedado en un estado intermedio: ' . $e->getMessage(), 0, $e);
+            throw new SchemaTouchedException($e);
         }
 
         return $restored;
@@ -209,7 +208,7 @@ final class DatabaseRestore
                 if ($this->connection->isTransactionActive()) {
                     $this->connection->rollBack();
                 }
-                throw $e instanceof BackupException ? $e : new BackupException(($untouchedOnFailure ? 'La restauración ha fallado y no se ha cambiado nada: ' : 'La carga de los datos ha fallado: ') . $e->getMessage(), 0, $e);
+                throw $e instanceof BackupException ? $e : new BackupException($untouchedOnFailure ? 'backup.error.restore_untouched' : 'backup.error.load_failed', ['%reason%' => $e->getMessage()], $e);
             } finally {
                 $this->afterRestore($platform);
             }
@@ -223,12 +222,12 @@ final class DatabaseRestore
     private function open(string $zipPath): \ZipArchive
     {
         if (!is_file($zipPath)) {
-            throw new BackupException(sprintf('No existe el fichero «%s».', $zipPath));
+            throw new BackupException('backup.error.no_file', ['%file%' => $zipPath]);
         }
 
         $zip = new \ZipArchive();
         if ($zip->open($zipPath) !== true) {
-            throw new BackupException('El fichero no es un .zip válido.');
+            throw new BackupException('backup.error.not_zip');
         }
 
         return $zip;
@@ -239,7 +238,7 @@ final class DatabaseRestore
     {
         $stream = $zip->getStream('data/' . $table . '.ndjson');
         if ($stream === false) {
-            throw new BackupException(sprintf('Falta data/%s.ndjson en la copia.', $table));
+            throw new BackupException('backup.error.missing_data', ['%table%' => $table]);
         }
 
         // En SQLite todo se envía como texto, que es como Doctrine envía los ids (un texto con los 16 bytes del UUID, aunque la
@@ -258,7 +257,7 @@ final class DatabaseRestore
             while (($line = fgets($stream)) !== false) {
                 $row = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
                 if (!is_array($row)) {
-                    throw new BackupException(sprintf('Una fila de «%s» no se puede leer.', $table));
+                    throw new BackupException('backup.error.bad_row', ['%table%' => $table]);
                 }
 
                 $values = $types = [];
@@ -284,7 +283,7 @@ final class DatabaseRestore
         if (is_array($value) && isset($value['$b64'])) {
             $bytes = is_string($value['$b64']) ? base64_decode($value['$b64'], true) : false;
             if ($bytes === false) {
-                throw new BackupException('Un valor binario de la copia está dañado.');
+                throw new BackupException('backup.error.bad_binary');
             }
 
             return [$bytes, $binaryColumn ? ParameterType::LARGE_OBJECT : ParameterType::STRING];

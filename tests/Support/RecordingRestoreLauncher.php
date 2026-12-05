@@ -35,7 +35,7 @@ final class RecordingRestoreLauncher implements RestoreLauncher
     public function launch(string $zipPath, string $by): void
     {
         if (self::$failWith !== null) {
-            throw new BackupException(self::$failWith);
+            throw new BackupException('backup.error.launch', ['%reason%' => self::$failWith]);
         }
         self::$launched[] = ['zip' => $zipPath, 'by' => $by];
     }

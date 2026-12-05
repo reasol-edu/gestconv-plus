@@ -52,7 +52,7 @@ class BackupCreateCommand extends Command
         try {
             $manifest = $this->backup->create($target);
         } catch (BackupException $e) {
-            $io->error($e->getMessage());
+            $io->error($e->trans($this->translator));
 
             return Command::FAILURE;
         }

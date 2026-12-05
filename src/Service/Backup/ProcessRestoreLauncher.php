@@ -41,10 +41,10 @@ final class ProcessRestoreLauncher implements RestoreLauncher
     {
         $php = $this->phpCommand();
         if ($php === null) {
-            throw new BackupException('No se encontró el intérprete de PHP para lanzar la restauración.');
+            throw new BackupException('backup.error.no_php');
         }
         if (!is_dir($this->stateDir) && !@mkdir($this->stateDir, 0700, true) && !is_dir($this->stateDir)) {
-            throw new BackupException('No se pudo crear la carpeta de estado de la restauración.');
+            throw new BackupException('backup.error.restore_state_dir');
         }
 
         $arguments = [...$php, $this->projectDir . '/bin/console', 'app:backup:restore', $zipPath, '--force', '--lock-held', '--previous-backup', '--by=' . $by, '--no-interaction'];
@@ -59,7 +59,7 @@ final class ProcessRestoreLauncher implements RestoreLauncher
         $shell->setTimeout(15);
         $shell->run();
         if (!$shell->isSuccessful()) {
-            throw new BackupException('No se pudo lanzar el proceso de restauración: ' . trim($shell->getErrorOutput()));
+            throw new BackupException('backup.error.launch', ['%reason%' => trim($shell->getErrorOutput())]);
         }
     }
 

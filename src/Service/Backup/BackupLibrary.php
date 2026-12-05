@@ -83,7 +83,7 @@ class BackupLibrary
         $name = sprintf('%s-%s.zip', $prefix, $this->clock->now()->format('Ymd-His'));
         $this->backup->create($this->dir . '/' . $name);
 
-        return $this->find($name) ?? throw new BackupException('La copia se creó pero no se encuentra en la carpeta de copias.');
+        return $this->find($name) ?? throw new BackupException('backup.error.created_not_found');
     }
 
     /**
@@ -102,15 +102,15 @@ class BackupLibrary
         try {
             $this->backup->create($part);
             if (!@rename($part, $this->dir . '/' . $name)) {
-                throw new \RuntimeException('No se pudo renombrar la copia terminada.');
+                throw new BackupException('backup.error.rename');
             }
         } catch (\Throwable $e) {
             @unlink($part);
 
-            throw new BackupException($e->getMessage(), previous: $e);
+            throw $e instanceof BackupException ? $e : new BackupException('backup.error.create_failed', ['%reason%' => $e->getMessage()], $e);
         }
 
-        return $this->find($name) ?? throw new BackupException('La copia se creó pero no se encuentra en la carpeta de copias.');
+        return $this->find($name) ?? throw new BackupException('backup.error.created_not_found');
     }
 
     /**
@@ -279,7 +279,7 @@ class BackupLibrary
             $manifest = $this->restore->readManifest($path);
             $problems = $this->restore->problems($manifest);
         } catch (BackupException $e) {
-            return new StoredBackup($name, (int) filesize($path), $modifiedAt, null, [$e->getMessage()]);
+            return new StoredBackup($name, (int) filesize($path), $modifiedAt, null, [$e]);
         }
 
         return new StoredBackup($name, (int) filesize($path), $modifiedAt, $manifest, $problems);
@@ -297,7 +297,7 @@ class BackupLibrary
     private function ensureDir(): void
     {
         if (!is_dir($this->dir) && !@mkdir($this->dir, 0700, true) && !is_dir($this->dir)) {
-            throw new BackupException(sprintf('No se pudo crear la carpeta de copias «%s».', $this->dir));
+            throw new BackupException('backup.error.backup_dir', ['%dir%' => $this->dir]);
         }
     }
 }

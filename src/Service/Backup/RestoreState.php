@@ -154,7 +154,7 @@ class RestoreState
     private function ensureDir(): void
     {
         if (!is_dir($this->dir) && !@mkdir($this->dir, 0700, true) && !is_dir($this->dir)) {
-            throw new BackupException(sprintf('No se pudo crear la carpeta de estado «%s».', $this->dir));
+            throw new BackupException('backup.error.state_dir', ['%dir%' => $this->dir]);
         }
     }
 
