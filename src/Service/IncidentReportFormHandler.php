@@ -76,7 +76,7 @@ class IncidentReportFormHandler
             try {
                 $occurredAt = new \DateTimeImmutable($data->occurredAtRaw);
             } catch (\Exception) {
-                $errors['occurred_at'] = $this->t('incident.field.occurred_at') . ' inválida.';
+                $errors['occurred_at'] = $this->t('incident.error.occurred_at_invalid');
             }
         } elseif ($forCreation) {
             $occurredAt = $this->clock->now();

@@ -1,0 +1,7 @@
+# Prioridades de incidencia que recibe cada centro nuevo (IssuePrioritySeeder), de más a menos importante, con un degradado de
+# rojo a verde y el plazo máximo de resolución en días lectivos (0 = no procede). Después, cada centro las edita a su gusto.
+priorities:
+    - { name: 'Crítica', color: '#dc2626', max_days: 1 }
+    - { name: 'Alta', color: '#ea580c', max_days: 7 }
+    - { name: 'Media', color: '#ca8a04', max_days: 0 }
+    - { name: 'Baja', color: '#16a34a', max_days: 0 }

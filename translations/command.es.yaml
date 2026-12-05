@@ -61,4 +61,9 @@ two_factor_reset.error.not_found: 'No hay ningún usuario con ese nombre.'
 two_factor_reset.not_enabled: 'Ese usuario no tiene activada la verificación en dos pasos.'
 two_factor_reset.success: 'Verificación en dos pasos de «%username%» desactivada: entrará solo con su contraseña.'
 
+push_keys.description: 'Genera un par de claves VAPID para los avisos push'
+push_keys.instructions: 'Añade estas líneas al fichero de entorno (.env.local, o las variables del servicio) y reinicia la aplicación.'
+push_keys.secret: 'La clave privada es un secreto: no la compartas ni la subas al repositorio.'
+push_keys.subject_example: 'tu-correo@tu-centro.example'
+
 field.required: 'Este campo es obligatorio.'

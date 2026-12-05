@@ -10,10 +10,22 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[AsCommand(name: 'app:push:generate-keys', description: 'Genera un par de claves VAPID para los avisos push')]
+#[AsCommand(name: 'app:push:generate-keys')]
 final class GeneratePushKeysCommand extends Command
 {
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+    ) {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->setDescription($this->translator->trans('push_keys.description', domain: 'command'));
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io   = new SymfonyStyle($input, $output);
@@ -21,12 +33,12 @@ final class GeneratePushKeysCommand extends Command
         $keys = VAPID::createVapidKeys();
 
         $io->writeln([
-            'Añade estas líneas al fichero de entorno (.env.local, o las variables del servicio) y reinicia la aplicación.',
-            'La clave privada es un secreto: no la compartas ni la subas al repositorio.',
+            $this->translator->trans('push_keys.instructions', domain: 'command'),
+            $this->translator->trans('push_keys.secret', domain: 'command'),
             '',
             'VAPID_PUBLIC_KEY=' . $keys['publicKey'],
             'VAPID_PRIVATE_KEY=' . $keys['privateKey'],
-            'VAPID_SUBJECT=mailto:tu-correo@tu-centro.example',
+            'VAPID_SUBJECT=mailto:' . $this->translator->trans('push_keys.subject_example', domain: 'command'),
         ]);
 
         return Command::SUCCESS;
