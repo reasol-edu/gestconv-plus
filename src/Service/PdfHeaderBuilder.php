@@ -122,7 +122,7 @@ final class PdfHeaderBuilder
     {
         $cell = static fn (string $content): string => '<td style="' . self::CELL . '; text-align: center"><p style="text-align: center">' . $content . '</p></td>';
 
-        return $cell('Curso {academic_year}') . $cell('{current_date}') . $cell('Página {page} de {pages}');
+        return $cell('{academic_year}') . $cell('{current_date}') . $cell('Página {page} de {pages}');
     }
 
     /** El HTML saneado de un encabezado o un pie: el del ajuste o, si se ha dejado vacío, el de fábrica. */

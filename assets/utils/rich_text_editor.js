@@ -22,9 +22,15 @@ const ICONS = {
     'numbered-list': ['1.5', 'M8.242 5.992h12m-12 6.003H20.24m-12 5.999h12M4.117 7.495v-3.75H2.99m1.125 3.75H2.99m1.125 0H5.24m-1.92 2.577a1.125 1.125 0 1 1 1.591 1.59l-1.83 1.83h2.16M2.99 15.746h1.125a1.125 1.125 0 0 1 0 2.25H3.74m0-.002h.375a1.125 1.125 0 0 1 0 2.25H2.99'],
     link: ['1.5', 'M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244'],
     'x-mark': ['1.5', 'M6 18L18 6M6 6l12 12'],
+    // Los de alineación los usa el editor del encabezado y el pie (doc_layout_editor_controller.js).
+    'bars-3-bottom-left': ['1.5', 'M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12'],
+    'bars-3': ['1.5', 'M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5'],
+    'bars-3-bottom-right': ['1.5', 'M3.75 6.75h16.5M3.75 12h16.5M12 17.25h8.25'],
+    'arrow-uturn-left': ['1.5', 'M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3'],
 };
 
-const icon = (name) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="rich-icon" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${ICONS[name][0]}" d="${ICONS[name][1]}"/></svg>`;
+/** El SVG de uno de los iconos de la barra (sus trazados están arriba). */
+export const icon = (name) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="rich-icon" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${ICONS[name][0]}" d="${ICONS[name][1]}"/></svg>`;
 
 const LABELS = {
     heading: 'Título', bold: 'Negrita', italic: 'Cursiva', underline: 'Subrayado', quote: 'Cita', bullets: 'Lista con viñetas',

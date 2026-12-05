@@ -6,6 +6,7 @@ import { Color, FontSize, TextStyle } from '@tiptap/extension-text-style';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { icon } from '../utils/rich_text_editor.js';
 import 'prosemirror-view/style/prosemirror.min.css';
 import 'prosemirror-tables/style/tables.min.css';
 
@@ -60,8 +61,8 @@ const TokenMarks = Extension.create({
     },
 });
 
-const BTN = 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-gray-200 bg-white px-2 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40';
-const SELECT = 'h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-700';
+const BTN = 'rich-btn disabled:cursor-not-allowed disabled:opacity-30';
+const SELECT = 'h-7 rounded-md border border-forest-200 bg-white pl-2 pr-7 text-xs text-forest-800';
 
 /**
  * El editor del encabezado y el pie de los documentos: texto con formato y tablas (celdas combinadas, bordes, fondos) y un desplegable
@@ -82,7 +83,8 @@ export default class extends Controller {
         this.timer = null;
 
         this.toolbar = document.createElement('div');
-        this.toolbar.className = 'flex flex-wrap items-center gap-1.5 border-b border-gray-200 bg-gray-50 p-2';
+        this.toolbar.className = 'rich-toolbar';
+        this.toolbar.setAttribute('role', 'toolbar');
         this.editorTarget.before(this.toolbar);
         this.buttons = [];
 
@@ -100,7 +102,7 @@ export default class extends Controller {
                 TokenMarks,
             ],
             content: this.inputTarget.value || '',
-            editorProps: { attributes: { class: 'doc-layout-prose min-h-24 px-3 py-2 text-sm focus:outline-none', 'aria-label': L.editor || '' } },
+            editorProps: { attributes: { class: 'doc-layout-prose doc-layout-editing min-h-24 px-3 py-2 text-xs focus:outline-none', 'aria-label': L.editor || '' } },
             onUpdate: () => {
                 this.queueSave();
                 this.renderPreview();
@@ -122,7 +124,7 @@ export default class extends Controller {
         }
         const sample = this.sampleValue;
         const escape = (text) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        this.previewTarget.innerHTML = this.editor.getHTML().replace(/\{([a-z0-9_]+)\}/g, (match, key) => {
+        const html = this.editor.getHTML().replace(/\{([a-z0-9_]+)\}/g, (match, key) => {
             if (key === 'logo' || key === 'logo2') {
                 return sample[key]
                     ? `<img data-logo src="${escape(sample[key])}" alt="" style="height:1.6cm;width:auto;max-width:100%;object-fit:contain;display:inline-block;vertical-align:middle">`
@@ -131,6 +133,22 @@ export default class extends Controller {
 
             return key in sample ? escape(String(sample[key])) : match;
         });
+        // Una miniatura del ancho de texto de una página A4 (18 cm) con la letra del PDF (9 pt), reducida al sitio que hay: así se ve lo
+        // que cabe en cada celda y lo que no, igual que en el documento.
+        this.previewTarget.innerHTML = `<div class="doc-page">${html}</div>`;
+        this.previewTarget.querySelectorAll('table').forEach((table) => {
+            // Los anchos que recuerda el editor van en píxeles de su propia pantalla: aquí, como parte del ancho de la página.
+            const cols = [...table.querySelectorAll('col')];
+            const widths = cols.map((col) => parseFloat(col.style.width || col.style.minWidth || '0'));
+            const total = widths.reduce((a, b) => a + b, 0);
+            cols.forEach((col, i) => {
+                col.style.minWidth = '';
+                col.style.width = total > 0 && widths.every((w) => w > 0) ? `${(widths[i] / total) * 100}%` : '';
+            });
+            table.style.minWidth = '';
+            table.style.width = '100%';
+        });
+        this.scalePreview();
         this.previewTarget.querySelectorAll('img[data-logo]').forEach((img) => img.addEventListener('error', () => {
             const placeholder = document.createElement('span');
             placeholder.className = 'doc-logo-missing';
@@ -139,8 +157,27 @@ export default class extends Controller {
         }, { once: true }));
     }
 
+    // La miniatura ocupa el ancho que haya (zoom), y se vuelve a ajustar si cambia (otra orientación del móvil, otra ventana).
+    scalePreview() {
+        const fit = () => {
+            const page = this.previewTarget.querySelector('.doc-page');
+            if (!page) {
+                return;
+            }
+            const style = getComputedStyle(this.previewTarget);
+            const room = this.previewTarget.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            page.style.zoom = room > 0 ? String(Math.min(1, room / 680)) : '1';
+        };
+        fit();
+        if (!this.resizeObserver) {
+            this.resizeObserver = new ResizeObserver(fit);
+            this.resizeObserver.observe(this.previewTarget);
+        }
+    }
+
     disconnect() {
         clearTimeout(this.timer);
+        this.resizeObserver?.disconnect();
         this.editor?.destroy();
         this.toolbar?.remove();
     }
@@ -149,7 +186,14 @@ export default class extends Controller {
 
     build(L) {
         const chain = () => this.editor.chain().focus();
+        // Grupos separados por una raya fina, como en el editor de texto: se parten de línea juntos en pantallas estrechas.
         const group = () => {
+            if (this.toolbar.childElementCount > 0) {
+                const s = document.createElement('span');
+                s.className = 'rich-sep';
+                s.setAttribute('aria-hidden', 'true');
+                this.toolbar.appendChild(s);
+            }
             const g = document.createElement('div');
             g.className = 'flex flex-wrap items-center gap-1';
             this.toolbar.appendChild(g);
@@ -172,11 +216,12 @@ export default class extends Controller {
         };
 
         const text = group();
-        button(text, '<strong>N</strong>', L.bold, () => chain().toggleBold().run(), () => this.editor.isActive('bold'));
-        button(text, '<em>K</em>', L.italic, () => chain().toggleItalic().run(), () => this.editor.isActive('italic'));
-        button(text, '<u>S</u>', L.underline, () => chain().toggleUnderline().run(), () => this.editor.isActive('underline'));
-        for (const [value, glyph, label] of [['left', '⇤', L.left], ['center', '↔', L.center], ['right', '⇥', L.right]]) {
-            button(text, glyph, label, () => chain().setTextAlign(value).run(), () => this.editor.isActive({ textAlign: value }));
+        button(text, icon('bold'), L.bold, () => chain().toggleBold().run(), () => this.editor.isActive('bold'));
+        button(text, icon('italic'), L.italic, () => chain().toggleItalic().run(), () => this.editor.isActive('italic'));
+        button(text, icon('underline'), L.underline, () => chain().toggleUnderline().run(), () => this.editor.isActive('underline'));
+        const align = group();
+        for (const [value, name, label] of [['left', 'bars-3-bottom-left', L.left], ['center', 'bars-3', L.center], ['right', 'bars-3-bottom-right', L.right]]) {
+            button(align, icon(name), label, () => chain().setTextAlign(value).run(), () => this.editor.isActive({ textAlign: value }));
         }
 
         const color = document.createElement('input');
@@ -184,7 +229,7 @@ export default class extends Controller {
         color.value = '#000000';
         color.title = L.color;
         color.setAttribute('aria-label', L.color);
-        color.className = 'h-8 w-8 cursor-pointer rounded-lg border border-gray-200 bg-white p-1';
+        color.className = 'h-7 w-7 cursor-pointer rounded-md border border-forest-200 bg-white p-0.5';
         color.addEventListener('input', () => chain().setColor(color.value).run());
         text.appendChild(color);
 
@@ -199,7 +244,7 @@ export default class extends Controller {
 
         const field = group();
         const tokens = document.createElement('select');
-        tokens.className = SELECT;
+        tokens.className = `${SELECT} max-w-44`;
         tokens.title = L.field;
         tokens.setAttribute('aria-label', L.field);
         tokens.innerHTML = `<option value="">${L.fieldPlaceholder}</option>` + Object.entries(this.tokensValue).map(([key, label]) => `<option value="${key}">${label}</option>`).join('');
@@ -227,7 +272,7 @@ export default class extends Controller {
         bg.value = '#e8ebf4';
         bg.title = L.cellBackground;
         bg.setAttribute('aria-label', L.cellBackground);
-        bg.className = 'h-8 w-8 cursor-pointer rounded-lg border border-gray-200 bg-white p-1';
+        bg.className = 'h-7 w-7 cursor-pointer rounded-md border border-forest-200 bg-white p-0.5 disabled:cursor-not-allowed disabled:opacity-30';
         bg.addEventListener('input', () => chain().setCellAttribute('background', bg.value).run());
         table.appendChild(bg);
         this.buttons.push({ b: bg, active: () => false, needsTable: true });
@@ -236,9 +281,11 @@ export default class extends Controller {
         noBg.classList.add('text-gray-500');
 
         if (this.defaultHtmlValue) {
-            const rest = group();
-            rest.classList.add('ml-auto');
-            button(rest, L.restore, L.restore, () => {
+            // «Restaurar» al final de la barra, a la derecha, como icono: es lo que menos se usa.
+            const rest = document.createElement('div');
+            rest.className = 'ml-auto flex items-center';
+            this.toolbar.appendChild(rest);
+            button(rest, icon('arrow-uturn-left'), L.restore, () => {
                 this.editor.commands.setContent(this.defaultHtmlValue);
                 this.save();
                 this.renderPreview();
@@ -252,7 +299,11 @@ export default class extends Controller {
             if (needsTable) {
                 b.disabled = !inTable;
             }
-            b.classList.toggle('bg-forest-100', Boolean(active()));
+            const on = Boolean(active());
+            b.classList.toggle('is-active', on);
+            if (b.tagName === 'BUTTON') {
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            }
         }
         if (this.sizeSelect) {
             this.sizeSelect.value = this.editor.getAttributes('textStyle').fontSize || '';

@@ -33,7 +33,8 @@ final class PdfHeaderBuilderTest extends KernelTestCase
 
         self::assertStringContainsString('IES Azahar - Sevilla', $html);
         self::assertStringContainsString('Informe de parte', $html);
-        self::assertStringContainsString('Curso 2026-2027', $html);
+        self::assertStringContainsString('2026-2027', $html);
+        self::assertStringNotContainsString('Curso', $html);
         self::assertStringContainsString('04/12/2026', $html);
         self::assertStringNotContainsString('Fecha:', $html);
         self::assertStringContainsString('Página {PAGENO} de {nbpg}', $html);
@@ -68,7 +69,8 @@ final class PdfHeaderBuilderTest extends KernelTestCase
     {
         $html = $this->headerHtml($this->builder()->build($this->centre(), ['academic_year' => '2024-2025']));
 
-        self::assertStringContainsString('Curso 2024-2025', $html);
+        self::assertStringContainsString('2024-2025', $html);
+        self::assertStringNotContainsString('2026-2027', $html);
     }
 
     public function testAnEmptyHeaderFallsBackToTheBuiltInOne(): void

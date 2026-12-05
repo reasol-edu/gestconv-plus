@@ -670,7 +670,15 @@ select:not([multiple]):not([size]):not(.ts-hidden-accessible) {
 .doc-layout-prose .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: #576490; pointer-events: none; }
 .doc-layout-prose .tableWrapper { overflow-x: auto; }
 .doc-logo-missing { display: inline-flex; align-items: center; justify-content: center; height: 1.6cm; min-width: 2.4cm; border: 1px dashed #9ca3af; color: #6b7280; font-size: 0.7rem; padding: 0 0.4rem; vertical-align: middle; }
-.doc-layout-prose .doc-token { background: #e8ebf4; color: #374063; border-radius: 4px; padding: 0 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+.doc-layout-prose .doc-token { background: #e8ebf4; color: #374063; border-radius: 4px; padding: 0 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; white-space: nowrap; }
+/* En el editor, las celdas centran su contenido en vertical, como en el PDF. */
+.doc-layout-editing td, .doc-layout-editing th { vertical-align: middle; padding: 4px 6px; }
+/* En pantallas estrechas la tabla no se aprieta hasta montar los campos unos sobre otros: conserva un ancho y se desplaza. */
+.doc-layout-editing table { min-width: 30rem !important; } /* !important: Tiptap pone su propio min-width en línea */
+/* La vista previa: el ancho del texto de una página A4 (18 cm) con la letra del encabezado del PDF (9 pt), en papel blanco, reducido
+   con zoom al sitio que haya (doc_layout_editor_controller.js#scalePreview). */
+.doc-page { width: 680px; padding: 0; font-family: 'Source Sans 3', 'Source Sans Pro', ui-sans-serif, system-ui, sans-serif; font-size: 12px; line-height: 1.3; color: #111827; }
+.doc-page td, .doc-page th { padding: 3px 5px; vertical-align: middle; }
 
 /* Textos guardados con el editor anterior (Quill): sus listas con viñetas son <ol><li data-list="bullet">. Al editarlos se convierten
    en <ul> (legacyHtml); mientras tanto, en las páginas se ven con viñetas y no numerados. */
