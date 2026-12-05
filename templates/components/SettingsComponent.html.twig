@@ -248,7 +248,7 @@
                                 {{ effective|sanitize_html('app.rich_text') }}
                             </div>
                         {% else %}
-                            {# data-live-ignore: Quill genera su propio DOM (barra de herramientas)
+                            {# data-live-ignore: Tiptap genera su propio DOM (barra de herramientas)
                                y el morphing de LiveComponent lo destrozaría en cada re-render #}
                             <div id="setting-richtext-{{ keySlug }}" class="w-full min-w-0" data-live-ignore data-controller="rich-editor">
                                 <div data-rich-editor-target="editor" class="bg-white text-sm"></div>

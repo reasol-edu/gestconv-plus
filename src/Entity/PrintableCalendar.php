@@ -52,7 +52,7 @@ class PrintableCalendar
 
     /**
      * Optional HTML shown between the page header and the calendar itself (nothing, when blank).
-     * Stored raw (edited via the Quill rich-text editor, same as Folder::$description); sanitize
+     * Stored raw (edited via the Tiptap rich-text editor, same as Folder::$description); sanitize
      * with sanitize_html('app.rich_text') at every render site, never on write.
      */
     #[ORM\Column(type: Types::TEXT, nullable: true)]

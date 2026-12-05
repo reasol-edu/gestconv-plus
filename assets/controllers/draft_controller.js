@@ -191,8 +191,8 @@ export default class extends Controller {
     #restoreRichText(html) {
         const editor = this.element.querySelector('[data-controller~="rich-editor"]');
         const controller = editor ? this.application.getControllerForElementAndIdentifier(editor, 'rich-editor') : null;
-        if (controller?.quill && html !== '') {
-            controller.quill.clipboard.dangerouslyPasteHTML(html);
+        if (controller?.rich && html !== '') {
+            controller.setHtml(html);
         }
     }
 

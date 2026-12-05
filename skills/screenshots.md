@@ -35,7 +35,7 @@ real static files — through the full app, because Symfony's bare `index.php`
 doesn't check `is_file($path)` first. Every `.js`/`.css` asset then comes back
 as `Content-Type: text/html`, silently breaking ESM imports ("Failed to load
 module script") even with a 200 status — breaking every JS-dependent widget
-(Tom Select, Quill, Stimulus), not just one page. Use a tiny router script
+(Tom Select, Tiptap, Stimulus), not just one page. Use a tiny router script
 instead:
 
 ```php
