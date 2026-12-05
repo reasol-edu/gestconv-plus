@@ -1,4 +1,4 @@
-{# Tabla de marcadores disponibles en los campos de texto enriquecido de personalización de informes.
+{# Tabla de marcadores disponibles en el encabezado, el pie y el texto final de los informes.
    Se usa desde el popover de ayuda (icono ⓘ) en SettingsComponent y debe reflejar los marcadores
    que resuelve App\Service\PdfHeaderBuilder. #}
 {% set placeholderRows = [
@@ -19,6 +19,10 @@
     {marker: '{current_day}', description: 'settings.placeholder_help.marker.current_day', scope: 'settings.placeholder_help.scope.all'},
     {marker: '{current_month_name}', description: 'settings.placeholder_help.marker.current_month_name', scope: 'settings.placeholder_help.scope.all'},
     {marker: '{current_year}', description: 'settings.placeholder_help.marker.current_year', scope: 'settings.placeholder_help.scope.all'},
+    {marker: '{page}', description: 'settings.placeholder_help.marker.page', scope: 'settings.placeholder_help.scope.header_footer'},
+    {marker: '{pages}', description: 'settings.placeholder_help.marker.pages', scope: 'settings.placeholder_help.scope.header_footer'},
+    {marker: '{logo}', description: 'settings.placeholder_help.marker.logo', scope: 'settings.placeholder_help.scope.header_footer'},
+    {marker: '{logo2}', description: 'settings.placeholder_help.marker.logo2', scope: 'settings.placeholder_help.scope.header_footer'},
 ] %}
 
 <div class="w-full sm:w-[26rem] max-w-full sm:max-w-[90vw] p-3">

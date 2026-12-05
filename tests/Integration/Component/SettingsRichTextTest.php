@@ -23,11 +23,11 @@ class SettingsRichTextTest extends ControllerTestCase
 
         $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'global'], $this->client);
         $component->call('save', [
-            'key'   => 'reports.incident_header_left',
+            'key'   => 'reports.document_closing',
             'value' => '<p><strong>Parte nº {report_nr}</strong></p>',
         ]);
 
-        $stored = $this->findGlobalValue('reports.incident_header_left');
+        $stored = $this->findGlobalValue('reports.document_closing');
         self::assertNotNull($stored);
         self::assertSame('<p><strong>Parte nº {report_nr}</strong></p>', $stored->getValue());
     }
@@ -36,16 +36,16 @@ class SettingsRichTextTest extends ControllerTestCase
     {
         $admin = $this->makeAdmin();
         $def   = $this->em->getRepository(SettingDefinition::class)
-            ->findOneBy(['key' => 'reports.incident_header_left']);
+            ->findOneBy(['key' => 'reports.document_closing']);
         $this->persist(
             (new GlobalSettingValue())->setDefinition($def)->setValue('<p>Personalizado</p>'),
         );
         $this->loginAs($admin);
 
         $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'global'], $this->client);
-        $component->call('save', ['key' => 'reports.incident_header_left', 'value' => '__default__']);
+        $component->call('save', ['key' => 'reports.document_closing', 'value' => '__default__']);
 
-        self::assertNull($this->findGlobalValue('reports.incident_header_left'));
+        self::assertNull($this->findGlobalValue('reports.document_closing'));
     }
 
     public function testSaveRejectsRichTextValueExceedingMaxLength(): void
@@ -55,11 +55,11 @@ class SettingsRichTextTest extends ControllerTestCase
 
         $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'global'], $this->client);
         $component->call('save', [
-            'key'   => 'reports.incident_header_left',
+            'key'   => 'reports.document_closing',
             'value' => '<p>' . str_repeat('a', 5001) . '</p>',
         ]);
 
-        self::assertNull($this->findGlobalValue('reports.incident_header_left'));
+        self::assertNull($this->findGlobalValue('reports.document_closing'));
     }
 
     public function testGlobalSettingsPageRendersRichEditorBranch(): void
@@ -71,7 +71,7 @@ class SettingsRichTextTest extends ControllerTestCase
 
         self::assertResponseIsSuccessful();
         $html = $this->client->getResponse()->getContent();
-        self::assertStringContainsString('id="setting-richtext-reports_incident_header_left"', $html);
+        self::assertStringContainsString('id="setting-richtext-reports_document_closing"', $html);
         self::assertStringContainsString('data-controller="rich-editor"', $html);
     }
 

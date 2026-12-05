@@ -239,8 +239,8 @@ class SanctionController extends AbstractController
             'academic_year' => $sanction->getAcademicYear()->getName(),
         ];
 
-        $header = $this->pdfHeaderBuilder->build('sanction', $centre, $placeholders);
-        $footer = $this->pdfHeaderBuilder->buildFooter('sanction', $centre, $placeholders);
+        $header = $this->pdfHeaderBuilder->build($centre, $placeholders);
+        $footer = $this->pdfHeaderBuilder->closing($centre, $placeholders);
 
         return $this->pdfRenderer->render(
             'pdf/sanction.html.twig',

@@ -79,6 +79,8 @@ final class AppSettings implements AppSettingsInterface, ResetInterface
             SettingType::String,
             SettingType::Choice,
             SettingType::RichText,
+            SettingType::Layout,
+            SettingType::Image,
             SettingType::Pdf => $raw,
         };
     }
@@ -108,6 +110,8 @@ final class AppSettings implements AppSettingsInterface, ResetInterface
             SettingType::String,
             SettingType::Choice,
             SettingType::RichText,
+            SettingType::Layout,
+            SettingType::Image,
             SettingType::Pdf => $raw,
         };
     }
@@ -129,6 +133,8 @@ final class AppSettings implements AppSettingsInterface, ResetInterface
             SettingType::String,
             SettingType::Choice,
             SettingType::RichText,
+            SettingType::Layout,
+            SettingType::Image,
             SettingType::Pdf => $raw,
         };
     }
@@ -162,6 +168,8 @@ final class AppSettings implements AppSettingsInterface, ResetInterface
             SettingType::String,
             SettingType::Choice,
             SettingType::RichText,
+            SettingType::Layout,
+            SettingType::Image,
             SettingType::Pdf => $raw,
         };
     }
@@ -250,6 +258,8 @@ final class AppSettings implements AppSettingsInterface, ResetInterface
                 SettingType::String,
                 SettingType::Choice,
                 SettingType::RichText,
+                SettingType::Layout,
+                SettingType::Image,
                 SettingType::Pdf => $raw,
             };
         }

@@ -174,9 +174,9 @@ solo recoge sus datos y los grupos.
 
 ![Primera página del informe: datos de la actividad, recuento por grupo y listado de los estudiantes de 1º ESO A (1º ESO B solo con el recuento)](img/calendario/actividad-informe.png)
 
-El aspecto del informe (encabezado, pie, margen superior y plantilla de fondo) se configura en los
-[ajustes del centro](13-administrar-la-plataforma.md#personalizacion-de-informes), igual que el de los
-demás informes.
+El aspecto del informe (encabezado, pie, texto final y plantilla de fondo) es el de todos los informes
+del centro, que se configura en sus
+[ajustes](13-administrar-la-plataforma.md#personalizacion-de-informes).
 
 ## Modo tablón
 

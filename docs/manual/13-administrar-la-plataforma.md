@@ -439,83 +439,84 @@ incidencias…): son un recuento de trabajo, no un correo.
 
 ### Personalización de informes
 
-| Ajuste | Ámbito | Tipo | Rango | Por defecto |
-|---|---|---|---|---|
-| Encabezado izquierdo (informe de parte) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (informe de parte) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (informe de parte) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Pie de contenido (informe de parte) | Global, centro | Texto enriquecido | 0-5000 caracteres | `En {city} a {current_day} de {current_month_name} de {current_year}` |
-| Encabezado izquierdo (informe de sanción) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (informe de sanción) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (informe de sanción) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Pie de contenido (informe de sanción) | Global, centro | Texto enriquecido | 0-5000 caracteres | `En {city} a {current_day} de {current_month_name} de {current_year}` |
-| Encabezado izquierdo (estadísticas por grupo) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (estadísticas por grupo) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (estadísticas por grupo) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Encabezado izquierdo (profesorado de guardia) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (profesorado de guardia) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (profesorado de guardia) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Encabezado izquierdo (informe de actividad) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (informe de actividad) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (informe de actividad) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Pie de contenido (informe de actividad) | Global, centro | Texto enriquecido | 0-5000 caracteres | `En {city} a {current_day} de {current_month_name} de {current_year}` |
-| Encabezado izquierdo (informe de incidencia) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (informe de incidencia) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (informe de incidencia) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Pie de contenido (informe de incidencia) | Global, centro | Texto enriquecido | 0-5000 caracteres | `En {city} a {current_day} de {current_month_name} de {current_year}` |
-| Encabezado izquierdo (informe del estudiante) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (informe del estudiante) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (informe del estudiante) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Pie de contenido (informe del estudiante) | Global, centro | Texto enriquecido | 0-5000 caracteres | `En {city} a {current_day} de {current_month_name} de {current_year}` |
-| Encabezado izquierdo (informe de salidas) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (informe de salidas) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (informe de salidas) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Encabezado izquierdo (informe de incidencias) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (informe de incidencias) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (informe de incidencias) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Encabezado izquierdo (analítica de convivencia) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{title}` en negrita |
-| Encabezado derecho (analítica de convivencia) | Global, centro | Texto enriquecido | 0-5000 caracteres | `{centre_name}` |
-| Margen superior (analítica de convivencia) | Global, centro | Entero (mm) | 10-80 | 22 |
-| Marca de agua de borrador | Global, centro | Booleano | — | Desactivada |
+Todos los informes PDF (partes, sanciones, estadísticas por grupo, salidas, incidencias, analítica
+de convivencia, informe de un estudiante, actividades y profesorado de guardia; ver
+[Informes](06-convivencia-administracion.md#informes) y
+[Tramos horarios](12-administrar-el-centro.md#tramos-horarios)) comparten **un solo encabezado, un
+solo pie de página y un solo texto final**, que se configuran una vez para la plataforma o para cada
+centro:
 
-Los ajustes de **encabezado** controlan el contenido que se repite en cada página de los PDF de
-partes, sanciones, de los informes de estadísticas por grupo, de salidas y de incidencias, de la analítica de convivencia, del informe de convivencia de un estudiante y del informe de profesorado de guardia
-(ver [Informes](06-convivencia-administracion.md#informes) y
-[Tramos horarios](12-administrar-el-centro.md#tramos-horarios)). Cada tipo de informe tiene dos
-zonas —izquierda y derecha, en la misma línea— que se editan con un editor de texto enriquecido
-(negrita, cursiva, subrayado, títulos, listas, citas y enlaces). El margen superior determina, en
-milímetros, a qué altura empieza el cuerpo del documento en cada página: conviene aumentarlo si
-el encabezado personalizado ocupa más líneas que el original.
+| Ajuste | Ámbito | Tipo | Por defecto |
+|---|---|---|---|
+| Logotipo del centro | Global, centro | Imagen PNG o JPEG (hasta 2 MB) | Sin logotipo |
+| Logotipo de la administración educativa | Global, centro | Imagen PNG o JPEG (hasta 2 MB) | Sin logotipo |
+| Encabezado de los documentos (con logotipos) | Global, centro | Tabla | Ver abajo |
+| Encabezado de los documentos (sin logotipos) | Global, centro | Tabla | Ver abajo |
+| Pie de página de los documentos | Global, centro | Tabla | «Generado con GestConv+ el {current_date} a las {current_time}» |
+| Margen mínimo del encabezado | Global, centro | Entero (mm, 10-80) | 22 |
+| Texto al final del documento | Global, centro | Texto enriquecido | «En {city} a {current_day} de {current_month_name} de {current_year}» |
+| Marca de agua de borrador | Global, centro | Booleano | Desactivada |
 
-Los ajustes de **pie de contenido** (uno para partes, otro para sanciones, actividades, incidencias y
-el informe de un estudiante, sin equivalente en estadísticas por grupo ni en profesorado de guardia) añaden un bloque de texto enriquecido al
-final del documento, una sola vez. Por defecto muestran la fecha y localidad de generación del
-PDF (por ejemplo, «En Sevilla a 10 de julio de 2026»); se pueden sustituir por cualquier otro
-texto o vaciar por completo.
+**Logotipos.** Se suben arrastrando la imagen sobre el recuadro o haciendo clic en él; solo se
+admiten PNG y JPEG. El de la plataforma vale para los centros que no suban el suyo (por ejemplo, el
+de la Junta de Andalucía como logotipo de la administración educativa para todos). Se dibujan donde
+el encabezado o el pie dicen `{logo}` (el del centro) y `{logo2}` (el de la administración), a no
+más de 1,6 cm de alto y ajustados al ancho de su celda.
+
+**Dos encabezados.** Si hay **algún logotipo** (del centro o de la plataforma), los PDF usan el
+**encabezado con logotipos**; si no hay **ninguno**, el **encabezado sin logotipos**. Así, un centro
+que aún no ha subido logotipos no tiene huecos vacíos en sus documentos. De fábrica, los dos son una
+tabla como la de los documentos habituales de los centros:
+
+- con logotipos, cinco columnas: el logotipo del centro, el texto en tres filas («Centro -
+  Localidad» sobre fondo de color, el título del informe y, abajo, el curso, la fecha y «Página X de
+  Y») y el logotipo de la administración, cada logotipo tan alto como las tres filas;
+- sin logotipos, solo las tres columnas centrales.
+
+![El encabezado con logotipos en el editor, con la vista previa con los datos y los logotipos del centro](img/ajustes/ajustes-encabezado-documentos.png)
+
+Y así queda en el PDF de un parte:
+
+![Primera página del PDF de un parte con el encabezado de fábrica y los dos logotipos](img/informes/pdf-encabezado-logotipos.png)
+
+El encabezado y el pie se editan con un **editor de tablas**: se pueden añadir y quitar filas y
+columnas, combinar celdas, quitar las líneas de la tabla, dar color de fondo a una celda, alinear el
+texto, cambiar su color y su tamaño, e insertar campos con el desplegable **Insertar campo…**.
+Debajo del editor, una **vista previa** muestra cómo quedará con los datos del centro (o de un centro
+de ejemplo, en los ajustes globales) y sus logotipos. **Restaurar el predeterminado** vuelve a la
+tabla de fábrica.
+
+El **margen mínimo** es la altura, en milímetros desde el borde superior, por debajo de la cual
+empieza siempre el contenido. El encabezado se mide en cada PDF: si es más alto, el contenido
+empieza debajo de él sin tener que tocar nada. Conviene subir el margen si la
+[plantilla PDF](#plantillas-de-informes) del centro tiene un membrete que el texto no debe pisar.
+
+El **texto al final del documento** se añade una sola vez, al final del contenido, en los PDF de
+partes, sanciones, incidencias, actividades y el informe de un estudiante. Por defecto es la fecha y
+la localidad de generación (por ejemplo, «En Sevilla a 10 de julio de 2026»); se puede sustituir por
+otro texto o vaciar.
+
+!!! note "Al actualizar desde una versión anterior"
+    Antes cada informe tenía su propio encabezado (izquierda y derecha), margen y pie. Al actualizar,
+    lo que se hubiera personalizado en el **informe de partes** pasa a los ajustes únicos, en el mismo
+    nivel y con su candado: su encabezado, como una tabla de dos columnas sin líneas en el
+    **encabezado sin logotipos** (con «Página X de Y» a la derecha); su margen; y su pie, como texto
+    final. Lo personalizado en los demás informes se pierde. Si después se suben logotipos, el
+    encabezado con logotipos es el de fábrica: se puede ajustar a mano.
 
 La **marca de agua de borrador**, cuando está activada, superpone el texto «BORRADOR» en diagonal
 sobre el PDF de un parte o una sanción mientras no se haya notificado a la familia; desaparece en
 cuanto se registra la notificación. También se aplica al informe de una [actividad](11-calendario-actividades-y-tablon.md#informe-de-una-actividad)
 mientras esté en borrador.
 
-En los encabezados y pies del informe de actividad hay además dos marcadores propios: `{event_name}`
-(nombre de la actividad) y `{event_date}` (su fecha). El informe de una
-[incidencia](10-incidencias.md#informe-de-una-incidencia) tiene los suyos: `{issue_nr}` (su
-número) y `{issue_type}` (su tipo, con la ruta completa).
-
-![Ajustes de personalización de informes](img/ajustes/ajustes-informes.png)
-
-El informe de convivencia de un estudiante tiene sus propios ajustes de encabezado (izquierda y derecha),
-margen y pie. Aquí, con un encabezado con el nombre y el grupo del estudiante, otro con el centro y el
-curso, y el pie por defecto:
-
-![Ajustes del informe de convivencia de un estudiante: encabezados y pie con marcadores](img/ajustes/ajustes-informe-estudiante.png)
-
-Dentro del texto se pueden escribir **marcadores** que se sustituyen por los datos reales al
-generar el PDF. Un marcador desconocido (por ejemplo, con una errata) no rompe el informe: se
-muestra tal cual en el PDF, lo que facilita detectar el error. Esta misma tabla está disponible
-sin salir de la pantalla de ajustes, en el popover del icono ⓘ que acompaña a cada campo de
-texto enriquecido de la categoría.
+Dentro del encabezado, el pie y el texto final se pueden escribir **marcadores** que se sustituyen
+por los datos reales al generar el PDF. Los de un informe concreto (como `{student_name}`) quedan
+vacíos en los informes que no los tienen. Un marcador desconocido (por ejemplo, con una errata) no
+rompe el informe: se muestra tal cual en el PDF, lo que facilita detectar el error. Esta misma tabla
+está disponible sin salir de la pantalla de ajustes, en el popover del icono ⓘ que acompaña a estos
+ajustes. El informe de actividad tiene además `{event_name}` (nombre de la actividad) y
+`{event_date}` (su fecha), y el de una [incidencia](10-incidencias.md#informe-de-una-incidencia),
+`{issue_nr}` (su número) y `{issue_type}` (su tipo, con la ruta completa).
 
 | Marcador | Se sustituye por | Disponible en |
 |---|---|---|
@@ -534,6 +535,8 @@ texto enriquecido de la categoría.
 | `{current_day}` | Día del mes de generación del PDF, sin ceros a la izquierda | Todos |
 | `{current_month_name}` | Nombre del mes de generación del PDF, en minúscula (p. ej. «julio») | Todos |
 | `{current_year}` | Año de generación del PDF | Todos |
+| `{page}` / `{pages}` | Número de la página y total de páginas | Encabezado y pie |
+| `{logo}` / `{logo2}` | Logotipo del centro y de la administración educativa (no ocupa sitio si no hay) | Encabezado y pie |
 
 ### Plantillas de informes
 

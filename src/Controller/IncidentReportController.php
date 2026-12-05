@@ -432,8 +432,8 @@ class IncidentReportController extends AbstractController
             'academic_year' => $report->getAcademicYear()->getName(),
         ];
 
-        $header = $this->pdfHeaderBuilder->build('incident', $centre, $placeholders);
-        $footer = $this->pdfHeaderBuilder->buildFooter('incident', $centre, $placeholders);
+        $header = $this->pdfHeaderBuilder->build($centre, $placeholders);
+        $footer = $this->pdfHeaderBuilder->closing($centre, $placeholders);
 
         return $this->pdfRenderer->render(
             'pdf/incident_report.html.twig',

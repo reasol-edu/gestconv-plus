@@ -114,7 +114,7 @@ class TimeSlotController extends AbstractController
 
         $title = $this->t('pdf.guard_duty.title');
 
-        $header = $this->pdfHeaderBuilder->build('guard_duty', $centre, [
+        $header = $this->pdfHeaderBuilder->build($centre, [
             'title'         => $title,
             'centre_name'   => $centre->getName(),
             'academic_year' => $year->getName(),

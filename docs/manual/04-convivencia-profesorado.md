@@ -424,10 +424,11 @@ y sanciones que puede ver, y si no tienes relación con el estudiante el informe
 dar a entender que «no tiene partes». Cada generación queda en el
 [registro de actividad](13-administrar-la-plataforma.md#registro-de-actividad).
 
-El encabezado, el pie, el margen superior y la plantilla de fondo del informe los personaliza cada centro
-como los de los demás informes (ver
+El encabezado, el pie, el texto final y la plantilla de fondo del informe son los mismos de todos los
+informes del centro (ver
 [Personalización de informes](13-administrar-la-plataforma.md#personalizacion-de-informes)); sin
-personalizar, lleva el título y el nombre del centro arriba y la fecha y localidad al final.
+personalizar, lleva arriba una tabla con el centro, el título, el curso, la fecha y la página (y los
+logotipos, si se han subido) y al final la fecha y la localidad.
 
 Se llega a la ficha desde el buscador global, los listados y detalles de partes y sanciones, y la
 lista *Alumnado con partes pendientes de sanción* del inicio.

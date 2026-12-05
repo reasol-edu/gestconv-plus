@@ -771,8 +771,8 @@ final class IncidentEmailNotifier
             'academic_year' => $report->getAcademicYear()->getName(),
         ];
 
-        $header = $this->pdfHeaderBuilder->build('incident', $centre, $placeholders);
-        $footer = $this->pdfHeaderBuilder->buildFooter('incident', $centre, $placeholders);
+        $header = $this->pdfHeaderBuilder->build($centre, $placeholders);
+        $footer = $this->pdfHeaderBuilder->closing($centre, $placeholders);
 
         $filename = sprintf('parte-%d.pdf', $report->getNumber());
 
@@ -816,8 +816,8 @@ final class IncidentEmailNotifier
             'academic_year' => $sanction->getAcademicYear()->getName(),
         ];
 
-        $header = $this->pdfHeaderBuilder->build('sanction', $centre, $placeholders);
-        $footer = $this->pdfHeaderBuilder->buildFooter('sanction', $centre, $placeholders);
+        $header = $this->pdfHeaderBuilder->build($centre, $placeholders);
+        $footer = $this->pdfHeaderBuilder->closing($centre, $placeholders);
 
         $filename = sprintf('sancion-%s.pdf', substr($sanction->getId()->toRfc4122(), 0, 8));
 

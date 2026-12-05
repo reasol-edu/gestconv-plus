@@ -977,10 +977,10 @@ class IncidentReportControllerTest extends ControllerTestCase
         $defs = $this->em->getRepository(SettingDefinition::class);
         $this->persist(
             (new GlobalSettingValue())
-                ->setDefinition($defs->findOneBy(['key' => 'reports.incident_header_left']))
-                ->setValue('<p><em>{student_name} — nº {report_nr}</em></p>'),
+                ->setDefinition($defs->findOneBy(['key' => 'reports.document_header']))
+                ->setValue('<table><tbody><tr><td style="border: none"><p><em>{student_name} — nº {report_nr}</em></p></td><td><p>{page}/{pages}</p></td></tr></tbody></table>'),
             (new GlobalSettingValue())
-                ->setDefinition($defs->findOneBy(['key' => 'reports.incident_header_margin']))
+                ->setDefinition($defs->findOneBy(['key' => 'reports.document_header_margin']))
                 ->setValue('40'),
         );
 
@@ -1001,7 +1001,7 @@ class IncidentReportControllerTest extends ControllerTestCase
         $defs = $this->em->getRepository(SettingDefinition::class);
         $this->persist(
             (new GlobalSettingValue())
-                ->setDefinition($defs->findOneBy(['key' => 'reports.incident_footer']))
+                ->setDefinition($defs->findOneBy(['key' => 'reports.document_closing']))
                 ->setValue('<p>Generado en {city} el {current_date}</p>'),
         );
 

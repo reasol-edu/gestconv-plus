@@ -750,7 +750,7 @@ class SanctionControllerTest extends ControllerTestCase
         $defs = $this->em->getRepository(SettingDefinition::class);
         $this->persist(
             (new GlobalSettingValue())
-                ->setDefinition($defs->findOneBy(['key' => 'reports.sanction_footer']))
+                ->setDefinition($defs->findOneBy(['key' => 'reports.document_closing']))
                 ->setValue('<p>Generado en {city} el {current_date}</p>'),
         );
 

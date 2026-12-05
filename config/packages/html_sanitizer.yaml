@@ -31,3 +31,31 @@ framework:
                         - style
                         - class
                         - id
+
+            # El encabezado y el pie de los documentos (ajustes «reports.document_*»): tablas con celdas combinadas y algo de formato
+            # en línea, escritas con el editor Tiptap. `style` pasa por DocLayoutStyleAttributeSanitizer, que solo deja una lista
+            # corta de declaraciones inofensivas.
+            app.doc_layout:
+                allow_safe_elements: false
+                max_input_length: 100000
+                allow_elements:
+                    table: [style]
+                    colgroup: []
+                    col: [style]
+                    thead: []
+                    tbody: []
+                    tfoot: []
+                    tr: []
+                    td: [style, colspan, rowspan, data-colwidth]
+                    th: [style, colspan, rowspan, data-colwidth]
+                    p: [style]
+                    br: []
+                    strong: []
+                    b: []
+                    em: []
+                    i: []
+                    u: []
+                    s: []
+                    span: [style]
+                with_attribute_sanitizers:
+                    - App\HtmlSanitizer\DocLayoutStyleAttributeSanitizer

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\EducationalCentre;
+use App\Service\Pdf\Layout\LayoutHtml;
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
 use Mpdf\Mpdf;
@@ -25,14 +26,34 @@ class PdfRenderer
     /** Clave de fontdata de mPDF: minúsculas y sin espacios, como sus fuentes incluidas (dejavusans…). */
     private const string FONT_NAME = 'sourcesanspro';
 
+    /** Márgenes de la página (mm): a los lados, y del borde del papel al encabezado y al pie. */
+    private const int MARGIN_SIDE = 15;
+    private const int MARGIN_EDGE = 8;
+
     public function __construct(
         private readonly Environment $twig,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
         private readonly PdfTemplateResolver $templateResolver,
+        private readonly LayoutHtml $layout,
         #[Autowire('%kernel.project_dir%/config/pdf/fonts')]
         private readonly string $fontDir,
     ) {}
+
+    /** Lo que ocupa en vertical (mm) un trozo de HTML dibujado con el ancho del texto de la página: el alto de un encabezado o un pie. */
+    public function heightMm(string $html, string $orientation): float
+    {
+        $mpdf = new Mpdf($this->fontConfig() + [
+            'format' => 'A4', 'orientation' => $orientation, 'margin_left' => self::MARGIN_SIDE, 'margin_right' => self::MARGIN_SIDE,
+            'margin_top' => 0, 'margin_bottom' => 0, 'tempDir' => sys_get_temp_dir(),
+        ]);
+        $mpdf->AddPage();
+        $mpdf->WriteHTML($html);
+
+        $y = $mpdf->y;
+
+        return \is_float($y) || \is_int($y) ? (float) $y : 0.0;
+    }
 
     /**
      * Renders a Twig template to a PDF response via mPDF, with a shared running
@@ -62,19 +83,31 @@ class PdfRenderer
         $context += [
             'pdfTitle'       => $title,
             'pdfGeneratedAt' => $this->clock->now(),
-            'headerLeft'     => $header?->leftHtml,
-            'headerRight'    => $header?->rightHtml,
         ];
+
+        // El encabezado y el pie configurados (PdfHeaderBuilder): se dibujan con el ancho del texto de la página y se miden, para que
+        // el contenido empiece debajo del encabezado (nunca por encima del margen mínimo del centro) y acabe encima del pie. Sin
+        // ellos, el encabezado y el pie fijos de pdf/_header.html.twig y pdf/_footer.html.twig.
+        $headerHtml = $footerHtml = null;
+        $marginTop  = 22.0;
+        $marginBot  = 18.0;
+        if ($header !== null) {
+            $contentCm  = (($orientation === 'L' ? 297 : 210) - 2 * self::MARGIN_SIDE) / 10;
+            $headerHtml = $this->layout->toPdfHtml($header->header, 9, $header->images, $contentCm);
+            $footerHtml = $this->layout->toPdfHtml($header->footer, 8, $header->images, $contentCm);
+            $marginTop  = max((float) $header->minMarginTopMm, self::MARGIN_EDGE + $this->heightMm($headerHtml, $orientation) + 4);
+            $marginBot  = max(18.0, self::MARGIN_EDGE + $this->heightMm($footerHtml, $orientation) + 3);
+        }
 
         $mpdf = new Mpdf($this->fontConfig() + [
             'format'        => 'A4',
             'orientation'   => $orientation,
-            'margin_left'   => 15,
-            'margin_right'  => 15,
-            'margin_top'    => $showHeader ? ($header->marginTopMm ?? 22) : 12,
-            'margin_bottom' => $showFooter ? 18 : 10,
-            'margin_header' => 8,
-            'margin_footer' => 8,
+            'margin_left'   => self::MARGIN_SIDE,
+            'margin_right'  => self::MARGIN_SIDE,
+            'margin_top'    => $showHeader ? $marginTop : 12,
+            'margin_bottom' => $showFooter ? $marginBot : 10,
+            'margin_header' => self::MARGIN_EDGE,
+            'margin_footer' => self::MARGIN_EDGE,
             'tempDir'       => sys_get_temp_dir(),
         ]);
 
@@ -97,10 +130,10 @@ class PdfRenderer
             }
 
             if ($showHeader) {
-                $mpdf->SetHTMLHeader($this->twig->render('pdf/_header.html.twig', $context));
+                $mpdf->SetHTMLHeader($headerHtml ?? $this->twig->render('pdf/_header.html.twig', $context));
             }
             if ($showFooter) {
-                $mpdf->SetHTMLFooter($this->twig->render('pdf/_footer.html.twig', $context));
+                $mpdf->SetHTMLFooter($footerHtml ?? $this->twig->render('pdf/_footer.html.twig', $context));
             }
             $mpdf->WriteHTML($this->twig->render($template, $context));
 

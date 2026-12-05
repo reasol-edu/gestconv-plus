@@ -623,9 +623,9 @@ el centro**, no solo de sus propios grupos:
 - Los datos principales (estudiante, grupo, docente, fecha, estado) aparecen en
   una tabla al comienzo, y las conductas marcadas se agrupan por categoría en
   columnas.
-- El centro puede **personalizar el encabezado** de estos informes (título,
-  marcadores como el nombre del centro o del estudiante, y el margen
-  superior) desde los ajustes de centro.
+- El centro personaliza **una vez** el encabezado, el pie y el texto final
+  de todos sus informes, con sus **logotipos** y los de la administración,
+  desde los ajustes de centro.
 - Útil para expedientes, reuniones con familias o traslados de expediente
   entre centros.
 
@@ -811,16 +811,15 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 
 ## Personalización de informes PDF
 
-- Los encabezados de los informes de **partes**, **sanciones** y
-  **estadísticas por grupo** son configurables de forma independiente, con
-  texto enriquecido a la izquierda y a la derecha, y un margen superior en
-  milímetros.
-- Los informes de **partes** y **sanciones** admiten además un **pie de
-  contenido**: texto enriquecido añadido una sola vez al final del
-  documento, vacío por defecto.
+- **Un solo encabezado y un solo pie** para todos los informes: tablas con
+  celdas combinadas, colores y bordes, editadas con vista previa.
+- **Logotipos** del centro y de la administración educativa: con alguno se
+  usa el encabezado con logotipos; sin ninguno, el que no los lleva.
+- Un **texto final** común (por defecto, «En Sevilla a … de … de …») en
+  partes, sanciones, incidencias, actividades e informe del estudiante.
 - Se pueden usar **marcadores** que la aplicación sustituye automáticamente:
-  título del informe, número de parte, nombre del estudiante, grupo, centro,
-  curso académico, **ciudad** del centro o **fecha de generación** del PDF.
+  título del informe, nombre del estudiante, centro, curso académico,
+  **ciudad**, **fecha**, **página** y total de páginas.
 - La marca de agua diagonal **«BORRADOR»** (parte o sanción sin notificar a
   la familia) es opcional, mediante un ajuste booleano desactivado por
   defecto.
@@ -1237,7 +1236,7 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 - Opcionalmente, **estudiantes asociados** de entre los de sus grupos, con
   buscador y «seleccionar todos» por curso y grupo.
 - Desde su ficha se genera un **informe en PDF** con todos sus datos y el
-  alumnado por grupos, con encabezado, pie, margen y plantilla configurables.
+  alumnado por grupos, con el encabezado y la plantilla del centro.
 - Se muestra en el calendario, la vista de día, las guardias, el modo tablón,
   el panel de inicio y dentro del **tramo horario** con el que coincide.
 - Cada grupo tiene un **color** (calculado o personalizado en la oferta

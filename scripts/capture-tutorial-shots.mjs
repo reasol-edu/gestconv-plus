@@ -228,10 +228,7 @@ async function fillQuill(page, mountSelector, text) {
     await hideToolbar(page);
     await page.screenshot({ path: `${root}/ajustes/ajustes-candados.png` });
 
-    // El encabezado de la categoría (no la pestaña con el mismo nombre de la barra de ajustes).
-    await page.locator('h3', { hasText: 'Personalización de informes' }).scrollIntoViewIfNeeded();
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: `${root}/ajustes/ajustes-informes.png` });
+    // Personalización de informes (logotipos y encabezado): scripts/capture-document-header-shots.mjs.
 
     // La tabla necesita ~1230 px de ancho útil para que se vea la columna «Datos» (lista legible de
     // campo → valor): a 1280 px queda fuera de pantalla. Se amplía el viewport solo para esta captura

@@ -1,0 +1,30 @@
+{# El editor de un encabezado o un pie de los documentos (Tiptap, ver doc_layout_editor_controller.js). Parámetros:
+   id      — el id del contenedor (estable: la pantalla de ajustes se vuelve a pintar y el editor no debe rehacerse)
+   value   — el HTML actual
+   default — el HTML al que vuelve «Restaurar el predeterminado»
+   input   — atributos del textarea oculto que guarda el HTML, ya escapados (p. ej. el controlador setting-save)
+   sample_scope, sample_centre — de quién son los documentos de la vista previa: `global` (un centro de ejemplo con los logotipos de
+                 la plataforma) o `centre` y su centro (sus datos y sus logotipos). #}
+{% set tokens = {} %}
+{% for key in ['title', 'centre_name', 'city', 'academic_year', 'current_date', 'current_time', 'page', 'pages', 'logo', 'logo2'] %}
+    {% set tokens = tokens|merge({(key): ('layout.token.' ~ key)|trans({}, 'settings')}) %}
+{% endfor %}
+{% set labels = {} %}
+{% for key in ['editor', 'bold', 'italic', 'underline', 'left', 'center', 'right', 'color', 'size', 'sizeAuto', 'field', 'fieldPlaceholder', 'insertTable', 'addRow', 'addCol', 'delRow', 'delCol', 'merge', 'split', 'bordersToggle', 'delTable', 'cellBackground', 'noBackground', 'restore', 'logoMissing'] %}
+    {% set labels = labels|merge({(key): ('layout.editor.' ~ key)|trans({}, 'settings')}) %}
+{% endfor %}
+<div id="{{ id }}" class="w-full min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white" data-live-ignore
+     data-controller="doc-layout-editor"
+     data-doc-layout-editor-labels-value="{{ labels|json_encode|e('html_attr') }}"
+     data-doc-layout-editor-tokens-value="{{ tokens|json_encode|e('html_attr') }}"
+     data-doc-layout-editor-sample-value="{{ doc_layout_sample(sample_scope, sample_centre ?? null)|json_encode|e('html_attr') }}"
+     {% if default is defined and default %}data-doc-layout-editor-default-html-value="{{ default|e('html_attr') }}"{% endif %}>
+    <div class="overflow-x-auto" data-doc-layout-editor-target="editor"></div>
+    <p class="border-t border-gray-100 bg-gray-50 px-3 py-1.5 text-xs text-gray-500">{{ 'layout.editor.hint'|trans({}, 'settings') }}</p>
+    <div class="border-t border-gray-100 bg-gray-50/60 px-3 py-2">
+        <p class="mb-1.5 text-xs font-medium text-gray-600">{{ 'layout.editor.preview'|trans({}, 'settings') }}</p>
+        {# La página como se dibujará, con datos de ejemplo (el nombre, la localidad y los logotipos del propio centro). #}
+        <div class="overflow-x-auto rounded border border-gray-200 bg-white p-3 text-xs text-gray-900 doc-layout-prose" data-doc-layout-editor-target="preview" aria-live="polite"></div>
+    </div>
+    <textarea class="hidden" data-doc-layout-editor-target="input" {{ input|default('')|raw }}>{{ value }}</textarea>
+</div>

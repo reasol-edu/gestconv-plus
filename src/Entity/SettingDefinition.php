@@ -229,6 +229,8 @@ class SettingDefinition
             SettingType::Integer => $this->isIntValueValid($value),
             SettingType::String,
             SettingType::RichText,
+            SettingType::Layout,
+            SettingType::Image,
             SettingType::Pdf     => $this->isStringValueValid($value),
             SettingType::Choice  => in_array($value, $this->getChoicesArray(), true),
         };
@@ -281,6 +283,8 @@ class SettingDefinition
             SettingType::String,
             SettingType::Choice,
             SettingType::RichText,
+            SettingType::Layout,
+            SettingType::Image,
             SettingType::Pdf => $this->defaultValue,
         };
     }

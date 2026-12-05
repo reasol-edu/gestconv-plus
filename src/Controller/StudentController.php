@@ -233,11 +233,11 @@ class StudentController extends AbstractController
                 'centre'     => $centre,
                 'data'       => $data,
                 'viewer'     => $viewer,
-                'footerHtml' => $this->pdfHeaderBuilder->buildFooter('student', $centre, $placeholders),
+                'footerHtml' => $this->pdfHeaderBuilder->closing($centre, $placeholders),
             ],
             $title,
             sprintf('informe-convivencia-%s.pdf', (new AsciiSlugger('es'))->slug($student->getName()->full())->lower()),
-            header: $this->pdfHeaderBuilder->build('student', $centre, $placeholders),
+            header: $this->pdfHeaderBuilder->build($centre, $placeholders),
             centre: $centre,
             reportType: 'student',
         );

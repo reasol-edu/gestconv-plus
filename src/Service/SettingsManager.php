@@ -9,6 +9,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\GlobalSettingValue;
 use App\Entity\SettingDefinition;
 use App\Entity\SettingFile;
+use App\Entity\SettingType;
 use App\Entity\Teacher;
 use App\Entity\TeacherSettingValue;
 use App\Repository\CentreSettingValueRepository;
@@ -84,7 +85,8 @@ final class SettingsManager
         $isReset = $value === '' || $value === '__default__';
         $def     = $this->definitions->findOneBy(['key' => $key]);
 
-        if ($def === null) {
+        // Las plantillas PDF y las imágenes llevan un fichero: se suben y se quitan desde su controlador, que lo guarda o lo borra.
+        if ($def === null || $def->getType() === SettingType::Pdf || $def->getType() === SettingType::Image) {
             return SettingsSaveOutcome::RejectedInvalid;
         }
 
@@ -106,6 +108,12 @@ final class SettingsManager
         $this->em->flush();
 
         return SettingsSaveOutcome::Saved;
+    }
+
+    /** Si el nivel superior (la plataforma o, para un docente, el centro) ha bloqueado este ajuste. */
+    public function isLockedByParent(string $scope, string $key, ?EducationalCentre $centre): bool
+    {
+        return isset($this->loadParentLockMap($scope, $centre)[$key]);
     }
 
     public function toggleLock(string $scope, string $key, ?EducationalCentre $centre): void

@@ -312,7 +312,8 @@ el día a día:
   [Avisos de partes y sanciones](06-convivencia-administracion.md#avisos-de-partes-y-sanciones)).
 - **Modo tablón** — duraciones de la alternancia de semanas y tema de colores (ver
   [Ajustes del modo tablón](11-calendario-actividades-y-tablon.md#ajustes-del-modo-tablon)).
-- **Personalización de informes** — encabezados, pies y marca de agua de los PDF (ver
+- **Personalización de informes** — logotipos, encabezado, pie, texto final y marca de agua de los
+  PDF (ver
   [Personalización de informes](13-administrar-la-plataforma.md#personalizacion-de-informes)).
 - **Plantillas de informes** — un PDF propio como fondo de cada página de los informes, general
   o por tipo de informe (ver

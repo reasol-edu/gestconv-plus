@@ -114,7 +114,7 @@ class ReportsController extends AbstractController
         $report = $this->conductAnalytics->build($centre, $year, $from, $to);
         $title  = $this->translator->trans('pdf.analytics.title', [], 'admin');
 
-        $header = $this->pdfHeaderBuilder->build('analytics', $centre, [
+        $header = $this->pdfHeaderBuilder->build($centre, [
             'title'         => $title,
             'centre_name'   => $centre->getName(),
             'academic_year' => $year->getName(),
@@ -168,7 +168,7 @@ class ReportsController extends AbstractController
         $report = $this->groupStatistics->build($centre, $year, $from, $to);
         $title  = $this->translator->trans('pdf.group_stats.title', [], 'admin');
 
-        $header = $this->pdfHeaderBuilder->build('group_stats', $centre, [
+        $header = $this->pdfHeaderBuilder->build($centre, [
             'title'         => $title,
             'centre_name'   => $centre->getName(),
             'academic_year' => $year->getName(),
@@ -288,7 +288,7 @@ class ReportsController extends AbstractController
             ['centre' => $centre, 'year' => $year, 'from' => $from, 'to' => $to, 'report' => $report],
             $title,
             sprintf('salidas-%s-%s.pdf', $from->format('Y-m-d'), $to->format('Y-m-d')),
-            header: $this->rangeHeader('exit_stats', $title, $centre, $year, $from, $to),
+            header: $this->rangeHeader($title, $centre, $year, $from, $to),
             orientation: 'L',
             centre: $centre,
             reportType: 'exit_stats',
@@ -391,7 +391,7 @@ class ReportsController extends AbstractController
             ['centre' => $centre, 'year' => $year, 'from' => $from, 'to' => $to, 'report' => $report],
             $title,
             sprintf('incidencias-%s-%s.pdf', $from->format('Y-m-d'), $to->format('Y-m-d')),
-            header: $this->rangeHeader('issue_stats', $title, $centre, $year, $from, $to),
+            header: $this->rangeHeader($title, $centre, $year, $from, $to),
             centre: $centre,
             reportType: 'issue_stats',
         );
@@ -459,10 +459,9 @@ class ReportsController extends AbstractController
         );
     }
 
-    /** @param 'exit_stats'|'issue_stats' $type */
-    private function rangeHeader(string $type,string $title, EducationalCentre $centre, AcademicYear $year, \DateTimeImmutable $from, \DateTimeImmutable $to): PdfHeader
+    private function rangeHeader(string $title, EducationalCentre $centre, AcademicYear $year, \DateTimeImmutable $from, \DateTimeImmutable $to): PdfHeader
     {
-        return $this->pdfHeaderBuilder->build($type, $centre, [
+        return $this->pdfHeaderBuilder->build($centre, [
             'title'         => $title,
             'centre_name'   => $centre->getName(),
             'academic_year' => $year->getName(),

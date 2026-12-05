@@ -105,8 +105,9 @@ tipo, estado, prioridad, quién la registró y cuándo, a quién está asignada,
 reserva, los plazos y el cierre; su **descripción**; la lista de **adjuntos** (con la miniatura de las
 imágenes); todas las **observaciones**, con su autor y su fecha y hora; y el **historial** de cambios.
 Lo puede generar quien puede ver la incidencia. Se abre en una pestaña nueva (con `?descargar=1`
-en la dirección se descarga) y se personaliza como los demás informes: encabezado, margen, pie y plantilla
-PDF de fondo, en Ajustes › Personalización de informes y Plantillas de informes (ver
+en la dirección se descarga) y lleva el encabezado, el pie y el texto final de todos los informes del
+centro, con su propia plantilla PDF de fondo si se sube, en Ajustes › Personalización de informes y
+Plantillas de informes (ver
 [Personalización de informes](13-administrar-la-plataforma.md#personalizacion-de-informes)).
 
 ## El listado

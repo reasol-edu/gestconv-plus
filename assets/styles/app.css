@@ -662,6 +662,16 @@ select:not([multiple]):not([size]):not(.ts-hidden-accessible) {
 .rich-content p { margin: 0 0 0.5rem; }
 .rich-content > :last-child { margin-bottom: 0; }
 .rich-content a { color: var(--color-forest-600); text-decoration: underline; }
+/* Editor del encabezado y el pie de los documentos (doc_layout_editor_controller.js) y su vista previa. */
+.doc-layout-prose p { margin: 0; }
+.doc-layout-prose table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0.25rem 0; }
+.doc-layout-prose td, .doc-layout-prose th { position: relative; vertical-align: top; min-width: 2rem; font-weight: normal; text-align: left; }
+.doc-layout-prose .selectedCell::after { content: ''; position: absolute; inset: 0; background: rgba(87, 100, 144, 0.18); pointer-events: none; }
+.doc-layout-prose .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: #576490; pointer-events: none; }
+.doc-layout-prose .tableWrapper { overflow-x: auto; }
+.doc-logo-missing { display: inline-flex; align-items: center; justify-content: center; height: 1.6cm; min-width: 2.4cm; border: 1px dashed #9ca3af; color: #6b7280; font-size: 0.7rem; padding: 0 0.4rem; vertical-align: middle; }
+.doc-layout-prose .doc-token { background: #e8ebf4; color: #374063; border-radius: 4px; padding: 0 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+
 /* Textos guardados con el editor anterior (Quill): sus listas con viñetas son <ol><li data-list="bullet">. Al editarlos se convierten
    en <ul> (legacyHtml); mientras tanto, en las páginas se ven con viñetas y no numerados. */
 ol > li[data-list="bullet"] { list-style-type: disc; }

@@ -45,16 +45,7 @@ await page.locator('#first_name').blur();
 await page.screenshot({ path: `${imgRoot}/admin/admin-docente-formulario.png`, fullPage: true });
 console.log('OK admin-docente-formulario.png');
 
-// 3. Ajustes > Personalización de informes, con el pie de contenido relleno (feature nueva desde la última captura)
-await goto(`${baseUrl}/centro/${process.env.SHOTS_CENTRE_ID}/ajustes`);
-const footerEditor = page.locator('#setting-richtext-reports_incident_footer .ql-editor');
-await footerEditor.scrollIntoViewIfNeeded();
-await footerEditor.click();
-await footerEditor.type('En Linares a 10 de julio de 2026');
-await page.locator('#setting-richtext-reports_incident_footer').scrollIntoViewIfNeeded();
-await page.waitForTimeout(300);
-await page.screenshot({ path: `${imgRoot}/ajustes/ajustes-informes.png` });
-console.log('OK ajustes-informes.png');
+// (La personalización de informes la captura scripts/capture-document-header-shots.mjs.)
 
 await browser.close();
 console.log('Listo.');

@@ -23,6 +23,7 @@ use App\Entity\Student;
 use App\Entity\StudentExit;
 use App\Entity\Teacher;
 use App\Service\StudentConductReportBuilder;
+use App\Service\Pdf\Layout\LayoutHtml;
 use App\Service\PdfHeader;
 use App\Service\PdfRenderer;
 use App\Tests\Integration\ControllerTestCase;
@@ -66,10 +67,9 @@ class StudentReportPdfTest extends ControllerTestCase
         $this->loginAs($w['admin'], $w['centre']);
 
         $values = [
-            'reports.student_header_left'   => '<p>{student_name} · {group_name}</p>',
-            'reports.student_header_right'  => '<p>{academic_year} {date_from}-{date_to}</p>',
-            'reports.student_header_margin' => '30',
-            'reports.student_footer'        => '<p>Firmado en {city} para {centre_name}</p>',
+            'reports.document_header'        => '<p>{student_name} · {group_name}</p><p>{academic_year} {date_from}-{date_to}</p>',
+            'reports.document_header_margin' => '30',
+            'reports.document_closing'       => '<p>Firmado en {city} para {centre_name}</p>',
         ];
         foreach ($values as $key => $value) {
             $definition = $this->em->getRepository(SettingDefinition::class)->findOneBy(['key' => $key]);
@@ -93,11 +93,14 @@ class StudentReportPdfTest extends ControllerTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('student', $captured['reportType'], 'Usa los ajustes de plantilla propios del informe del estudiante.');
         self::assertInstanceOf(PdfHeader::class, $captured['header']);
-        self::assertStringContainsString('Garc', $captured['header']->leftHtml);
-        self::assertStringContainsString('1ºA', $captured['header']->leftHtml);
-        self::assertStringContainsString('2025-2026', $captured['header']->rightHtml);
-        self::assertStringContainsString('05/01/2026-10/02/2026', $captured['header']->rightHtml);
-        self::assertSame(30, $captured['header']->marginTopMm);
+        $layout = self::getContainer()->get(LayoutHtml::class);
+        \assert($layout instanceof LayoutHtml);
+        $headerHtml = $layout->toPdfHtml($captured['header']->header, 9);
+        self::assertStringContainsString('Garc', $headerHtml);
+        self::assertStringContainsString('1ºA', $headerHtml);
+        self::assertStringContainsString('2025-2026', $headerHtml);
+        self::assertStringContainsString('05/01/2026-10/02/2026', $headerHtml);
+        self::assertSame(30, $captured['header']->minMarginTopMm);
         self::assertSame('<p>Firmado en Sevilla para IES Informe ' . substr($w['centre']->getName(), -strlen((string) self::$counter)) . '</p>', $captured['context']['footerHtml']);
     }
 

@@ -223,7 +223,10 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
         self::assertSame($migrator->latest(), $this->db->fetchOne('SELECT MAX(version) FROM doctrine_migration_versions'), 'Después de restaurar se migra hasta la última.');
         self::assertSame(['IES Antiguo'], $this->db->fetchFirstColumn('SELECT name FROM educational_centre'), 'Están los datos de la copia, no los de antes.');
         self::assertSame(1, $this->countDefinition('backup.auto_policy'), 'Las migraciones posteriores se han aplicado.');
-        self::assertGreaterThan($definitions, (int) $this->db->fetchOne('SELECT COUNT(*) FROM setting_definition'));
+        // Hasta la última: la 089 cambia los ~45 ajustes de encabezado por tipo de informe por los únicos.
+        self::assertSame(1, $this->countDefinition('reports.document_header'));
+        self::assertSame(0, $this->countDefinition('reports.incident_header_left'));
+        self::assertNotSame($definitions, (int) $this->db->fetchOne('SELECT COUNT(*) FROM setting_definition'));
     }
 
     public function testAFailureAfterRebuildingTheSchemaIsReportedAsTouched(): void
