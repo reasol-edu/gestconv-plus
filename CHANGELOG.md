@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.1] - 2026-12-05
+
+### Changed
+
+- **Encabezado de fábrica de los PDF más limpio:** la fila de abajo dice «Curso 2025-2026» y «Página X de Y», sin la fecha, que ya dice el pie de página («Generado con GestConv+ el …»). Lo que un centro o la plataforma hayan personalizado no cambia.
+- El encabezado y el pie de fábrica ya no se guardan en la base de datos: se componen con textos traducibles, así que se mantienen al día con cada versión. «Restaurar el predeterminado» en el editor vuelve a ellos quitando el valor propio, en vez de guardar una copia.
+
+### Fixed
+
+- Entrar y salir del editor del encabezado o del pie sin cambiar nada ya no guarda una copia como valor propio.
+
 ## [1.42.0] - 2026-12-05
 
 ### Added
