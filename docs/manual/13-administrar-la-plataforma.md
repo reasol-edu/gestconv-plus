@@ -677,6 +677,61 @@ Qué cuenta como actividad:
     de modo que el tiempo de este ajuste, de hasta 1440 minutos, es el que manda. Con un 0 (sin límite),
     la sesión del servidor sí acaba borrándose pasado ese día entero sin ninguna actividad.
 
+### Seguridad: verificación en dos pasos (opcional) {#verificacion-en-dos-pasos}
+
+> **Es opcional y viene desactivada.** Mientras el ajuste esté en «Desactivada», nadie ve nada
+> distinto y se entra solo con la contraseña.
+
+Con la verificación activada, al iniciar sesión se pide, además de la contraseña (propia o de
+Séneca), un **código de seis cifras** que genera una aplicación del móvil y cambia cada 30 segundos:
+Google Authenticator, Microsoft Authenticator, FreeOTP, Aegis… Quien averigüe una contraseña no puede
+entrar sin el móvil de su dueño.
+
+![Segundo paso del inicio de sesión: el código de la aplicación del móvil](img/admin/login-verificacion-dos-pasos.png)
+
+Se elige en **Administración › Ajustes globales**, categoría **Seguridad**, ajuste **Verificación en
+dos pasos** (solo global):
+
+- **Desactivada** (por defecto): no se pide a nadie.
+- **Opcional.** Cada persona la activa si quiere en **Mi perfil › Verificación en dos pasos**:
+  1. escanea el código QR con la aplicación, o escribe la clave que aparece debajo;
+  2. confirma con el primer código que muestra y con su contraseña. La contraseña evita que, en un
+     ordenador con la sesión abierta, otra persona vincule la cuenta a su propio móvil.
+
+  En ese momento recibe **diez códigos de recuperación**. Cada uno sirve una sola vez para entrar sin
+  el móvil, y solo se muestran entonces, así que hay que guardarlos. Desde la misma página se generan
+  otros nuevos o se desactiva la verificación; las dos cosas piden un código actual.
+
+  ![Mi perfil › Verificación en dos pasos: el código QR, la clave y la confirmación](img/admin/perfil-verificacion-dos-pasos.png)
+
+- **Obligatoria para administradores.** Igual que «Opcional», pero los administradores de la
+  plataforma y de los centros deben tenerla activa. Si alguno no la tiene, al entrar se le lleva a
+  configurarla antes de poder hacer nada más. No se le bloquea: ya ha entrado con su contraseña. Una
+  vez activada, no puede desactivarla.
+
+Desactivar el ajuste no borra lo que cada uno configuró: simplemente deja de pedirse el código, y si
+se vuelve a activar, cada uno sigue con su aplicación. Cuando un administrador **actúa como** otro
+usuario no se le pide el código de esa persona: ya pasó por el suyo.
+
+Tras cinco códigos incorrectos hay que esperar quince minutos, y un código ya usado no vale otra vez.
+Se anotan en el [registro de actividad](#registro-de-actividad):
+
+- activarla y desactivarla;
+- usar un código de recuperación;
+- generar códigos nuevos;
+- restablecerla.
+
+**Si alguien pierde el móvil y los códigos de recuperación**, un administrador de la plataforma abre
+su ficha en **Administración › Usuarios** y pulsa **Restablecer** en «Verificación en dos pasos». A
+partir de ahí esa persona entra solo con su contraseña y puede volver a configurarla.
+
+Si quien la ha perdido es el único administrador de la plataforma, se restablece desde la consola
+del servidor:
+
+```bash
+php bin/console app:two-factor:reset <usuario>
+```
+
 ### Modo mantenimiento {#modo-mantenimiento}
 
 | Ajuste | Ámbito | Tipo | Por defecto |

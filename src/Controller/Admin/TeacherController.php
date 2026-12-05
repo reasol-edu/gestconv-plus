@@ -291,6 +291,28 @@ class TeacherController extends AbstractController
     }
 
     /**
+     * Un usuario que ha perdido el móvil y los códigos de recuperación: la verificación en dos pasos se desactiva (queda registrado) y
+     * entra solo con la contraseña — volviendo a configurarla si la plataforma se lo exige.
+     */
+    #[Route('/{id}/restablecer-verificacion', name: 'app_admin_teachers_reset_two_factor', methods: ['POST'])]
+    public function resetTwoFactor(string $id, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('reset_two_factor_' . $id, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $teacher = $this->teachers->findById($id);
+        if ($teacher === null) {
+            throw $this->createNotFoundException();
+        }
+        $teacher->disableTotp();
+        $this->em->flush();
+        $this->activityLog->log('two_factor.reset', ['entityId' => $id, 'username' => $teacher->getUsername()]);
+        $this->addFlash('success', $this->t('teacher.two_factor.flash_reset'));
+
+        return $this->redirectToRoute('app_admin_teachers_edit', ['id' => $id]);
+    }
+
+    /**
      * @param  array<string, string> $values
      * @return array<string, string>
      */

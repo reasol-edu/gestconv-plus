@@ -163,4 +163,13 @@ class EducationalCentreRepository extends ServiceEntityRepository
 
         return $centres;
     }
+
+    /** Si $teacher administra algún centro (está entre sus «administradores»). */
+    public function isAdminOfAnyCentre(Teacher $teacher): bool
+    {
+        return (int) $this->getEntityManager()
+            ->createQuery('SELECT COUNT(ec.id) FROM ' . EducationalCentre::class . ' ec JOIN ec.admins a WHERE a.id = :tid')
+            ->setParameter('tid', $teacher->getId(), 'uuid')
+            ->getSingleScalarResult() > 0;
+    }
 }

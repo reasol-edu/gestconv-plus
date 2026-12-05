@@ -55,4 +55,10 @@ backup_restore.confirm: 'Esto BORRARÁ todos los datos actuales y los sustituir�
 backup_restore.cancelled: 'Restauración cancelada; no se ha cambiado nada.'
 backup_restore.success: 'Restauración completada (%tables% tablas, %rows% filas). Las sesiones abiertas dejarán de ser válidas si la copia es de otro momento: vuelve a entrar.'
 
+two_factor_reset.description: 'Desactiva la verificación en dos pasos de un usuario (móvil y códigos de recuperación perdidos)'
+two_factor_reset.argument.username: 'Nombre de usuario'
+two_factor_reset.error.not_found: 'No hay ningún usuario con ese nombre.'
+two_factor_reset.not_enabled: 'Ese usuario no tiene activada la verificación en dos pasos.'
+two_factor_reset.success: 'Verificación en dos pasos de «%username%» desactivada: entrará solo con su contraseña.'
+
 field.required: 'Este campo es obligatorio.'

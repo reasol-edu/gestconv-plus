@@ -6,6 +6,7 @@ namespace App\EventSubscriber;
 
 use App\Entity\Teacher;
 use App\Service\KioskMode;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -42,7 +43,8 @@ final class KioskModeSubscriber
             return;
         }
 
-        if (!$this->security->getUser() instanceof Teacher) {
+        // Aún en el segundo paso del acceso (verificación en dos pasos): primero el código.
+        if (!$this->security->getUser() instanceof Teacher || $this->security->getToken() instanceof TwoFactorTokenInterface) {
             return;
         }
 

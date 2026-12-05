@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use App\Entity\Teacher;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -45,7 +46,8 @@ final class ForcePasswordChangeSubscriber
         }
 
         $user = $this->security->getUser();
-        if (!$user instanceof Teacher) {
+        // Aún en el segundo paso del acceso (verificación en dos pasos): primero el código, después el cambio de contraseña.
+        if (!$user instanceof Teacher || $this->security->getToken() instanceof TwoFactorTokenInterface) {
             return;
         }
 

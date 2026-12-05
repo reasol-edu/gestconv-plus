@@ -10,6 +10,11 @@ framework:
             policy: fixed_window
             limit: 10
             interval: '15 minutes'
+        # Códigos de la verificación en dos pasos (por usuario): login_throttling solo cubre la contraseña
+        two_factor:
+            policy: fixed_window
+            limit: 5
+            interval: '15 minutes'
         # Búsqueda global ⌘K (por usuario)
         search:
             policy: sliding_window

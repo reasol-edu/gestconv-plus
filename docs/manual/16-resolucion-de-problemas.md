@@ -84,6 +84,14 @@ bloqueado el valor global en **Ajustes globales › Seguridad**; en ese caso, ha
 suba. Los detalles, en
 [Cierre de sesión por inactividad](13-administrar-la-plataforma.md#cierre-de-sesion-por-inactividad).
 
+### Se pide un código al entrar y no se tiene el móvil
+
+Es la [verificación en dos pasos](13-administrar-la-plataforma.md#verificacion-en-dos-pasos). Sin el
+móvil, se escribe en su lugar uno de los **códigos de recuperación** que se guardaron al activarla
+(cada uno vale una sola vez). Si tampoco se tienen, un administrador de la plataforma la restablece
+desde **Administración › Usuarios**, en la ficha de esa persona. Si el código «no es correcto» aun
+teniendo el móvil, casi siempre es la **hora del móvil**: debe estar en hora automática.
+
 ### Un docente no ve ninguna sección
 
 Si un docente entra correctamente pero el menú lateral aparece vacío (sin Partes, Sanciones,

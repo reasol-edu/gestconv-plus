@@ -14,3 +14,16 @@ maintenance.login_notice: 'La aplicación está en mantenimiento: solo pueden en
 maintenance.banner.title: 'Modo mantenimiento activado.'
 maintenance.banner.text: 'El resto del profesorado no puede acceder a la aplicación mientras esté así.'
 maintenance.banner.link: 'Desactivarlo en Ajustes globales'
+
+# ── Verificación en dos pasos (segundo paso del acceso) ───────────────────────
+two_factor.title: 'Verificación en dos pasos'
+two_factor.hero: 'Un paso más: el código de tu móvil.'
+two_factor.intro: 'Escribe el código de seis cifras que muestra ahora tu aplicación de autenticación (Google Authenticator, Microsoft Authenticator, FreeOTP…).'
+two_factor.code: 'Código'
+two_factor.submit: 'Verificar'
+two_factor.backup_hint: '¿No tienes el móvil? Escribe en su lugar uno de tus códigos de recuperación (cada uno sirve una sola vez).'
+two_factor.lost: 'Si tampoco tienes los códigos de recuperación, pide a un administrador de la plataforma que restablezca tu verificación en dos pasos.'
+two_factor.cancel: 'Cancelar y volver al inicio de sesión'
+code_invalid: 'El código no es correcto. Comprueba que la hora del móvil está bien y vuelve a intentarlo.'
+code_reused: 'Ese código ya se ha usado. Espera a que la aplicación muestre el siguiente.'
+auth.two_factor_too_many: 'Demasiados códigos incorrectos. Espera unos minutos antes de volver a intentarlo.'

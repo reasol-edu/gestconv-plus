@@ -7,6 +7,7 @@ namespace App\EventSubscriber;
 use App\Entity\Teacher;
 use App\Service\NonTeachingAccess;
 use App\Service\TenantContext;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -44,7 +45,7 @@ final class NonTeachingAccessSubscriber
         }
 
         $user = $this->security->getUser();
-        if (!$user instanceof Teacher || !$this->access->isRestricted($user)) {
+        if (!$user instanceof Teacher || $this->security->getToken() instanceof TwoFactorTokenInterface || !$this->access->isRestricted($user)) {
             return;
         }
 

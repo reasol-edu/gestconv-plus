@@ -7,6 +7,7 @@ namespace App\EventSubscriber;
 use App\Entity\Teacher;
 use App\Repository\EducationalCentreRepository;
 use App\Service\TenantContext;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -26,6 +27,10 @@ final class TenantContextSubscriber
         'app_profile_settings',
         'app_profile_verify_email',
         'app_force_password_change',
+        'app_profile_two_factor',
+        'app_profile_two_factor_enable',
+        'app_profile_two_factor_codes',
+        'app_profile_two_factor_disable',
     ];
 
     public function __construct(
@@ -55,7 +60,8 @@ final class TenantContextSubscriber
         }
 
         $user = $this->security->getUser();
-        if (!$user instanceof Teacher) {
+        // Aún en el segundo paso del acceso (verificación en dos pasos): el centro se elige ya dentro.
+        if (!$user instanceof Teacher || $this->security->getToken() instanceof TwoFactorTokenInterface) {
             return;
         }
 
