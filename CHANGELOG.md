@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.2] - 2026-12-05
+
+### Fixed
+
+- Los motivos de error de las copias de seguridad (al crear, guardar o restaurar, y por qué una copia no se puede restaurar) se muestran desde traducciones, en Administración › Estado del sistema y en las órdenes `app:backup:create` y `app:backup:restore`.
+- El error de fecha y hora no válidas del parte y las instrucciones de `app:push:generate-keys` también son traducciones.
+
+### Changed
+
+- Las prioridades de incidencia que recibe un centro nuevo (Crítica, Alta, Media y Baja, con su color y plazo) se definen en `config/issue_priorities.yaml`, como los demás catálogos.
+
 ## [1.42.1] - 2026-12-05
 
 ### Changed
