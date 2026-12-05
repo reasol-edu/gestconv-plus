@@ -40,6 +40,26 @@ class SettingsCentreScopeTest extends ControllerTestCase
         self::assertNull($this->stored($b), 'Y no en el seleccionado en la sesión.');
     }
 
+    public function testTheCentreSettingsSaveWithoutACentreSelectedInTheSession(): void
+    {
+        // Con dos centros a su alcance y ninguno elegido, cualquier otra página lleva a elegir centro; los ajustes de un centro no.
+        $admin = (new Teacher(new PersonName('Admin', 'Sin centro')))->setUsername('admin.sincentro')->setAdmin(true);
+        $a     = $this->centre('41990041', 'IES A');
+        $b     = $this->centre('41990042', 'IES B');
+        $this->persist($admin, $a, $b);
+        $this->loginAs($admin);
+
+        $this->client->request('GET', '/centro/' . $a->getId()->toRfc4122() . '/ajustes');
+        self::assertResponseIsSuccessful();
+
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $a], $this->client);
+        $component->call('save', ['key' => 'email.notifications', 'value' => 'false']);
+        self::assertNotNull($this->stored($a), 'Se guarda sin pedir antes elegir centro.');
+
+        $this->client->request('GET', '/partes');
+        self::assertResponseRedirects('/seleccion/centro', null, 'el resto de la aplicación sigue pidiendo centro');
+    }
+
     public function testAManagerOfAnotherCentreCannotSaveTheseSettings(): void
     {
         $user = (new Teacher(new PersonName('Ana', 'Directiva')))->setUsername('ana.directiva');
