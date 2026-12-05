@@ -52,10 +52,13 @@ final class TenantContextSubscriber
             return;
         }
 
-        // Las acciones de la pantalla de ajustes (guardar, bloquear) toman el centro de su página (/centro/{id}/ajustes) o no usan
-        // ninguno (los globales, los personales): como la propia página, no piden centro seleccionado. Sin esto, quien abre los
-        // ajustes de un centro sin haber elegido centro en la sesión es enviado a elegirlo al guardar, y no se guarda nada.
-        if ($route === 'ux_live_component' && $event->getRequest()->attributes->get('_live_component') === 'SettingsComponent') {
+        // Las peticiones de la pantalla de ajustes toman el centro de su página (/centro/{id}/ajustes…) o no usan ninguno (los
+        // globales, los personales): como la propia página, no piden centro seleccionado. Son las acciones del componente
+        // (guardar, bloquear) y los ficheros de los ajustes de un centro (logotipos y plantillas PDF: subir, quitar, ver), que
+        // llevan el centro en la dirección y comprueban el permiso sobre él. Sin esto, quien abre los ajustes de un centro sin
+        // haber elegido centro en la sesión es enviado a elegirlo al guardar, y no se guarda nada.
+        if (\is_string($route) && (\str_starts_with($route, 'app_settings_')
+            || ($route === 'ux_live_component' && $event->getRequest()->attributes->get('_live_component') === 'SettingsComponent'))) {
             return;
         }
 

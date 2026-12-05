@@ -81,6 +81,25 @@ final class SettingImageControllerTest extends ControllerTestCase
         self::assertSame([], $this->em->getRepository(SettingFile::class)->findAll(), 'sin referencias, el fichero se borra');
     }
 
+    public function testACentreLogoIsUploadedWithoutACentreSelectedInTheSession(): void
+    {
+        // Dos centros a su alcance y ninguno elegido: la subida no se desvía a elegir centro (el centro va en la dirección).
+        [$admin, $centre] = $this->scenario();
+        [, $other]        = $this->scenario();
+        $this->loginAs($admin);
+        $base = '/centro/' . $centre->getId()->toRfc4122() . '/ajustes';
+
+        $this->upload($base, $base . '/imagenes/centre.logo/subir', $this->png('escudo.png'));
+        self::assertResponseRedirects($base);
+        self::assertNotNull($this->em->getRepository(CentreSettingValue::class)->findOneBy(['centre' => $centre, 'definition' => $this->definition('centre.logo')]));
+        self::assertNull($this->em->getRepository(CentreSettingValue::class)->findOneBy(['centre' => $other, 'definition' => $this->definition('centre.logo')]));
+
+        $this->client->request('GET', $base . '/imagenes/centre.logo/efectiva');
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', $base . '/imagenes/centre.logo/ver');
+        self::assertResponseIsSuccessful();
+    }
+
     public function testOnlyPngAndJpegByContent(): void
     {
         [$admin, $centre] = $this->scenario();
