@@ -22,6 +22,21 @@ format.datetime: 'd/m/Y H:i'
 format.time: 'H:i'
 format.day_month: 'd/m'
 
+# Barra del editor de texto con formato (assets/utils/rich_text_editor.js; base.html.twig los deja en <body>)
+rich_text.heading: 'Título'
+rich_text.bold: 'Negrita'
+rich_text.italic: 'Cursiva'
+rich_text.underline: 'Subrayado'
+rich_text.quote: 'Cita'
+rich_text.bullets: 'Lista con viñetas'
+rich_text.numbers: 'Lista numerada'
+rich_text.link: 'Enlace'
+rich_text.clear: 'Quitar formato'
+rich_text.url: 'Dirección del enlace'
+rich_text.apply: 'Aplicar'
+rich_text.unlink: 'Quitar enlace'
+rich_text.editor: 'Texto'
+
 # Tamaño de un fichero
 size.kb: '%size% KB'
 size.mb: '%size% MB'

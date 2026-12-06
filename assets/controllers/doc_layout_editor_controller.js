@@ -133,7 +133,7 @@ export default class extends Controller {
             if (key === 'logo' || key === 'logo2') {
                 return sample[key]
                     ? `<img data-logo src="${escape(sample[key])}" alt="" style="height:1.6cm;width:auto;max-width:100%;object-fit:contain;display:inline-block;vertical-align:middle">`
-                    : `<span data-logo-missing class="doc-logo-missing">${escape(this.labelsValue.logoMissing || 'Logotipo')}</span>`;
+                    : `<span data-logo-missing class="doc-logo-missing">${escape(this.labelsValue.logoMissing ?? '')}</span>`;
             }
 
             return key in sample ? escape(String(sample[key])) : match;
@@ -157,7 +157,7 @@ export default class extends Controller {
         this.previewTarget.querySelectorAll('img[data-logo]').forEach((img) => img.addEventListener('error', () => {
             const placeholder = document.createElement('span');
             placeholder.className = 'doc-logo-missing';
-            placeholder.textContent = this.labelsValue.logoMissing || 'Logotipo';
+            placeholder.textContent = this.labelsValue.logoMissing ?? '';
             img.replaceWith(placeholder);
         }, { once: true }));
     }

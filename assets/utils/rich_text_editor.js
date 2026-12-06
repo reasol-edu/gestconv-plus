@@ -32,11 +32,14 @@ const ICONS = {
 /** El SVG de uno de los iconos de la barra (sus trazados están arriba). */
 export const icon = (name) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="rich-icon" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${ICONS[name][0]}" d="${ICONS[name][1]}"/></svg>`;
 
-const LABELS = {
-    heading: 'Título', bold: 'Negrita', italic: 'Cursiva', underline: 'Subrayado', quote: 'Cita', bullets: 'Lista con viñetas',
-    numbers: 'Lista numerada', link: 'Enlace', clear: 'Quitar formato', url: 'Dirección del enlace', apply: 'Aplicar', unlink: 'Quitar enlace',
-    editor: 'Texto',
-};
+/** Los textos de la barra: traducciones (`rich_text.*`) que base.html.twig deja en `<body data-rich-text-labels>`. */
+function labels() {
+    try {
+        return JSON.parse(document.body.dataset.richTextLabels || '{}');
+    } catch {
+        return {};
+    }
+}
 
 /**
  * HTML que escribía Quill, el editor anterior: sus listas con viñetas son `<ol><li data-list="bullet">` (con un `<span class="ql-ui">`
@@ -88,7 +91,7 @@ export function linkHref(value) {
  * @returns {{editor: Editor, setHtml: (html: string) => void, html: () => string, destroy: () => void}}
  */
 export function mountRichText(el, { html = '', placeholder = '', onChange = () => {}, onBlur = () => {} } = {}) {
-    const L = LABELS;
+    const L = labels();
     el.classList.add('rich-box');
     const toolbar = document.createElement('div');
     toolbar.className = 'rich-toolbar';

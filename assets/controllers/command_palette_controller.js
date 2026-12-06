@@ -1,19 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
 
-const GROUP_LABELS = {
-    actions:         'Acciones',
-    students_taught: 'Tu alumnado',
-    students_other:  'Otro alumnado',
-    teachers:        'Docentes',
-    incidents:       'Partes',
-    issues:         'Incidencias',
-};
-
 const normalize = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export default class extends Controller {
     static targets = ['backdrop', 'dialog', 'input', 'results', 'itemTemplate', 'groupTemplate'];
-    static values  = { url: String, actions: Array };
+    // labels: los nombres de los grupos de resultados (por su clave) y `no_results`; traducciones del dominio search.
+    static values  = { url: String, actions: Array, labels: Object };
 
     #debounce = null;
     #abort    = null;
@@ -120,7 +112,7 @@ export default class extends Controller {
         if (keys.length === 0) {
             const empty = document.createElement('p');
             empty.className = 'px-4 py-6 text-center text-sm text-gray-400';
-            empty.textContent = 'Sin resultados';
+            empty.textContent = this.labelsValue.no_results ?? '';
             this.resultsTarget.appendChild(empty);
             return;
         }
@@ -131,7 +123,7 @@ export default class extends Controller {
 
             // Group header
             const header = this.groupTemplateTarget.content.cloneNode(true);
-            header.querySelector('[data-slot="name"]').textContent = GROUP_LABELS[key] ?? key;
+            header.querySelector('[data-slot="name"]').textContent = this.labelsValue[key] ?? key;
             this.resultsTarget.appendChild(header);
 
             for (const item of items) {

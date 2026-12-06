@@ -49,6 +49,15 @@
              {label: 'actions.change_year'|trans({}, 'search'), url: path('app_select_year_page')},
          ])
      ))|json_encode }}"
+     data-command-palette-labels-value="{{ {
+         actions: 'groups.actions'|trans({}, 'search'),
+         students_taught: 'groups.students_taught'|trans({}, 'search'),
+         students_other: 'groups.students_other'|trans({}, 'search'),
+         teachers: 'groups.teachers'|trans({}, 'search'),
+         incidents: 'groups.incidents'|trans({}, 'search'),
+         issues: 'groups.issues'|trans({}, 'search'),
+         no_results: 'no_results'|trans({}, 'search'),
+     }|json_encode }}"
      data-confirm-cancel-value="{{ 'ui.cancel'|trans }}"
      data-confirm-confirm-value="{{ 'ui.confirm_delete'|trans }}"
      data-confirm-close-value="{{ 'ui.close'|trans }}"
