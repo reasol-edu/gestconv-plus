@@ -29,7 +29,7 @@
                     <li class="flex items-center gap-4 px-6 py-4">
                         <div class="flex-1 min-w-0 flex items-center gap-3">
                             <span class="text-sm font-medium text-gray-900">{{ year.name }}</span>
-                            <span class="text-xs text-gray-500">{{ 'years.dates_range'|trans({'{start}': year.startDate|date('d/m/Y'), '{end}': year.endDate|date('d/m/Y')}, 'admin') }}</span>
+                            <span class="text-xs text-gray-500">{{ 'years.dates_range'|trans({'{start}': year.startDate|date('format.date'|trans), '{end}': year.endDate|date('format.date'|trans)}, 'admin') }}</span>
                             {% if centre.activeAcademicYear and centre.activeAcademicYear.id == year.id %}
                                 <span class="inline-flex items-center rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
                                     {{ ux_icon('heroicons:check', {class: 'h-3 w-3 mr-1'}) }}{{ 'years.badge.active'|trans({}, 'admin') }}

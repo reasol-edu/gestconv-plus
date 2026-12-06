@@ -84,7 +84,7 @@
         <section class="rounded-2xl border {{ last_restore.ok ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50' }} px-6 py-4 text-sm {{ last_restore.ok ? 'text-green-800' : 'text-red-800' }}">
             <p class="font-medium">
                 {{ ux_icon(last_restore.ok ? 'heroicons:check-circle' : 'heroicons:x-circle', {class: 'h-4 w-4 inline -mt-0.5 mr-1'}) }}
-                {{ (last_restore.ok ? 'system.restore.last_ok' : 'system.restore.last_failed')|trans({'%date%': last_restore.at|date('d/m/Y H:i'), '%by%': last_restore.by, '%file%': last_restore.file}, 'admin') }}
+                {{ (last_restore.ok ? 'system.restore.last_ok' : 'system.restore.last_failed')|trans({'%date%': last_restore.at|date('format.datetime'|trans), '%by%': last_restore.by, '%file%': last_restore.file}, 'admin') }}
             </p>
             {% if not last_restore.ok and last_restore.message is defined %}
                 <p class="mt-1 whitespace-pre-line">{{ last_restore.message }}</p>
@@ -117,8 +117,8 @@
                         <div class="min-w-0 basis-full sm:flex-1 sm:basis-0">
                             <p class="break-words text-sm font-medium text-gray-900 sm:truncate" title="{{ copy.name }}">{{ copy.name }}</p>
                             <p class="text-xs text-gray-500">
-                                {{ copy.modifiedAt|date('d/m/Y H:i') }} · {{ copy.size < 1048576 ? (copy.size / 1024)|round ~ ' KB' : (copy.size / 1048576)|number_format(1, ',', '.') ~ ' MB' }}
-                                {% if copy.manifest %}· GestConv+ {{ copy.manifest.appVersion }} · {{ copy.manifest.platform }}{% endif %}
+                                {{ copy.modifiedAt|date('format.datetime'|trans) }} · {{ copy.size < 1048576 ? 'size.kb'|trans({'%size%': (copy.size / 1024)|round}) : 'size.mb'|trans({'%size%': (copy.size / 1048576)|number_format(1, ',', '.')}) }}
+                                {% if copy.manifest %}· {{ app_name }} {{ copy.manifest.appVersion }} · {{ copy.manifest.platform }}{% endif %}
                             </p>
                             {% if copy.problems is not empty %}
                                 <p class="mt-1 text-xs text-red-600">{{ copy.problems|map(p => p|trans)|join(' ') }}</p>

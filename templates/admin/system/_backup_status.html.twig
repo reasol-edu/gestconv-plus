@@ -9,14 +9,14 @@
                 {% if last is null %}
                     {{ 'system.backup_status.none'|trans({}, 'admin') }}
                 {% else %}
-                    {{ 'system.backup_status.stale'|trans({'%days%': ((app_now().timestamp - last) / 86400)|round(0, 'floor'), '%date%': last|date('d/m/Y H:i')}, 'admin') }}
+                    {{ 'system.backup_status.stale'|trans({'%days%': ((app_now().timestamp - last) / 86400)|round(0, 'floor'), '%date%': last|date('format.datetime'|trans)}, 'admin') }}
                 {% endif %}
             </span>
         </p>
     {% else %}
         <p class="flex items-start gap-1.5 text-gray-600">
             {{ ux_icon('heroicons:check-circle', {class: 'mt-0.5 h-4 w-4 shrink-0 text-forest-600'}) }}
-            <span>{{ 'system.backup_status.last'|trans({'%date%': last|date('d/m/Y H:i')}, 'admin') }}</span>
+            <span>{{ 'system.backup_status.last'|trans({'%date%': last|date('format.datetime'|trans)}, 'admin') }}</span>
         </p>
     {% endif %}
 
@@ -40,9 +40,9 @@
                 {{ ux_icon(run.ok ? 'heroicons:check' : 'heroicons:x-circle', {class: 'mt-0.5 h-4 w-4 shrink-0 ' ~ (run.ok ? 'text-forest-600' : 'text-red-600')}) }}
                 <span>
                     {% if run.ok %}
-                        {{ 'system.backup_status.run_ok'|trans({'%date%': run.at|date('d/m/Y H:i'), '%file%': run.file}, 'admin') }}
+                        {{ 'system.backup_status.run_ok'|trans({'%date%': run.at|date('format.datetime'|trans), '%file%': run.file}, 'admin') }}
                     {% else %}
-                        {{ 'system.backup_status.run_failed'|trans({'%date%': run.at|date('d/m/Y H:i'), '%reason%': run.error}, 'admin') }}
+                        {{ 'system.backup_status.run_failed'|trans({'%date%': run.at|date('format.datetime'|trans), '%reason%': run.error}, 'admin') }}
                     {% endif %}
                 </span>
             </p>

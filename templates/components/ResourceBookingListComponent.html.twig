@@ -132,7 +132,7 @@
                             <td data-label="{{ 'booking.col.when'|trans({}, 'admin')|e('html_attr') }}" class="px-4 py-4 whitespace-nowrap">
                                 <span class="block font-medium text-gray-800">{{ ('weekday.' ~ booking.date|date('N'))|trans({}, 'calendar') }} {{ booking.date|date('format.date'|trans) }}</span>
                                 {% for slot in booking.timeSlotsOrdered %}
-                                    <span class="block text-xs text-gray-500">{{ slot.name }} <span class="tabular-nums text-gray-400">{{ slot.startTime|date('H:i') }}–{{ slot.endTime|date('H:i') }}</span></span>
+                                    <span class="block text-xs text-gray-500">{{ slot.name }} <span class="tabular-nums text-gray-400">{{ slot.startTime|date('format.time'|trans) }}–{{ slot.endTime|date('format.time'|trans) }}</span></span>
                                 {% endfor %}
                             </td>
                             <td data-label="{{ 'booking.col.resource'|trans({}, 'admin')|e('html_attr') }}" class="px-4 py-4">

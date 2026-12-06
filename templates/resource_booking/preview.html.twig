@@ -22,7 +22,7 @@
         <p><span class="text-gray-500">{{ 'booking.field.resource'|trans({}, 'admin') }}:</span> <strong>{{ input.resource.name }}</strong> <twig:EventTypeBadge :type="input.resource.category" /></p>
         <p><span class="text-gray-500">{{ 'booking.field.teacher'|trans({}, 'admin') }}:</span> {{ input.teacher.name.full() }}</p>
         <p><span class="text-gray-500">{{ 'booking.field.slots'|trans({}, 'admin') }}:</span>
-            {% for slot in input.slots %}{{ slot.name }} ({{ slot.startTime|date('H:i') }}–{{ slot.endTime|date('H:i') }}){{ not loop.last ? ', ' : '' }}{% endfor %}
+            {% for slot in input.slots %}{{ slot.name }} ({{ slot.startTime|date('format.time'|trans) }}–{{ slot.endTime|date('format.time'|trans) }}){{ not loop.last ? ', ' : '' }}{% endfor %}
         </p>
         {% if input.groups is not empty %}
             <p class="flex flex-wrap items-center gap-1.5"><span class="text-gray-500">{{ 'booking.field.groups'|trans({}, 'admin') }}:</span>

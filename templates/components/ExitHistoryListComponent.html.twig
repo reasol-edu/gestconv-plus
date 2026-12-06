@@ -125,7 +125,7 @@
                         {% endif %}
                     </div>
                     <p class="text-sm text-gray-700">{{ exit.reason.name }} · {{ ex.exit_time(exit) }}
-                        {% if exit.returned %}→ <span class="tabular-nums">{{ exit.returnedAt|date('H:i') }}</span>{% endif %}</p>
+                        {% if exit.returned %}→ <span class="tabular-nums">{{ exit.returnedAt|date('format.time'|trans) }}</span>{% endif %}</p>
                     <p class="text-xs text-gray-500">{{ exit.authorizedBy.name.full }}</p>
                     {% if exit.observations %}<p class="text-sm text-gray-500">{{ exit.observations }}</p>{% endif %}
                     {% if can_delete %}
@@ -173,7 +173,7 @@
                             <td class="px-6 py-3 text-gray-900">{{ ex.exit_time(exit) }}</td>
                             <td class="px-6 py-3 text-gray-700">
                                 {% if exit.returned %}
-                                    <span class="tabular-nums">{{ exit.returnedAt|date('H:i') }}</span>
+                                    <span class="tabular-nums">{{ exit.returnedAt|date('format.time'|trans) }}</span>
                                     {% if exit.returnedBy %}<span class="block text-xs text-gray-500">{{ exit.returnedBy.name.full }}</span>{% endif %}
                                 {% else %}
                                     <span class="text-gray-400">—</span>

@@ -20,6 +20,27 @@ ui.move_down_category: 'Bajar categoría'
 format.date: 'd/m/Y'
 format.datetime: 'd/m/Y H:i'
 format.time: 'H:i'
+format.day_month: 'd/m'
+
+# Tamaño de un fichero
+size.kb: '%size% KB'
+size.mb: '%size% MB'
+
+# Páginas de error
+error_page.home: 'Volver al inicio'
+error_page.go_home: 'Ir al inicio'
+error_page.back: 'Volver atrás'
+error_page.retry: 'Intentar de nuevo'
+error_page.code: 'Error %code%'
+error_page.generic.title: 'Algo no ha ido bien'
+error_page.generic.subtitle: 'Ha ocurrido un error inesperado. Puedes volver al inicio o intentar acceder de nuevo más tarde.'
+error_page.403.title: 'Acceso denegado'
+error_page.403.subtitle: 'No tienes permiso para acceder a esta sección. Si crees que es un error, contacta con el administrador.'
+error_page.404.title: 'Página no encontrada'
+error_page.404.subtitle: 'La dirección que buscas no existe o ha sido movida a otro lugar.'
+error_page.500.title: 'Algo salió mal'
+error_page.500.head_title: 'Error del servidor'
+error_page.500.subtitle: 'Se ha producido un error en el servidor. Si el problema persiste, contacta con el administrador.'
 
 # Perfil del usuario
 profile.title: 'Mi perfil'

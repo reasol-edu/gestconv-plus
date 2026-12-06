@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Error {{ status_code }} · GestConv+</title>
+    <title>{{ 'error_page.code'|trans({'%code%': status_code}) }} · {{ app_name }}</title>
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
     <link rel="shortcut icon" href="/static/favicon.ico">
     <style>
@@ -187,18 +187,18 @@
     <div class="diamond diamond-g" data-speed="30"></div>
 
     <main class="page">
-        <img class="logo" src="/static/logo.svg" alt="GestConv+">
+        <img class="logo" src="/static/logo.svg" alt="{{ app_name }}">
 
         <p class="error-code" aria-hidden="true">{{ status_code }}</p>
-        <h1 class="title">{{ status_text }}</h1>
-        <p class="subtitle">Ha ocurrido un error inesperado. Puedes volver al inicio o intentar acceder de nuevo más tarde.</p>
+        <h1 class="title">{{ 'error_page.generic.title'|trans }}</h1>
+        <p class="subtitle">{{ 'error_page.generic.subtitle'|trans }}</p>
 
         <div class="actions">
             <a href="/" class="btn-primary">
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
                 </svg>
-                Volver al inicio
+                {{ 'error_page.home'|trans }}
             </a>
         </div>
     </main>

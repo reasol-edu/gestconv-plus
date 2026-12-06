@@ -21,7 +21,7 @@
         <h2 class="text-base font-semibold text-gray-900 break-words">{{ copy.name }}</h2>
         <dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
             <div><dt class="text-xs text-gray-500">{{ 'system.restore.info.version'|trans({}, 'admin') }}</dt><dd class="font-medium text-gray-900">{{ manifest.appVersion }}</dd></div>
-            <div><dt class="text-xs text-gray-500">{{ 'system.restore.info.date'|trans({}, 'admin') }}</dt><dd class="font-medium text-gray-900">{{ manifest.createdAt|date('d/m/Y H:i') }}</dd></div>
+            <div><dt class="text-xs text-gray-500">{{ 'system.restore.info.date'|trans({}, 'admin') }}</dt><dd class="font-medium text-gray-900">{{ manifest.createdAt|date('format.datetime'|trans) }}</dd></div>
             <div><dt class="text-xs text-gray-500">{{ 'system.restore.info.platform'|trans({}, 'admin') }}</dt><dd class="font-medium text-gray-900">{{ manifest.platform }}</dd></div>
             <div><dt class="text-xs text-gray-500">{{ 'system.restore.info.rows'|trans({}, 'admin') }}</dt><dd class="font-medium text-gray-900">{{ manifest.totalRows|number_format(0, ',', '.') }}</dd></div>
         </dl>

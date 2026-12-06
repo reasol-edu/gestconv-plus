@@ -120,10 +120,10 @@
                 {% endif %}
                 <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                     {% if result.end is defined %}
-                        <div><dt class="text-gray-500 text-xs">{{ 'date_calculator.result.end_date'|trans({}, 'utilities') }}</dt><dd class="font-semibold text-gray-900">{{ result.end|date('d/m/Y') }}</dd></div>
+                        <div><dt class="text-gray-500 text-xs">{{ 'date_calculator.result.end_date'|trans({}, 'utilities') }}</dt><dd class="font-semibold text-gray-900">{{ result.end|date('format.date'|trans) }}</dd></div>
                     {% endif %}
                     {% if result.start is defined %}
-                        <div><dt class="text-gray-500 text-xs">{{ 'date_calculator.result.start_date'|trans({}, 'utilities') }}</dt><dd class="font-semibold text-gray-900">{{ result.start|date('d/m/Y') }}</dd></div>
+                        <div><dt class="text-gray-500 text-xs">{{ 'date_calculator.result.start_date'|trans({}, 'utilities') }}</dt><dd class="font-semibold text-gray-900">{{ result.start|date('format.date'|trans) }}</dd></div>
                     {% endif %}
                     <div><dt class="text-gray-500 text-xs">{{ 'date_calculator.result.total_days'|trans({}, 'utilities') }}</dt><dd class="font-semibold text-gray-900">{{ result.totalDays }}</dd></div>
                     <div><dt class="text-gray-500 text-xs">{{ 'date_calculator.result.working_days'|trans({}, 'utilities') }}</dt><dd class="font-semibold text-gray-900">{{ result.workingDays }}</dd></div>

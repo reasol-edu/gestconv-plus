@@ -381,9 +381,9 @@
                                     </div>
                                     {% if sanction.effectiveFrom %}
                                         <p class="shrink-0 text-right text-[11px] text-gray-400 tabular-nums whitespace-nowrap">
-                                            {{ sanction.effectiveFrom|date('d/m') }}
+                                            {{ sanction.effectiveFrom|date('format.day_month'|trans) }}
                                             {% if sanction.effectiveTo and sanction.effectiveTo != sanction.effectiveFrom %}
-                                                – {{ sanction.effectiveTo|date('d/m') }}
+                                                – {{ sanction.effectiveTo|date('format.day_month'|trans) }}
                                             {% endif %}
                                         </p>
                                     {% endif %}

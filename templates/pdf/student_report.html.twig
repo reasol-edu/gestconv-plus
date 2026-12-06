@@ -200,7 +200,7 @@
                             <td>{{ exit.authorizedBy.name.lastName }}, {{ exit.authorizedBy.name.firstName }}</td>
                             <td>
                                 {% if exit.returned %}
-                                    {{ exit.returnedAt|date('H:i') }} · {{ exit_duration(exit.secondsOut(pdfGeneratedAt)) }}
+                                    {{ exit.returnedAt|date('format.time'|trans) }} · {{ exit_duration(exit.secondsOut(pdfGeneratedAt)) }}
                                 {% elseif exit.autoClosed %}
                                     {{ 'exit.auto_closed.label'|trans({}, 'admin') }}
                                 {% else %}

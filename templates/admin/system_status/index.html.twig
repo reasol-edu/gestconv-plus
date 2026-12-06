@@ -41,7 +41,7 @@
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="font-medium text-gray-900">{{ item.message }}</p>
-                                {% if item.at %}<p class="text-xs text-gray-500">{{ item.at|date('d/m/Y H:i') }}</p>{% endif %}
+                                {% if item.at %}<p class="text-xs text-gray-500">{{ item.at|date('format.datetime'|trans) }}</p>{% endif %}
                                 {% if item.error %}<p class="mt-1 break-words text-xs text-red-700">{{ item.error }}</p>{% endif %}
                             </div>
                             <form method="post" class="flex flex-wrap gap-2">

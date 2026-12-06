@@ -37,7 +37,7 @@
         <div class="flex flex-wrap items-center gap-2">
             <twig:EventTypeBadge :type="event.type" />
             <span class="text-sm text-gray-700">{{ event.date|date('format.date'|trans) }}</span>
-            <span class="text-sm text-gray-500 tabular-nums">{{ event.startTime|date('H:i') }}–{{ event.endTime|date('H:i') }}</span>
+            <span class="text-sm text-gray-500 tabular-nums">{{ event.startTime|date('format.time'|trans) }}–{{ event.endTime|date('format.time'|trans) }}</span>
             <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {{ event.general ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600' }}">
                 {{ (event.general ? 'school_event.scope.general' : 'school_event.scope.restricted')|trans({}, 'admin') }}
             </span>

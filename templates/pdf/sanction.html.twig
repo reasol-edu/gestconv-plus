@@ -64,9 +64,9 @@
                 <td colspan="2">
                     <span class="cell-sub">{{ 'sanction.field.registered_in_seneca'|trans({}, 'admin') }}</span><br>
                     {% if sanction.registeredInSeneca is same as true %}
-                        <span class="badge badge-blue">Sí</span>
+                        <span class="badge badge-blue">{{ 'ui.yes'|trans }}</span>
                     {% elseif sanction.registeredInSeneca is same as false %}
-                        <span class="badge badge-gray">No</span>
+                        <span class="badge badge-gray">{{ 'ui.no'|trans }}</span>
                     {% else %}
                         &mdash;
                     {% endif %}
@@ -77,9 +77,9 @@
                     <td>
                         <span class="cell-sub">{{ 'sanction.field.measures_effective'|trans({}, 'admin') }}</span><br>
                         {% if sanction.measuresEffective is same as true %}
-                            <span class="badge badge-green">Sí</span>
+                            <span class="badge badge-green">{{ 'ui.yes'|trans }}</span>
                         {% elseif sanction.measuresEffective is same as false %}
-                            <span class="badge badge-red">No</span>
+                            <span class="badge badge-red">{{ 'ui.no'|trans }}</span>
                         {% else %}
                             &mdash;
                         {% endif %}
@@ -87,9 +87,9 @@
                     <td>
                         <span class="cell-sub">{{ 'sanction.field.family_claimed'|trans({}, 'admin') }}</span><br>
                         {% if sanction.familyClaimed is same as true %}
-                            <span class="badge badge-amber">Sí</span>
+                            <span class="badge badge-amber">{{ 'ui.yes'|trans }}</span>
                         {% elseif sanction.familyClaimed is same as false %}
-                            <span class="badge badge-gray">No</span>
+                            <span class="badge badge-gray">{{ 'ui.no'|trans }}</span>
                         {% else %}
                             &mdash;
                         {% endif %}

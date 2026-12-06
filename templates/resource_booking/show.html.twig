@@ -41,7 +41,7 @@
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">{{ 'booking.field.slots'|trans({}, 'admin') }}</dt>
                 <dd class="mt-1 text-gray-900">
                     {% for slot in booking.timeSlotsOrdered %}
-                        <span class="block">{{ slot.name }} <span class="text-xs tabular-nums text-gray-400">{{ slot.startTime|date('H:i') }}–{{ slot.endTime|date('H:i') }}</span></span>
+                        <span class="block">{{ slot.name }} <span class="text-xs tabular-nums text-gray-400">{{ slot.startTime|date('format.time'|trans) }}–{{ slot.endTime|date('format.time'|trans) }}</span></span>
                     {% endfor %}
                 </dd>
             </div>

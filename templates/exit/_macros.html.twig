@@ -33,5 +33,5 @@
 {% endmacro %}
 
 {% macro exit_time(exit) %}
-    <span class="tabular-nums">{{ exit.exitedAt|date('H:i') }}</span>{% if not exit_is_today(exit.exitedAt) %} <span class="text-gray-500">· {{ exit.exitedAt|date('d/m/Y') }}</span>{% endif %}
+    <span class="tabular-nums">{{ exit.exitedAt|date('format.time'|trans) }}</span>{% if not exit_is_today(exit.exitedAt) %} <span class="text-gray-500">· {{ exit.exitedAt|date('format.date'|trans) }}</span>{% endif %}
 {% endmacro %}

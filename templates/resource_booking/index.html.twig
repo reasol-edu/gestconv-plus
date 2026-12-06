@@ -179,7 +179,7 @@
                                 <th scope="row" class="bg-gray-50 px-3 py-2 text-left align-top text-xs font-medium text-gray-600"
                                     {% if weekHasToday %}data-current-time-slot-target="slot" data-start="{{ row.start|date('H:i') }}" data-end="{{ row.end|date('H:i') }}"{% endif %}>
                                     {{ row.label }}
-                                    <span class="block font-normal tabular-nums text-gray-400">{{ row.start|date('H:i') }}–{{ row.end|date('H:i') }}</span>
+                                    <span class="block font-normal tabular-nums text-gray-400">{{ row.start|date('format.time'|trans) }}–{{ row.end|date('format.time'|trans) }}</span>
                                 </th>
                                 {% for day in data.days %}
                                     {% set list = row.cells[day.date|date('Y-m-d')] ?? [] %}

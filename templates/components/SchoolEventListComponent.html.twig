@@ -97,7 +97,7 @@
                                 {{ event.date|date('format.date'|trans) }}
                             </td>
                             <td data-label="{{ 'school_event.col.time'|trans({}, 'admin')|e('html_attr') }}" class="px-6 py-4 text-gray-500 whitespace-nowrap tabular-nums">
-                                {{ event.startTime|date('H:i') }}–{{ event.endTime|date('H:i') }}
+                                {{ event.startTime|date('format.time'|trans) }}–{{ event.endTime|date('format.time'|trans) }}
                             </td>
                             <td data-label="{{ 'school_event.col.name'|trans({}, 'admin')|e('html_attr') }}" class="px-6 py-4">
                                 <div class="flex flex-wrap items-center gap-2">

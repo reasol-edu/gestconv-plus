@@ -141,7 +141,7 @@
                         {% for item in line.items %}
                             <div class="journey">
                                 {{ item.description }}
-                                — {{ item.startDate|date('d/m/Y') }}{% if item.endDate != item.startDate %} - {{ item.endDate|date('d/m/Y') }}{% endif %}
+                                — {{ item.startDate|date('format.date'|trans) }}{% if item.endDate != item.startDate %} - {{ item.endDate|date('format.date'|trans) }}{% endif %}
                                 <span class="lines">· {{ item.hoursLabel }}</span>
                             </div>
                         {% endfor %}
@@ -149,7 +149,7 @@
                     {% else %}
                     <div class="journey">
                         <span class="title">{{ line.description }}</span>
-                        — {{ line.startDate|date('d/m/Y') }}{% if line.endDate != line.startDate %} - {{ line.endDate|date('d/m/Y') }}{% endif %}
+                        — {{ line.startDate|date('format.date'|trans) }}{% if line.endDate != line.startDate %} - {{ line.endDate|date('format.date'|trans) }}{% endif %}
                         {% if line.hoursLines is not empty %}<span class="lines">· {{ line.hoursLines|join(' · ') }}</span>{% endif %}
                     </div>
                     {% endif %}
