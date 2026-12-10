@@ -11,7 +11,7 @@ that matches the kind of change you're making:
 |---|---|
 | [`overview.md`](overview.md) | Always, when starting any task: architecture, stack, multi-tenant model, directory map |
 | [`database.md`](database.md) | Before creating a migration, a repository, or any new query, or when touching Doctrine entities |
-| [`backend.md`](backend.md) | Before touching a Security Voter, a Messenger message/handler, an EventSubscriber, `AppSettings`, or `PdfRenderer` |
+| [`backend.md`](backend.md) | Before touching a Security Voter, a Messenger message/handler, an EventSubscriber, `AppSettings`, `PdfRenderer`, routes with ids, imports, filters, email notifications or new/edit forms |
 | [`testing.md`](testing.md) | Before writing or debugging a test, or before considering a task done |
 | [`frontend.md`](frontend.md) | Before touching a Twig template, a Stimulus controller, a Live Component, or adding/editing an icon |
 | [`i18n.md`](i18n.md) | Before adding any user-facing text |

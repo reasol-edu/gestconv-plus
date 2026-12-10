@@ -2,8 +2,9 @@
 
 *Read this file before touching a Security Voter (`src/Security/Voter/`), a
 Messenger message/handler (`src/Message/`, `src/MessageHandler/`), an
-`EventSubscriber`, the settings-resolution service (`AppSettings`), or PDF
-generation (`PdfRenderer`).*
+`EventSubscriber`, the settings-resolution service (`AppSettings`), PDF
+generation (`PdfRenderer`), routes with ids, imports, filters or email
+notifications.*
 
 ## Settings resolution precedence (`AppSettings`)
 
@@ -57,7 +58,66 @@ cleared rather than treated as an error. **When adding a new admin/centre-hub
 controller, don't assume `TenantContext::getSelectedCentre()` is populated** —
 it deliberately isn't for these routes.
 
+## Route ids are UUIDs (`InvalidRouteIdSubscriber`)
+
+Every route parameter named `id` or ending in `Id` (`{centreId}`, `{attachmentId}`…)
+is treated as a UUID: `InvalidRouteIdSubscriber` answers 404 when the value
+isn't one (same check as Doctrine's `uuid` type, `Uuid::fromString`), instead of
+letting the repository query fail with a 500. **A parameter that isn't a UUID
+must be named something else** (e.g. `{messageNumber}` for the numeric ids of
+failed Messenger messages). `InvalidRouteIdTest` guards explicit requirements,
+but an unrestricted `{id}` that receives an int would silently 404.
+
+## Who sees all the conduct data (`grantsFullConductAccess`)
+
+Administrators (global or of the centre), the coexistence committee and
+counsellors see every report, sanction and communication of the centre; anyone
+else only sees what they registered and what belongs to the groups they tutor.
+That rule lives in `EducationalCentre::grantsFullConductAccess()` and, for
+queries, in `ConductVisibilityTrait::restrictToViewer()` (repositories of
+reports, sanctions and sanction tasks). Use them rather than re-listing the
+roles. Voters keep their own per-attribute rules (e.g. notifying a sanction
+does **not** include counsellors).
+
+## Imports with a preview (`PendingImportStore`)
+
+The four imports that show a preview before applying (students, teachers,
+programme offer, issue settings) keep the uploaded file with
+`PendingImportStore` between both steps: folder 0700 / files 0600, a UUID bound
+to the session, one-hour expiry (measured with `time()`, not the app clock,
+because it is compared with `filemtime`) and a purge every 15 minutes
+(`PurgePendingImportsMessage`). Seneca CSVs contain minors' and families'
+personal data — never write them anywhere else.
+
+## Dates typed in filters (`DateInput`)
+
+Filter and range inputs are read with `DateInput::parse()` (only the browser
+formats `Y-m-d` and `Y-m-d\TH:i`, nothing relative like "tomorrow"); an "until"
+on a datetime column uses `DateInput::exclusiveEnd()` with `<`, so the whole
+day/minute written is included.
+
+## Email notifications (`EmailDelivery`)
+
+`EmailDelivery` does the sending common to every notifier (per-teacher
+"receive" settings, daily digest, subject prefix, email log). The notifiers only
+decide recipients and content: `IncidentEmailNotifier` (reports, sanctions,
+tasks, daily-note threshold), `ResourceBookingNotifier`, `IssueNotifier`.
+
+## Edit forms keep what was typed
+
+A "new" and an "edit" page share their form partial and read every value from a
+`formData` array built by the form's DTO: `blank()` for "new",
+`fromReport()`/`fromSanction()` for the first load of "edit", and `fromRequest()`
+after a failed submit — never from the entity directly, or a validation error
+throws away what the user typed (see `IncidentReportFormData`,
+`SanctionFormData`).
+
 ## PDF generation (`PdfRenderer`)
+
+The incident report and sanction PDFs are composed by `Pdf\IncidentReportPdf` and
+`Pdf\SanctionPdf`, used both by the download and by the email attachment — don't
+build them again elsewhere. Names in documents and lists use
+`PersonName::sortable()` («Apellidos, Nombre») or `full()` («Nombre Apellidos»).
 
 `PdfRenderer::applyDocTemplate()` writes the centre's configured PDF background
 template (stored as bytes via the generic file-storage pattern, see
