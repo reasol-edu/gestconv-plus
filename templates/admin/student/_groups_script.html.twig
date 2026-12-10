@@ -1,0 +1,63 @@
+{# El selector de grupos (Tom Select) del formulario de estudiante, común a «nuevo» y «editar». #}
+{% if availableGroups is not empty %}
+<script type="module">
+import TomSelect from 'tom-select';
+
+const el = document.getElementById('groups');
+if (el) {
+
+const placeholder = el.dataset.placeholder ?? '';
+const noResults   = el.dataset.noResults   ?? '';
+
+const options = [];
+el.querySelectorAll('option').forEach(opt => {
+    options.push({
+        value: opt.value,
+        name:  opt.textContent.trim(),
+    });
+});
+
+const selected = Array.from(el.selectedOptions).map(o => o.value);
+
+const ts = new TomSelect(el, {
+    options,
+    items:          selected,
+    valueField:     'value',
+    labelField:     'name',
+    searchField:    ['name'],
+    create:         false,
+    maxOptions:     null,
+    placeholder,
+
+    plugins:        ['remove_button', 'checkbox_options'],
+    render: {
+        option: (d, esc) =>
+            `<div class="ts-sg-option">
+                <span class="ts-sg-name">${esc(d.name)}</span>
+            </div>`,
+        item: (d, esc) =>
+            `<span>${esc(d.name)}</span>`,
+        no_results: () =>
+            `<div class="no-results px-3 py-2 text-sm">${noResults}</div>`,
+    },
+});
+
+const styleItems = () => ts.control.querySelectorAll('.item').forEach(item => {
+    item.style.setProperty('background-color',  '#d1d2f9', 'important');
+    item.style.setProperty('background-image',  'none',    'important');
+    item.style.setProperty('box-shadow',        'none',    'important');
+    item.style.setProperty('text-shadow',       'none',    'important');
+    item.style.setProperty('color',             '#2b3350', 'important');
+    item.style.setProperty('border',            '1px solid #a3bcf9', 'important');
+    item.style.setProperty('border-radius',     '0.375rem', 'important');
+    item.style.setProperty('font-size',         '0.8125rem');
+    item.style.setProperty('font-weight',       '500');
+    item.style.setProperty('padding',           '2px 0 2px 8px');
+});
+setTimeout(styleItems, 0); // items se añaden DESPUÉS de 'initialize', por eso usamos setTimeout
+ts.on('item_add',    styleItems);
+ts.on('item_remove', styleItems);
+
+} // end if (el)
+</script>
+{% endif %}

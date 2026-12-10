@@ -1,0 +1,42 @@
+{# Scripts del formulario de evento del centro, comunes a «nuevo» y «editar»: selectores de docentes y de grupos. #}
+{% include 'school_event/_teacher_selects.html.twig' %}
+{% if availableGroups is not empty %}
+<script type="module">
+import TomSelect from 'tom-select';
+
+const el = document.getElementById('groups');
+if (el) {
+
+const placeholder = el.dataset.placeholder ?? '';
+const noResults   = el.dataset.noResults   ?? '';
+
+const options = [];
+el.querySelectorAll('option').forEach(opt => {
+    options.push({
+        value: opt.value,
+        name:  opt.textContent.trim(),
+    });
+});
+
+const selected = Array.from(el.selectedOptions).map(o => o.value);
+
+new TomSelect(el, {
+    options,
+    items:          selected,
+    valueField:     'value',
+    labelField:     'name',
+    searchField:    ['name'],
+    create:         false,
+    maxOptions:     null,
+    placeholder,
+    plugins:        ['remove_button', 'checkbox_options'],
+    render: {
+        option: (d, esc) => `<div><span>${esc(d.name)}</span></div>`,
+        item: (d, esc) => `<div>${esc(d.name)}</div>`,
+        no_results: () => `<div class="no-results px-3 py-2 text-sm">${noResults}</div>`,
+    },
+});
+
+}
+</script>
+{% endif %}
