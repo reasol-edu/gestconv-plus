@@ -16,6 +16,7 @@ use App\Repository\GroupRepository;
 use App\Repository\TeacherRepository;
 use App\Service\CentreTeacherImporter;
 use App\Service\CsvReader;
+use App\Service\PendingImportStore;
 use App\Service\TeacherImportRow;
 use App\Service\TeacherReplacement;
 use App\Service\TenantContext;
@@ -27,9 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use App\Security\Voter\EducationalCentreVoter;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/centro/{centreId}/docentes-curso')]
@@ -48,10 +47,12 @@ class CentreTeacherController extends AbstractController
         private readonly TenantContext $tenantContext,
         private readonly CsvReader $csvReader,
         private readonly CentreTeacherImporter $importer,
-        private readonly ClockInterface $clock,
         private readonly UploadLimits $uploadLimits,
         private readonly TeacherReplacement $replacement,
+        private readonly PendingImportStore $pendingImports,
     ) {}
+
+    private const IMPORT_KIND = 'teachers';
 
     #[Route('', name: 'app_centre_teachers_index')]
     public function index(string $centreId): Response
@@ -128,17 +129,12 @@ class CentreTeacherController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $importId = $request->request->getString('import_id');
-            $path     = $this->getTempImportPath($importId);
-            if ($importId === '' || $importId !== $request->getSession()->get('teacher_import_id') || !is_file($path)) {
+            $content = $this->pendingImports->take($request->getSession(), self::IMPORT_KIND, $request->request->getString('import_id'));
+            if ($content === null) {
                 $this->addFlash('error', $this->t('centre_teachers.import.error.expired'));
 
                 return $this->redirectToRoute('app_centre_teachers_import', ['centreId' => $centre->getId()]);
             }
-
-            $content = (string) file_get_contents($path);
-            @unlink($path);
-            $request->getSession()->remove('teacher_import_id');
 
             try {
                 $parsed = $this->importer->parse($content);
@@ -207,17 +203,7 @@ class CentreTeacherController extends AbstractController
 
         $plan = $this->importer->plan($year, $parsed['rows']);
 
-        // El fichero se guarda tal cual y se vuelve a leer al confirmar: lo que se aplica nunca depende
-        // de datos reenviados por el formulario, solo de qué filas se marcan.
-        $this->purgeStaleTempImports();
-        $importId = Uuid::v4()->toRfc4122();
-        $tempPath = $this->getTempImportPath($importId);
-        $dir      = dirname($tempPath);
-        if (!is_dir($dir)) {
-            mkdir($dir, 0700, true);
-        }
-        file_put_contents($tempPath, $content);
-        $request->getSession()->set('teacher_import_id', $importId);
+        $importId = $this->pendingImports->save($request->getSession(), self::IMPORT_KIND, $content);
 
         return $this->render('admin/centre_teacher/import_preview.html.twig', [
             'centre'     => $centre,
@@ -267,30 +253,6 @@ class CentreTeacherController extends AbstractController
             '%subjects%'   => $copied['subjects'],
             '%guards%'     => $copied['guards'],
         ], 'admin'));
-    }
-
-    private function getTempImportDir(): string
-    {
-        return (string) $this->getParameter('kernel.project_dir') . '/var/tmp/teacher-imports';
-    }
-
-    private function getTempImportPath(string $importId): string
-    {
-        // El id viene del formulario: solo se admite un UUID para impedir rutas arbitrarias.
-        $safe = Uuid::isValid($importId) ? $importId : '00000000-0000-0000-0000-000000000000';
-
-        return $this->getTempImportDir() . '/' . $safe . '.csv';
-    }
-
-    /** Borra las vistas previas abandonadas hace más de una hora: el CSV contiene nombres, usuarios y correos. */
-    private function purgeStaleTempImports(): void
-    {
-        $limit = $this->clock->now()->getTimestamp() - 3600;
-        foreach (glob($this->getTempImportDir() . '/*.csv') ?: [] as $stale) {
-            if (is_file($stale) && filemtime($stale) < $limit) {
-                @unlink($stale);
-            }
-        }
     }
 
     /**

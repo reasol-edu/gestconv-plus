@@ -19,6 +19,7 @@ use App\Service\ActivityLogService;
 use App\Service\IssueSettingsExporter;
 use App\Service\IssueSettingsImporter;
 use App\Service\IssueSettingsImportOptions;
+use App\Service\PendingImportStore;
 use App\Service\UploadLimits;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,7 +28,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -53,7 +53,10 @@ class IssueSettingsController extends AbstractController
         private readonly IssueSettingsExporter $exporter,
         private readonly IssueSettingsImporter $importer,
         private readonly UploadLimits $uploadLimits,
+        private readonly PendingImportStore $pendingImports,
     ) {}
+
+    private const IMPORT_KIND = 'issue_settings';
 
     #[Route('', name: 'app_centre_issue_settings', methods: ['GET'])]
     public function index(string $centreId): Response
@@ -350,14 +353,8 @@ class IssueSettingsController extends AbstractController
             return $this->render('admin/issue_settings/import.html.twig', ['centre' => $centre]);
         }
 
-        // El fichero se guarda hasta la confirmación, igual que en la importación de la oferta formativa.
-        $importId = Uuid::v4()->toRfc4122();
-        $path     = $this->tempPath($importId);
-        if (!is_dir(dirname($path))) {
-            mkdir(dirname($path), 0755, true);
-        }
-        file_put_contents($path, $content);
-        $request->getSession()->set('issue_settings_import_id', $importId);
+        // El fichero se guarda hasta la confirmación (se conserva si hay que volver a mostrar la vista previa).
+        $importId = $this->pendingImports->save($request->getSession(), self::IMPORT_KIND, $content);
 
         return $this->renderPreview($centre, $importId, $parsed, null);
     }
@@ -370,10 +367,8 @@ class IssueSettingsController extends AbstractController
         $this->checkCsrf($request, 'import_issue_settings_confirm');
 
         $importId = $request->request->getString('import_id');
-        $parsed   = null;
-        if (Uuid::isValid($importId) && $importId === $request->getSession()->get('issue_settings_import_id') && is_file($this->tempPath($importId))) {
-            $parsed = $this->importer->parse(json_decode((string) file_get_contents($this->tempPath($importId)), true));
-        }
+        $content  = $this->pendingImports->read($request->getSession(), self::IMPORT_KIND, $importId);
+        $parsed   = $content !== null ? $this->importer->parse(json_decode($content, true)) : null;
         if ($parsed === null) {
             $this->addFlash('error', $this->t('issue_settings.import.error.expired'));
 
@@ -404,8 +399,7 @@ class IssueSettingsController extends AbstractController
             'unresolvedTeachers' => count($result->unresolved),
         ]);
 
-        @unlink($this->tempPath($importId));
-        $request->getSession()->remove('issue_settings_import_id');
+        $this->pendingImports->discard($request->getSession(), self::IMPORT_KIND, $importId);
 
         $this->addFlash('success', $this->translator->trans('issue_settings.import.flash.summary', [
             '%types%'      => $result->typesCreated + $result->typesUpdated,
@@ -528,11 +522,6 @@ class IssueSettingsController extends AbstractController
         $raw = trim($raw);
 
         return $raw === '' ? null : mb_substr($raw, 0, $maxLength);
-    }
-
-    private function tempPath(string $importId): string
-    {
-        return (string) $this->getParameter('kernel.project_dir') . '/var/tmp/issue-settings-imports/' . $importId . '.json';
     }
 
     private function checkCsrf(Request $request, string $tokenId): void

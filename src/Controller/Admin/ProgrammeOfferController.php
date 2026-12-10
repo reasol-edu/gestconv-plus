@@ -12,6 +12,7 @@ use App\Service\ActivityLogService;
 use App\Service\OfferExporter;
 use App\Service\OfferImporter;
 use App\Service\OfferImportOptions;
+use App\Service\PendingImportStore;
 use App\Service\TenantContext;
 use App\Service\UploadLimits;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,7 +21,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -43,7 +43,10 @@ class ProgrammeOfferController extends AbstractController
         private readonly OfferImporter $importer,
         private readonly UploadLimits $uploadLimits,
         private readonly ActivityLogService $activityLog,
+        private readonly PendingImportStore $pendingImports,
     ) {}
+
+    private const IMPORT_KIND = 'offer';
 
     #[Route('', name: 'app_centre_offer_index')]
     public function index(string $centreId, Request $request): Response
@@ -112,14 +115,8 @@ class ProgrammeOfferController extends AbstractController
             return $this->render('admin/offer/import.html.twig', ['centre' => $centre]);
         }
 
-        // El fichero se guarda hasta la confirmación, igual que en la importación de estudiantes.
-        $importId = Uuid::v4()->toRfc4122();
-        $path     = $this->tempPath($importId);
-        if (!is_dir(dirname($path))) {
-            mkdir(dirname($path), 0755, true);
-        }
-        file_put_contents($path, $content);
-        $request->getSession()->set('offer_import_id', $importId);
+        // El fichero se guarda hasta la confirmación (se conserva si hay que volver a mostrar la vista previa).
+        $importId = $this->pendingImports->save($request->getSession(), self::IMPORT_KIND, $content);
 
         return $this->renderPreview($centre, $importId, $parsed, null);
     }
@@ -132,10 +129,8 @@ class ProgrammeOfferController extends AbstractController
         $this->checkCsrf($request, 'import_offer_confirm');
 
         $importId = $request->request->getString('import_id');
-        $parsed   = null;
-        if (Uuid::isValid($importId) && $importId === $request->getSession()->get('offer_import_id') && is_file($this->tempPath($importId))) {
-            $parsed = $this->importer->parse(json_decode((string) file_get_contents($this->tempPath($importId)), true));
-        }
+        $content  = $this->pendingImports->read($request->getSession(), self::IMPORT_KIND, $importId);
+        $parsed   = $content !== null ? $this->importer->parse(json_decode($content, true)) : null;
         if ($parsed === null) {
             $this->addFlash('error', $this->t('offer.import.error.expired'));
 
@@ -185,8 +180,7 @@ class ProgrammeOfferController extends AbstractController
             'unresolvedTeachers' => count($result->unresolved),
         ]);
 
-        @unlink($this->tempPath($importId));
-        $request->getSession()->remove('offer_import_id');
+        $this->pendingImports->discard($request->getSession(), self::IMPORT_KIND, $importId);
 
         $this->addFlash('success', $this->translator->trans('offer.import.flash.summary', [
             '%courses%' => $result->coursesCreated + $result->coursesUpdated,
@@ -246,11 +240,6 @@ class ProgrammeOfferController extends AbstractController
         }
 
         return array_values($indexes);
-    }
-
-    private function tempPath(string $importId): string
-    {
-        return (string) $this->getParameter('kernel.project_dir') . '/var/tmp/offer-imports/' . $importId . '.json';
     }
 
     private function checkCsrf(Request $request, string $tokenId): void

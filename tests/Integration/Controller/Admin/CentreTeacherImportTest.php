@@ -32,7 +32,7 @@ class CentreTeacherImportTest extends ControllerTestCase
     protected function tearDown(): void
     {
         foreach ($this->createdImportIds as $id) {
-            @unlink(self::getContainer()->getParameter('kernel.project_dir') . '/var/tmp/teacher-imports/' . $id . '.csv');
+            @unlink(self::getContainer()->get(\App\Service\PendingImportStore::class)->directory() . '/teachers-' . $id);
         }
 
         parent::tearDown();

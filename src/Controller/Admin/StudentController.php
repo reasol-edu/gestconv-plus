@@ -18,6 +18,7 @@ use App\Repository\StudentRepository;
 use App\Service\ActivityLogService;
 use App\Service\CsvReader;
 use App\Service\EntityChangeTracker;
+use App\Service\PendingImportStore;
 use App\Service\TenantContext;
 use App\Service\UploadLimits;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,7 +28,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use App\Security\Voter\EducationalCentreVoter;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/centro/{centreId}/estudiantes')]
@@ -57,7 +57,10 @@ class StudentController extends AbstractController
         private readonly ActivityLogService $activityLog,
         private readonly EntityChangeTracker $changeTracker,
         private readonly UploadLimits $uploadLimits,
+        private readonly PendingImportStore $pendingImports,
     ) {}
+
+    private const IMPORT_KIND = 'students';
 
     #[Route('', name: 'app_centre_students_index')]
     public function index(string $centreId): Response
@@ -269,23 +272,11 @@ class StudentController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $importId = $request->request->getString('import_id');
-            $savedId  = $request->getSession()->get('student_import_id');
-
-            if ($importId === '' || $importId !== $savedId) {
+            $content = $this->pendingImports->take($request->getSession(), self::IMPORT_KIND, $request->request->getString('import_id'));
+            if ($content === null) {
                 $this->addFlash('error', $this->t('students.import.error.expired'));
                 return $this->redirectToRoute('app_centre_students_import', ['centreId' => $centre->getId()]);
             }
-
-            $path = $this->getTempImportPath($importId);
-            if (!file_exists($path)) {
-                $this->addFlash('error', $this->t('students.import.error.expired'));
-                return $this->redirectToRoute('app_centre_students_import', ['centreId' => $centre->getId()]);
-            }
-
-            $content = (string) file_get_contents($path);
-            @unlink($path);
-            $request->getSession()->remove('student_import_id');
 
             $allowedGroupIds = [];
             foreach ($request->request->all('groups') as $gid) {
@@ -401,13 +392,7 @@ class StudentController extends AbstractController
         $studentsById  = $this->buildStudentsByStudentId($parsed['rows']);
         $result        = $this->processCsvImport($parsed['rows'], $groupsByName, $coursesByName, $studentsById, dryRun: true);
 
-        $importId = Uuid::v4()->toRfc4122();
-        $dir      = dirname($this->getTempImportPath($importId));
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        file_put_contents($this->getTempImportPath($importId), $content);
-        $request->getSession()->set('student_import_id', $importId);
+        $importId = $this->pendingImports->save($request->getSession(), self::IMPORT_KIND, $content);
 
         return $this->render('admin/student/import_preview.html.twig', [
             'centre'              => $centre,
@@ -419,11 +404,6 @@ class StudentController extends AbstractController
             'existingGroupStats'  => $result['existingGroupStats'],
             'conflictGroups'      => $result['conflictGroups'],
         ]);
-    }
-
-    private function getTempImportPath(string $importId): string
-    {
-        return (string) $this->getParameter('kernel.project_dir') . '/var/tmp/student-imports/' . $importId . '.csv';
     }
 
     /**
