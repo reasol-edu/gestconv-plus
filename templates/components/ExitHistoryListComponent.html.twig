@@ -70,7 +70,7 @@
                         aria-label="{{ 'exit.history.filter.teacher'|trans({}, 'admin') }}" class="{{ select_class }}">
                     <option value="">{{ 'exit.history.filter.teacher'|trans({}, 'admin') }}</option>
                     {% for teacher in this.teachers %}
-                        <option value="{{ teacher.id.toRfc4122 }}" {{ teacherId == teacher.id.toRfc4122 ? 'selected' : '' }}>{{ teacher.name.lastName }}, {{ teacher.name.firstName }}</option>
+                        <option value="{{ teacher.id.toRfc4122 }}" {{ teacherId == teacher.id.toRfc4122 ? 'selected' : '' }}>{{ teacher.name.sortable }}</option>
                     {% endfor %}
                 </select>
 
@@ -114,7 +114,7 @@
                 <li class="space-y-1 px-4 py-3">
                     <div class="flex items-start justify-between gap-3">
                         <p class="text-sm font-semibold text-gray-900">
-                            {{ exit.student.name.lastName }}, {{ exit.student.name.firstName }}
+                            {{ exit.student.name.sortable }}
                             {% if passes[exit.student.id.toRfc4122] is defined %}{{ ex.pass_badge() }}{% endif %}
                             <twig:GroupChip :group="exit.group" class="ml-1 font-normal" />
                         </p>
@@ -161,7 +161,7 @@
                     {% for exit in pagination.items %}
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-3 font-medium text-gray-900">
-                                <a href="{{ path('app_students_show', {id: exit.student.id}) }}" class="hover:text-forest-700 hover:underline">{{ exit.student.name.lastName }}, {{ exit.student.name.firstName }}</a>
+                                <a href="{{ path('app_students_show', {id: exit.student.id}) }}" class="hover:text-forest-700 hover:underline">{{ exit.student.name.sortable }}</a>
                                 {% if passes[exit.student.id.toRfc4122] is defined %}{{ ex.pass_badge() }}{% endif %}
                             </td>
                             <td class="px-6 py-3"><twig:GroupChip :group="exit.group" /></td>

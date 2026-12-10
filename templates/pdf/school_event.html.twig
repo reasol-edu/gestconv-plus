@@ -96,7 +96,7 @@
                         {% for student in roster.students %}
                             <tr>
                                 <td style="width:8%;">{{ loop.index }}</td>
-                                <td>{{ student.name.lastName }}, {{ student.name.firstName }}</td>
+                                <td>{{ student.name.sortable }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

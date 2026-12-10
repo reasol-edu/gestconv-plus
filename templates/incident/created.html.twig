@@ -42,7 +42,7 @@
                 <div class="min-w-0">
                     <p class="text-sm font-medium text-gray-900">
                         <span class="font-mono text-xs text-gray-400 mr-1">#{{ report.number }}</span>
-                        {{ report.student.name.lastName }}, {{ report.student.name.firstName }}
+                        {{ report.student.name.sortable }}
                     </p>
                     <p class="mt-0.5 text-xs text-gray-500">{{ report.group.name }} · {{ report.occurredAt|date('format.datetime'|trans) }}</p>
                 </div>

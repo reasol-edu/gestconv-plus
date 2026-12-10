@@ -12,7 +12,7 @@
             {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
             <span aria-current="page" class="text-gray-700 font-medium">{{ task.groupTeacher.subject }}</span>
         </div>
-        <h1 class="text-xl font-medium text-gray-500">{{ sanction.student.name.lastName }}, {{ sanction.student.name.firstName }}</h1>
+        <h1 class="text-xl font-medium text-gray-500">{{ sanction.student.name.sortable }}</h1>
         <p class="mt-0.5 text-2xl font-bold text-gray-900">{{ task.groupTeacher.subject }}</p>
     </div>
 
@@ -55,7 +55,7 @@
                         <li class="flex items-center justify-between gap-2 text-sm">
                             <span class="text-gray-700">
                                 {{ sibling.groupTeacher.subject }}
-                                <span class="text-gray-400">· {{ sibling.groupTeacher.teacher.name.lastName }}, {{ sibling.groupTeacher.teacher.name.firstName }}</span>
+                                <span class="text-gray-400">· {{ sibling.groupTeacher.teacher.name.sortable }}</span>
                             </span>
                             {% if sibling.completedAt is null %}
                                 <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-xs font-medium shrink-0">

@@ -46,7 +46,7 @@
                 {% set isReport = item.type == 'report' %}
                 {% set entity = isReport ? item.report : item.sanction %}
                 <li class="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3 text-sm">
-                    <span class="min-w-48 flex-1 font-medium text-red-950">{{ entity.student.name.lastName }}, {{ entity.student.name.firstName }}</span>
+                    <span class="min-w-48 flex-1 font-medium text-red-950">{{ entity.student.name.sortable }}</span>
                     <span class="inline-flex items-center rounded-lg bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 whitespace-nowrap">
                         {{ (isReport ? 'notification.upcoming.type_report' : 'notification.upcoming.type_sanction')|trans({}, 'notifications') }}
                     </span>

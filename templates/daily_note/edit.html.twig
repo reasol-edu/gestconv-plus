@@ -9,7 +9,7 @@
         <div class="flex items-center gap-2 text-sm text-gray-500 mb-1 flex-wrap">
             {% include 'components/_breadcrumb_home.html.twig' %}
             <a href="{{ path('app_students_show', {id: note.student.id}) }}" class="hover:text-forest-600 transition-colors">
-                {{ note.student.name.lastName }}, {{ note.student.name.firstName }}
+                {{ note.student.name.sortable }}
             </a>
             {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
         </div>
@@ -27,7 +27,7 @@
                     </span>
                     <span class="ml-2 text-xs text-gray-400">{{ note.occurredAt|date('format.datetime'|trans) }}</span>
                 </p>
-                <p class="mt-1">{{ note.registeredBy.name.lastName }}, {{ note.registeredBy.name.firstName }}</p>
+                <p class="mt-1">{{ note.registeredBy.name.sortable }}</p>
             </div>
 
             <div>

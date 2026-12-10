@@ -128,13 +128,13 @@
                                     class="px-4 py-4 font-medium text-gray-900">
                                     <a href="{{ path('app_students_show', {id: report.student.id}) }}"
                                        class="hover:text-forest-700 hover:underline transition-colors">
-                                        {{ report.student.name.lastName }}, {{ report.student.name.firstName }}
+                                        {{ report.student.name.sortable }}
                                     </a>
                                 </td>
                                 <td data-label="{{ 'incident.col.group'|trans({}, 'admin')|e('html_attr') }}"
                                     class="px-4 py-4"><twig:GroupChip :group="report.group" /></td>
                                 <td data-label="{{ 'incident.col.teacher'|trans({}, 'admin')|e('html_attr') }}"
-                                    class="px-4 py-4 text-gray-600">{{ report.registeredBy.name.lastName }}, {{ report.registeredBy.name.firstName }}</td>
+                                    class="px-4 py-4 text-gray-600">{{ report.registeredBy.name.sortable }}</td>
                                 <td data-label="{{ 'incident.col.behaviors'|trans({}, 'admin')|e('html_attr') }}"
                                     class="px-4 py-4">
                                     <div class="flex flex-wrap gap-1 sm:justify-start justify-end">

@@ -6,11 +6,11 @@
     <table class="data-table">
         <tbody>
             <tr>
-                <td><span class="cell-sub">{{ 'incident.col.student'|trans({}, 'admin') }}</span><br>{{ sanction.student.name.lastName }}, {{ sanction.student.name.firstName }}</td>
+                <td><span class="cell-sub">{{ 'incident.col.student'|trans({}, 'admin') }}</span><br>{{ sanction.student.name.sortable }}</td>
                 <td><span class="cell-sub">{{ 'incident.col.group'|trans({}, 'admin') }}</span><br>{{ sanction.group.name }}</td>
             </tr>
             <tr>
-                <td><span class="cell-sub">{{ 'sanction.col.registered_by'|trans({}, 'admin') }}</span><br>{{ sanction.registeredBy.name.lastName }}, {{ sanction.registeredBy.name.firstName }}</td>
+                <td><span class="cell-sub">{{ 'sanction.col.registered_by'|trans({}, 'admin') }}</span><br>{{ sanction.registeredBy.name.sortable }}</td>
                 <td><span class="cell-sub">{{ 'sanction.col.created_at'|trans({}, 'admin') }}</span><br>{{ sanction.createdAt|date('format.datetime'|trans) }}</td>
             </tr>
             <tr>
@@ -123,7 +123,7 @@
                 {% for observation in observations %}
                     <tr>
                         <td style="white-space: nowrap">{{ observation.registeredAt|date('format.datetime'|trans) }}</td>
-                        <td style="white-space: nowrap">{{ observation.registeredBy.name.lastName }}, {{ observation.registeredBy.name.firstName }}</td>
+                        <td style="white-space: nowrap">{{ observation.registeredBy.name.sortable }}</td>
                         <td>{{ observation.text|sanitize_html('app.rich_text') }}</td>
                     </tr>
                 {% endfor %}

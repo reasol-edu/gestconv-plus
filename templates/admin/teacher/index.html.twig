@@ -77,7 +77,7 @@
                             <tr class="hover:bg-gray-50 transition-colors">
                                 <td data-label="{{ 'teachers.name'|trans({}, 'admin')|e('html_attr') }}" class="px-6 py-4">
                                     <a href="{{ path('app_admin_non_teaching_edit', {id: account.id}) }}"
-                                       class="font-medium text-gray-900 hover:text-forest-700 transition-colors">{{ account.name.lastName }}, {{ account.name.firstName }}</a>
+                                       class="font-medium text-gray-900 hover:text-forest-700 transition-colors">{{ account.name.sortable }}</a>
                                     {% if not account.active %}
                                         <span class="ml-2 inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-500/20">
                                             {{ 'teachers.badge.inactive'|trans({}, 'admin') }}

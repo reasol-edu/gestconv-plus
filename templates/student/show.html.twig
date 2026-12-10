@@ -1,7 +1,7 @@
 {% extends 'layouts/app.html.twig' %}
 {% import 'exit/_macros.html.twig' as ex %}
 
-{% block title %}{{ student.name.lastName }}, {{ student.name.firstName }} · {{ centre.name }} · {{ app_name }}{% endblock %}
+{% block title %}{{ student.name.sortable }} · {{ centre.name }} · {{ app_name }}{% endblock %}
 
 {% block content %}
 {% set firstGroup = activeGroups|first %}
@@ -18,7 +18,7 @@
                 <a href="{{ path('app_centre_students_index', {centreId: centre.id}) }}" class="hover:text-forest-600 transition-colors">{{ 'students.title'|trans({}, 'admin') }}</a>
             {% endif %}
             {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
-            <span aria-current="page" class="text-gray-700 font-medium">{{ student.name.lastName }}, {{ student.name.firstName }}</span>
+            <span aria-current="page" class="text-gray-700 font-medium">{{ student.name.sortable }}</span>
         </div>
     {% endif %}
 
@@ -26,7 +26,7 @@
         <div>
             <p class="text-sm text-gray-500 mb-1">{{ 'student.show.title'|trans({}, 'admin') }}</p>
             <h1 class="text-2xl font-bold text-gray-900">
-                {{ student.name.lastName }}, {{ student.name.firstName }}
+                {{ student.name.sortable }}
                 {% if priorityPass and feature_enabled('exits') %}{{ ex.pass_badge() }}{% endif %}
             </h1>
             <p class="mt-1 text-sm text-gray-500">

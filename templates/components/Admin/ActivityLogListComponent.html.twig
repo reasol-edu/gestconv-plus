@@ -72,7 +72,7 @@
                     <option value="">{{ 'activity_log.ui.all'|trans({}, 'admin') }}</option>
                     {% if selectedUser is not null %}
                         <option value="{{ userId }}" selected>
-                            {{ selectedUser.name.lastName }}, {{ selectedUser.name.firstName }} ({{ selectedUser.username }})
+                            {{ selectedUser.name.sortable }} ({{ selectedUser.username }})
                         </option>
                     {% endif %}
                 </select>
@@ -201,7 +201,7 @@
                         <td data-label="{{ 'activity_log.ui.col.active_user'|trans({}, 'admin') }}" class="px-6 py-3">
                             {% if entry.activeUser is not null %}
                                 <span class="font-medium text-gray-900 text-xs">
-                                    {{ entry.activeUser.name.lastName }}, {{ entry.activeUser.name.firstName }}
+                                    {{ entry.activeUser.name.sortable }}
                                 </span>
                                 <div class="text-xs text-gray-400 font-mono">{{ entry.activeUser.username }}</div>
                             {% else %}

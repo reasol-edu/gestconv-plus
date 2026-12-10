@@ -19,7 +19,7 @@
             {{ note.occurredAt|date('format.datetime'|trans) }}
         </div>
         <div style="color: #6b7280; margin-top: 4px;">
-            {{ 'daily_note.col.teacher'|trans({}, 'admin') }}: {{ note.registeredBy.name.lastName }}, {{ note.registeredBy.name.firstName }}
+            {{ 'daily_note.col.teacher'|trans({}, 'admin') }}: {{ note.registeredBy.name.sortable }}
             &middot; {{ 'daily_note.col.group'|trans({}, 'admin') }}: {{ note.group.name }}
         </div>
         {% if note.observations %}

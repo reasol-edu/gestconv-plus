@@ -12,7 +12,7 @@
         <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-3">
             <div>
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">{{ 'public_tasks.student'|trans({}, 'messages') }}</dt>
-                <dd class="mt-1 text-gray-900">{{ sanction.student.name.lastName }}, {{ sanction.student.name.firstName }}</dd>
+                <dd class="mt-1 text-gray-900">{{ sanction.student.name.sortable }}</dd>
             </div>
             <div>
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">{{ 'public_tasks.group'|trans({}, 'messages') }}</dt>

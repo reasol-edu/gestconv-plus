@@ -32,7 +32,7 @@
             <div class="rounded-2xl border border-gray-200 bg-white shadow-xs p-6 space-y-3">
                 <p class="text-sm font-medium text-gray-900">
                     <a href="{{ path('app_students_show', {id: note.student.id}) }}" class="hover:text-forest-700 hover:underline">
-                        {{ note.student.name.lastName }}, {{ note.student.name.firstName }}
+                        {{ note.student.name.sortable }}
                     </a>
                     · {{ note.group.name }}
                 </p>

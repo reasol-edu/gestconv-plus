@@ -81,7 +81,7 @@
                                 class="px-6 py-3 text-gray-500 whitespace-nowrap">{{ communication.performedAt|date('format.datetime'|trans) }}</td>
                             <td data-label="{{ 'notification.history_list.col.student'|trans({}, 'notifications')|e('html_attr') }}"
                                 class="px-6 py-3 text-gray-800">
-                                {{ target.student.name.lastName }}, {{ target.student.name.firstName }}
+                                {{ target.student.name.sortable }}
                             </td>
                             <td data-label="{{ 'notification.history_list.col.group'|trans({}, 'notifications')|e('html_attr') }}"
                                 class="px-6 py-3 text-gray-500 whitespace-nowrap">{{ target.group.name }}</td>
@@ -96,7 +96,7 @@
                             <td data-label="{{ 'notification.history_list.col.method'|trans({}, 'notifications')|e('html_attr') }}"
                                 class="px-6 py-3 text-gray-700 whitespace-nowrap">{{ communication.method.name }}</td>
                             <td data-label="{{ 'notification.history_list.col.performed_by'|trans({}, 'notifications')|e('html_attr') }}"
-                                class="px-6 py-3 text-gray-700 whitespace-nowrap">{{ communication.performedBy.name.lastName }}, {{ communication.performedBy.name.firstName }}</td>
+                                class="px-6 py-3 text-gray-700 whitespace-nowrap">{{ communication.performedBy.name.sortable }}</td>
                             <td data-label="{{ 'notification.history_list.col.result'|trans({}, 'notifications')|e('html_attr') }}"
                                 class="px-6 py-3 whitespace-nowrap">
                                 <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium

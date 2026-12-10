@@ -75,7 +75,7 @@
                             {{ roster.group.name }} <span class="text-gray-400 font-normal">({{ roster.count }})</span>
                         </dt>
                         <dd class="mt-0.5 text-sm text-gray-600">
-                            {{ roster.students|map(s => s.name.lastName ~ ', ' ~ s.name.firstName)|join(' · ') }}
+                            {{ roster.students|map(s => s.name.sortable)|join(' · ') }}
                         </dd>
                     </div>
                 {% endfor %}

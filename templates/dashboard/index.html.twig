@@ -362,7 +362,7 @@
                                    class="flex items-start justify-between gap-3 px-5 py-3 hover:bg-gray-50 transition-colors">
                                     <div class="min-w-0">
                                         <p class="truncate text-sm font-medium text-gray-800">
-                                            {{ sanction.student.name.lastName }}, {{ sanction.student.name.firstName }}
+                                            {{ sanction.student.name.sortable }}
                                         </p>
                                         <p class="mt-1"><twig:GroupChip :group="sanction.group" /></p>
                                         {% if sanction.noMeasureApplied %}
@@ -422,7 +422,7 @@
                             <a href="{{ path('app_incidents_show', {id: report.id}) }}" class="flex items-center justify-between gap-3 px-5 py-3 hover:bg-gray-50 transition-colors">
                                 <div class="min-w-0">
                                     <p class="truncate text-sm font-medium text-gray-800">
-                                        {{ report.student.name.lastName }}, {{ report.student.name.firstName }}
+                                        {{ report.student.name.sortable }}
                                     </p>
                                     <p class="mt-1 flex items-center gap-1.5 text-xs text-gray-500"><twig:GroupChip :group="report.group" /> · {{ report.occurredAt|date('format.date'|trans) }}</p>
                                 </div>

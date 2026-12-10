@@ -43,7 +43,7 @@
                         {% for member in staff %}
                             <tr>
                                 <td class="px-6 py-3 font-medium text-gray-900">
-                                    {{ member.name.lastName }}, {{ member.name.firstName }}
+                                    {{ member.name.sortable }}
                                     {% if not member.active %}
                                         <span class="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">{{ 'non_teaching.inactive'|trans({}, 'admin') }}</span>
                                     {% endif %}

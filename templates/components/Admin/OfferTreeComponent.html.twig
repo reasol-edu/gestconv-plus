@@ -258,7 +258,7 @@
                                                 data-staff-action="setGroupTutors" data-staff-arg="ids"
                                                 data-placeholder="{{ 'group.field.tutor_help'|trans({}, 'admin') }}">
                                             {% for t in teacher_options %}
-                                                <option value="{{ t.id.toRfc4122 }}" {{ t.id.toRfc4122 in tutor_ids ? 'selected' : '' }}>{{ t.name.lastName }}, {{ t.name.firstName }}</option>
+                                                <option value="{{ t.id.toRfc4122 }}" {{ t.id.toRfc4122 in tutor_ids ? 'selected' : '' }}>{{ t.name.sortable }}</option>
                                             {% endfor %}
                                         </select>
                                     </div>
@@ -273,7 +273,7 @@
                                                 {% for gt in sel_group.teacherAssignments %}
                                                     <li class="flex items-center gap-2 px-3 py-2 text-sm">
                                                         <span class="flex-1 min-w-0 truncate text-gray-800">
-                                                            {{ gt.teacher.name.lastName }}, {{ gt.teacher.name.firstName }}
+                                                            {{ gt.teacher.name.sortable }}
                                                             <span class="text-gray-400">·</span>
                                                             <span class="text-gray-500">{{ gt.subject }}</span>
                                                         </span>
@@ -330,7 +330,7 @@
                                                     <option value=""></option>
                                                     {% for t in teacher_options %}
                                                         {% if t.id.toRfc4122 == newTeacherId %}
-                                                            <option value="{{ t.id.toRfc4122 }}" selected>{{ t.name.lastName }}, {{ t.name.firstName }}</option>
+                                                            <option value="{{ t.id.toRfc4122 }}" selected>{{ t.name.sortable }}</option>
                                                         {% endif %}
                                                     {% endfor %}
                                                 </select>

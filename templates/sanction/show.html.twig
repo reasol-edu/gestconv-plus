@@ -1,6 +1,6 @@
 {% extends 'layouts/app.html.twig' %}
 
-{% block title %}{{ 'sanction.show_title'|trans({}, 'admin') }} · {{ sanction.student.name.lastName }}, {{ sanction.student.name.firstName }} · {{ centre.name }} · {{ app_name }}{% endblock %}
+{% block title %}{{ 'sanction.show_title'|trans({}, 'admin') }} · {{ sanction.student.name.sortable }} · {{ centre.name }} · {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="px-6 py-8 max-w-3xl mx-auto space-y-6">
@@ -16,7 +16,7 @@
             <h1 class="text-2xl font-bold text-gray-900">
                 <a href="{{ path('app_students_show', {id: sanction.student.id}) }}"
                    class="hover:text-forest-700 transition-colors">
-                    {{ sanction.student.name.lastName }}, {{ sanction.student.name.firstName }}
+                    {{ sanction.student.name.sortable }}
                 </a>
             </h1>
             <p class="mt-1 text-sm text-gray-500">
@@ -91,7 +91,7 @@
         <div class="px-6 py-4 grid grid-cols-2 gap-4 text-sm">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1">{{ 'sanction.col.registered_by'|trans({}, 'admin') }}</p>
-                <p class="text-gray-900">{{ sanction.registeredBy.name.lastName }}, {{ sanction.registeredBy.name.firstName }}</p>
+                <p class="text-gray-900">{{ sanction.registeredBy.name.sortable }}</p>
             </div>
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1">{{ 'sanction.col.created_at'|trans({}, 'admin') }}</p>
@@ -272,7 +272,7 @@
                 <div class="px-6 py-3 flex items-center gap-3 text-sm">
                     <div class="min-w-0 flex-1">
                         <span class="font-medium text-gray-800">{{ task.groupTeacher.subject }}</span>
-                        <span class="ml-2 text-xs text-gray-500">{{ task.groupTeacher.teacher.name.lastName }}, {{ task.groupTeacher.teacher.name.firstName }}</span>
+                        <span class="ml-2 text-xs text-gray-500">{{ task.groupTeacher.teacher.name.sortable }}</span>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         {% if task.notApplicable %}

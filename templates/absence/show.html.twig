@@ -17,7 +17,7 @@
                 {{ absence.startDate|date('format.date'|trans) }} — {{ absence.endDate|date('format.date'|trans) }}
             </h1>
             <p class="mt-1 text-sm text-gray-500">
-                {{ absence.teacher.name.lastName }}, {{ absence.teacher.name.firstName }}
+                {{ absence.teacher.name.sortable }}
             </p>
             {% if absence.hasSubstitute %}
                 <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">

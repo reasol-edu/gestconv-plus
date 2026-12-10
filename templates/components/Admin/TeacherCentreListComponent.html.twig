@@ -57,7 +57,7 @@
                     {% for teacher in pagination.items %}
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td data-label="{{ 'centre_teachers.col.name'|trans({}, 'admin')|e('html_attr') }}" class="px-6 py-4">
-                                <span class="font-medium text-gray-900">{{ teacher.name.lastName }}, {{ teacher.name.firstName }}</span>
+                                <span class="font-medium text-gray-900">{{ teacher.name.sortable }}</span>
                             </td>
                             <td data-label="{{ 'centre_teachers.col.username'|trans({}, 'admin')|e('html_attr') }}" class="px-6 py-4 font-mono text-xs text-gray-600">{{ teacher.username }}</td>
                             <td data-label="{{ 'centre_teachers.col.email'|trans({}, 'admin')|e('html_attr') }}" class="px-6 py-4 text-xs text-gray-500">

@@ -120,7 +120,7 @@
                         data-symfony--ux-autocomplete--autocomplete-tom-select-options-value='{"dropdownParent":"body"}'
                         class="w-full ts-person-user">
                     {% for admin in selectedAdmins %}
-                        <option value="{{ admin.id }}" selected>{{ admin.name.lastName }}, {{ admin.name.firstName }}</option>
+                        <option value="{{ admin.id }}" selected>{{ admin.name.sortable }}</option>
                     {% endfor %}
                 </select>
             </div>

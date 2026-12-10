@@ -17,7 +17,7 @@
                     <tr>
                         <td class="px-4 py-3 whitespace-nowrap text-gray-700">{{ communication.performedAt|date('format.datetime'|trans) }}</td>
                         <td class="px-4 py-3 whitespace-nowrap text-gray-700">{{ communication.method.name }}</td>
-                        <td class="px-4 py-3 whitespace-nowrap text-gray-700">{{ communication.performedBy.name.lastName }}, {{ communication.performedBy.name.firstName }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-gray-700">{{ communication.performedBy.name.sortable }}</td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium
                                          {{ communication.result.value == 'notified' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">

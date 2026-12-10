@@ -13,7 +13,7 @@
             <span aria-current="page" class="text-gray-700 font-medium">{{ 'notification.register_student_sanctions.title'|trans({}, 'notifications') }}</span>
         </div>
         <h1 class="text-2xl font-bold text-gray-900">
-            {{ student.name.lastName }}, {{ student.name.firstName }}
+            {{ student.name.sortable }}
         </h1>
         <p class="mt-1 text-sm text-gray-500">
             {{ 'notification.register_student_sanctions.count'|trans({'%count%': sanctions|length}, 'notifications') }}
@@ -41,7 +41,7 @@
                             </p>
                             <p class="text-xs text-gray-500 mt-0.5">
                                 {{ sanction.group.name }} · {{ sanction.createdAt|date('format.datetime'|trans) }}
-                                · {{ sanction.registeredBy.name.lastName }}, {{ sanction.registeredBy.name.firstName }}
+                                · {{ sanction.registeredBy.name.sortable }}
                             </p>
                             <div class="flex flex-wrap gap-2 mt-2">
                                 {% if sanction.noMeasureApplied %}

@@ -12,6 +12,6 @@
         class="w-full ts-person-teacher">
     <option value=""></option>
     {% if selected is defined and selected is not null %}
-        <option value="{{ selected.id.toRfc4122 }}" selected>{{ selected.name.lastName }}, {{ selected.name.firstName }}</option>
+        <option value="{{ selected.id.toRfc4122 }}" selected>{{ selected.name.sortable }}</option>
     {% endif %}
 </select>

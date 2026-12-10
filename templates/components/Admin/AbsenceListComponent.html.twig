@@ -48,7 +48,7 @@
                     <option value="">{{ 'absence.list.teacher_all'|trans({}, 'admin') }}</option>
                     {% if selectedTeacher is not null %}
                         <option value="{{ teacherId }}" selected>
-                            {{ selectedTeacher.name.lastName }}, {{ selectedTeacher.name.firstName }}
+                            {{ selectedTeacher.name.sortable }}
                         </option>
                     {% endif %}
                 </select>
@@ -96,7 +96,7 @@
                     {% for absence in pagination.items %}
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td data-label="{{ 'absence.list.col.teacher'|trans({}, 'admin')|e('html_attr') }}" class="px-6 py-3 text-gray-800 whitespace-nowrap">
-                                {{ absence.teacher.name.lastName }}, {{ absence.teacher.name.firstName }}
+                                {{ absence.teacher.name.sortable }}
                                 {% if absence.hasSubstitute %}
                                     <span class="ml-1 inline-flex items-center rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700">{{ 'absence.badge.has_substitute'|trans({}, 'admin') }}</span>
                                 {% endif %}

@@ -120,7 +120,7 @@
                                     class="px-6 py-4 font-medium text-gray-900">
                                     <a href="{{ path('app_students_show', {id: note.student.id}) }}"
                                        class="hover:text-forest-700 hover:underline transition-colors">
-                                        {{ note.student.name.lastName }}, {{ note.student.name.firstName }}
+                                        {{ note.student.name.sortable }}
                                     </a>
                                 </td>
                                 <td data-label="{{ 'daily_note.col.group'|trans({}, 'admin')|e('html_attr') }}"
@@ -128,7 +128,7 @@
                                 <td data-label="{{ 'daily_note.col.type'|trans({}, 'admin')|e('html_attr') }}"
                                     class="px-6 py-4 text-gray-600">{{ note.type.name }}</td>
                                 <td data-label="{{ 'daily_note.col.teacher'|trans({}, 'admin')|e('html_attr') }}"
-                                    class="px-6 py-4 text-gray-600">{{ note.registeredBy.name.lastName }}, {{ note.registeredBy.name.firstName }}</td>
+                                    class="px-6 py-4 text-gray-600">{{ note.registeredBy.name.sortable }}</td>
                                 <td data-label="{{ 'daily_note.col.observations'|trans({}, 'admin')|e('html_attr') }}"
                                     class="px-6 py-4">
                                     <div class="w-[220px] truncate text-xs text-gray-500">

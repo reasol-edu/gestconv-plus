@@ -69,7 +69,7 @@
                             class="w-full ts-person-teacher">
                         {% if selectedTeacher is not null %}
                             <option value="{{ selectedTeacher.id }}" selected>
-                                {{ selectedTeacher.name.lastName }}, {{ selectedTeacher.name.firstName }}
+                                {{ selectedTeacher.name.sortable }}
                             </option>
                         {% endif %}
                     </select>

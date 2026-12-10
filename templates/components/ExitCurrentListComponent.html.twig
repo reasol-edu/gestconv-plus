@@ -11,7 +11,7 @@
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-base font-semibold leading-tight text-gray-900">
-                        <a href="{{ path('app_students_show', {id: student.id}) }}" class="hover:text-forest-700 hover:underline">{{ student.name.lastName }}, {{ student.name.firstName }}</a>
+                        <a href="{{ path('app_students_show', {id: student.id}) }}" class="hover:text-forest-700 hover:underline">{{ student.name.sortable }}</a>
                         {% if passes[student.id.toRfc4122] is defined %}{{ ex.pass_badge() }}{% endif %}
                     </p>
                     <p class="mt-1"><twig:GroupChip :group="exit.group" /></p>

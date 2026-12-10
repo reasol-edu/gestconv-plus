@@ -1,6 +1,6 @@
 {% extends 'layouts/app.html.twig' %}
 
-{% block title %}{{ 'sanction.observation.edit'|trans({}, 'admin') }} · {{ sanction.student.name.lastName }}, {{ sanction.student.name.firstName }} · {{ centre.name }} · {{ app_name }}{% endblock %}
+{% block title %}{{ 'sanction.observation.edit'|trans({}, 'admin') }} · {{ sanction.student.name.sortable }} · {{ centre.name }} · {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="px-6 py-8 max-w-2xl mx-auto space-y-6">
@@ -11,7 +11,7 @@
             <a href="{{ path('app_sanctions_index') }}" class="hover:text-forest-600 transition-colors">{{ 'sanction.title'|trans({}, 'admin') }}</a>
             {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
             <a href="{{ path('app_sanctions_show', {id: sanction.id}) }}" class="hover:text-forest-600 transition-colors">
-                {{ sanction.student.name.lastName }}, {{ sanction.student.name.firstName }}
+                {{ sanction.student.name.sortable }}
             </a>
             {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
             <span aria-current="page" class="text-gray-700 font-medium">{{ 'sanction.observation.edit'|trans({}, 'admin') }}</span>

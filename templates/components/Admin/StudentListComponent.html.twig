@@ -81,9 +81,9 @@
                             <td data-label="{{ 'students.col.name'|trans({}, 'admin')|e('html_attr') }}" class="px-6 py-4">
                                 {% if can_write %}
                                     <a href="{{ path('app_centre_students_edit', {centreId: centre.id, id: student.id}) }}"
-                                       class="font-medium text-gray-900 hover:text-forest-700 transition-colors">{{ student.name.lastName }}, {{ student.name.firstName }}</a>
+                                       class="font-medium text-gray-900 hover:text-forest-700 transition-colors">{{ student.name.sortable }}</a>
                                 {% else %}
-                                    <span class="font-medium text-gray-900">{{ student.name.lastName }}, {{ student.name.firstName }}</span>
+                                    <span class="font-medium text-gray-900">{{ student.name.sortable }}</span>
                                 {% endif %}
                             </td>
                             <td data-label="{{ 'students.col.groups'|trans({}, 'admin')|e('html_attr') }}" class="px-6 py-4">

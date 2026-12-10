@@ -170,9 +170,9 @@
                         <li class="flex items-center gap-3 px-6 py-2.5 text-sm">
                             <input type="checkbox" name="remove_teachers[]" value="{{ teacher.id.toRfc4122 }}"
                                    data-group="remove" checked disabled
-                                   aria-label="{{ teacher.name.lastName }}, {{ teacher.name.firstName }}"
+                                   aria-label="{{ teacher.name.sortable }}"
                                    class="h-4 w-4 rounded border-gray-300 text-forest-600 focus:ring-forest-500">
-                            <span class="font-medium text-gray-900">{{ teacher.name.lastName }}, {{ teacher.name.firstName }}</span>
+                            <span class="font-medium text-gray-900">{{ teacher.name.sortable }}</span>
                             <span class="font-mono text-xs text-gray-500">{{ teacher.username }}</span>
                         </li>
                     {% endfor %}

@@ -94,7 +94,7 @@
                                                         </span>
                                                     {% endfor %}
                                                     {% if ts.guards|length > 6 %}
-                                                        <span title="{{ 'time_slot.field.guards'|trans({}, 'admin') }}: {% for g in ts.guards|slice(6) %}{{ g.name.lastName }}, {{ g.name.firstName }}{{ not loop.last ? '; ' : '' }}{% endfor %}"
+                                                        <span title="{{ 'time_slot.field.guards'|trans({}, 'admin') }}: {% for g in ts.guards|slice(6) %}{{ g.name.sortable }}{{ not loop.last ? '; ' : '' }}{% endfor %}"
                                                               class="flex h-5 w-5 items-center justify-center rounded-full bg-gray-200 text-[10px] font-semibold text-gray-600 ring-2 ring-white">
                                                             +{{ ts.guards|length - 6 }}
                                                         </span>
@@ -224,7 +224,7 @@
                                             data-staff-action="setGuards" data-staff-arg="ids"
                                             data-placeholder="{{ 'time_slot.field.guards_help'|trans({}, 'admin') }}">
                                         {% for t in teacher_options %}
-                                            <option value="{{ t.id.toRfc4122 }}" {{ t.id.toRfc4122 in guard_ids ? 'selected' : '' }}>{{ t.name.lastName }}, {{ t.name.firstName }}</option>
+                                            <option value="{{ t.id.toRfc4122 }}" {{ t.id.toRfc4122 in guard_ids ? 'selected' : '' }}>{{ t.name.sortable }}</option>
                                         {% endfor %}
                                     </select>
                                 </div>

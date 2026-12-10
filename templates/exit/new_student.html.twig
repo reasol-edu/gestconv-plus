@@ -39,7 +39,7 @@
                    class="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-xs transition-colors
                           hover:border-forest-300 hover:bg-forest-50 active:bg-forest-100">
                     <span class="min-w-0 text-base font-medium text-gray-900">
-                        {{ student.name.lastName }}, {{ student.name.firstName }}
+                        {{ student.name.sortable }}
                         {% if passes[sid] is defined %}{{ ex.pass_badge() }}{% endif %}
                     </span>
                     {% if outNow[sid] is defined %}

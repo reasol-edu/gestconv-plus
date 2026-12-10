@@ -12,7 +12,7 @@
             {{ group.name }}
         </a>
         <h1 class="text-2xl font-bold leading-tight text-gray-900">
-            {{ student.name.lastName }}, {{ student.name.firstName }}
+            {{ student.name.sortable }}
             {% if pass %}{{ ex.pass_badge() }}{% endif %}
         </h1>
         <p class="mt-1 text-sm text-gray-500">{{ group.name }}</p>

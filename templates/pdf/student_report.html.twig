@@ -3,12 +3,12 @@
 {% set student = data.student %}
 
 {% block content %}
-    <p class="section-title">{{ 'student_report.heading'|trans({}, 'admin') }} · {{ student.name.lastName }}, {{ student.name.firstName }}</p>
+    <p class="section-title">{{ 'student_report.heading'|trans({}, 'admin') }} · {{ student.name.sortable }}</p>
 
     <table class="data-table">
         <tbody>
             <tr>
-                <td><span class="cell-sub">{{ 'incident.col.student'|trans({}, 'admin') }}</span><br>{{ student.name.lastName }}, {{ student.name.firstName }} · {{ student.studentId }}</td>
+                <td><span class="cell-sub">{{ 'incident.col.student'|trans({}, 'admin') }}</span><br>{{ student.name.sortable }} · {{ student.studentId }}</td>
                 <td><span class="cell-sub">{{ 'incident.col.group'|trans({}, 'admin') }}</span><br>{{ data.groupNames is empty ? '—' : data.groupNames|join(', ') }}</td>
             </tr>
             <tr>
@@ -22,7 +22,7 @@
                         {% else %}{{ 'student_report.until'|trans({'%date%': data.to|date('format.date'|trans)}, 'admin') }}{% endif %}
                     {% endif %}
                 </td>
-                <td><span class="cell-sub">{{ 'student_report.generated_by'|trans({}, 'admin') }}</span><br>{{ viewer.name.lastName }}, {{ viewer.name.firstName }} · {{ pdfGeneratedAt|date('format.datetime'|trans) }}</td>
+                <td><span class="cell-sub">{{ 'student_report.generated_by'|trans({}, 'admin') }}</span><br>{{ viewer.name.sortable }} · {{ pdfGeneratedAt|date('format.datetime'|trans) }}</td>
             </tr>
         </tbody>
     </table>
@@ -93,7 +93,7 @@
                     <span class="badge badge-gray">{{ 'incident.badge.expelled'|trans({}, 'admin') }}</span>
                 {% endif %}
                 {% if report.location %}<span class="cell-sub">{{ report.location.name }}</span>{% endif %}
-                <span class="cell-sub">· {{ report.registeredBy.name.lastName }}, {{ report.registeredBy.name.firstName }}</span>
+                <span class="cell-sub">· {{ report.registeredBy.name.sortable }}</span>
             </p>
             {% include 'pdf/_behavior_badges.html.twig' with { behaviors: report.behaviors } %}
             <div class="prose-block">{{ report.description|sanitize_html('app.rich_text') }}</div>
@@ -168,7 +168,7 @@
                         <tr>
                             <td>{{ note.occurredAt|date('format.datetime'|trans) }}</td>
                             <td>{{ note.type.name }}{% if not note.active %} <span class="cell-sub">({{ 'student_report.note_inactive'|trans({}, 'admin') }})</span>{% endif %}</td>
-                            <td>{{ note.registeredBy.name.lastName }}, {{ note.registeredBy.name.firstName }}</td>
+                            <td>{{ note.registeredBy.name.sortable }}</td>
                             <td>{{ note.observations }}</td>
                         </tr>
                     {% endfor %}
@@ -197,7 +197,7 @@
                         <tr>
                             <td>{{ exit.exitedAt|date('format.datetime'|trans) }}</td>
                             <td>{{ exit.reason.name }}</td>
-                            <td>{{ exit.authorizedBy.name.lastName }}, {{ exit.authorizedBy.name.firstName }}</td>
+                            <td>{{ exit.authorizedBy.name.sortable }}</td>
                             <td>
                                 {% if exit.returned %}
                                     {{ exit.returnedAt|date('format.time'|trans) }} · {{ exit_duration(exit.secondsOut(pdfGeneratedAt)) }}

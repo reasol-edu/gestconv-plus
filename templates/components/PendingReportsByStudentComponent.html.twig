@@ -33,7 +33,7 @@
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td data-label="{{ 'notification.index.col.student'|trans({}, 'notifications')|e('html_attr') }}"
                                 class="px-6 py-3 text-gray-800 font-medium">
-                                {{ row.student.name.lastName }}, {{ row.student.name.firstName }}
+                                {{ row.student.name.sortable }}
                             </td>
                             <td data-label="{{ 'notification.index.col.pending_reports_count'|trans({}, 'notifications')|e('html_attr') }}"
                                 class="px-4 py-3">
