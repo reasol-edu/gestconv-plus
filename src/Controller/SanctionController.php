@@ -180,7 +180,7 @@ class SanctionController extends AbstractController
                 'communicationsByReport' => $this->communications->findByIncidentReports($eligibleReports),
                 'measuresByCategory'    => $measuresByCategory,
                 'errors'                => [],
-                'formData'              => [],
+                'formData'              => SanctionFormData::blank()->toTemplateArray(),
                 'nonWorkingDayDates'    => $nonWorkingDayDates,
             ]);
         }
@@ -260,6 +260,8 @@ class SanctionController extends AbstractController
             : [];
 
         $errors = [];
+        // Lo que muestra el formulario: lo guardado al abrirlo y, si no se puede guardar, lo que se envió (no se pierde lo escrito).
+        $data = SanctionFormData::fromSanction($sanction);
 
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('edit_sanction_' . $id, $request->request->getString('_token'))) {
@@ -349,6 +351,7 @@ class SanctionController extends AbstractController
             'communicationsByReport' => $canEditAll ? $this->communications->findByIncidentReports($availableReports) : [],
             'measuresByCategory'    => $measuresByCategory,
             'errors'                => $errors,
+            'formData'              => $data->toTemplateArray(),
             'nonWorkingDayDates'    => $canEditAll ? $this->nonWorkingDayChecker->datesFor($sanction->getGroup()->getAcademicYear()) : [],
         ]);
     }

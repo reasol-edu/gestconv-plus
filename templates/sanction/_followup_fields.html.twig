@@ -1,0 +1,90 @@
+{#
+    Seguimiento de la sanción, común a «nueva» y «editar». Variables: formData, errors y
+    - hide_followup: la tarjeta empieza oculta (al editar solo el seguimiento de una sanción sin medidas);
+    - show_effectiveness: se pregunta por la eficacia de las medidas y la reclamación de la familia.
+#}
+        <div class="rounded-2xl border border-gray-200 bg-white shadow-xs p-6 space-y-6"
+             {% if hide_followup|default(false) %}style="display:none"{% endif %}
+             data-sanction-measures-target="followupBlock">
+            <h2 class="text-base font-semibold text-gray-900 border-b border-gray-100 pb-3">
+                {{ 'sanction.section.followup'|trans({}, 'admin') }}
+            </h2>
+
+            <div>
+                <span class="block text-sm font-medium text-gray-700 mb-2">{{ 'sanction.field.registered_in_seneca'|trans({}, 'admin') }}</span>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <twig:Form:RadioCard
+                        name="registered_in_seneca"
+                        value="0"
+                        label="{{ 'sanction.field.registered_in_seneca_no'|trans({}, 'admin') }}"
+                        help="{{ 'sanction.field.registered_in_seneca_no_help'|trans({}, 'admin') }}"
+                        :checked="formData.registeredInSeneca is same as false"
+                    />
+                    <twig:Form:RadioCard
+                        name="registered_in_seneca"
+                        value="1"
+                        label="{{ 'sanction.field.registered_in_seneca_yes'|trans({}, 'admin') }}"
+                        help="{{ 'sanction.field.registered_in_seneca_yes_help'|trans({}, 'admin') }}"
+                        :checked="formData.registeredInSeneca is same as true"
+                    />
+                </div>
+            </div>
+
+            {% if show_effectiveness|default(true) %}
+            <div>
+                <span class="block text-sm font-medium text-gray-700 mb-2">{{ 'sanction.field.measures_effective'|trans({}, 'admin') }}</span>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <twig:Form:RadioCard
+                        name="measures_effective"
+                        value="0"
+                        label="{{ 'sanction.field.measures_effective_no'|trans({}, 'admin') }}"
+                        help="{{ 'sanction.field.measures_effective_no_help'|trans({}, 'admin') }}"
+                        :checked="formData.measuresEffective is same as false"
+                    />
+                    <twig:Form:RadioCard
+                        name="measures_effective"
+                        value="1"
+                        label="{{ 'sanction.field.measures_effective_yes'|trans({}, 'admin') }}"
+                        help="{{ 'sanction.field.measures_effective_yes_help'|trans({}, 'admin') }}"
+                        :checked="formData.measuresEffective is same as true"
+                    />
+                </div>
+            </div>
+
+            <div>
+                <span class="block text-sm font-medium text-gray-700 mb-2">{{ 'sanction.field.family_claimed'|trans({}, 'admin') }}</span>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <twig:Form:RadioCard
+                        name="family_claimed"
+                        value="0"
+                        label="{{ 'sanction.field.family_claimed_no'|trans({}, 'admin') }}"
+                        help="{{ 'sanction.field.family_claimed_no_help'|trans({}, 'admin') }}"
+                        :checked="formData.familyClaimed is same as false"
+                        data-sanction-measures-target="familyClaimedRadio"
+                        data-action="change->sanction-measures#updateFollowup"
+                    />
+                    <twig:Form:RadioCard
+                        name="family_claimed"
+                        value="1"
+                        label="{{ 'sanction.field.family_claimed_yes'|trans({}, 'admin') }}"
+                        help="{{ 'sanction.field.family_claimed_yes_help'|trans({}, 'admin') }}"
+                        :checked="formData.familyClaimed is same as true"
+                        data-sanction-measures-target="familyClaimedRadio"
+                        data-action="change->sanction-measures#updateFollowup"
+                    />
+                </div>
+            </div>
+
+            <div data-sanction-measures-target="familyClaimAttitudeBlock"
+                 class="{{ formData.familyClaimed is not same as true ? 'hidden' : '' }}">
+                <twig:Form:RichEditor
+                    id="family_claim_attitude"
+                    name="family_claim_attitude"
+                    label="{{ 'sanction.field.family_claim_attitude'|trans({}, 'admin') }}"
+                    value="{{ formData.familyClaimAttitude }}"
+                    :required="true"
+                    :error="errors.family_claim_attitude ?? null"
+                />
+            </div>
+            {% endif %}
+        </div>

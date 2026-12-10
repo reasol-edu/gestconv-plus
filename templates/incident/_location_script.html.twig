@@ -1,0 +1,47 @@
+{# El desplegable de ubicaciones (Tom Select agrupado por categoría), común a «nuevo» y «editar». Variable: preloadedLocation (la elegida, o null). #}
+<script type="module">
+import TomSelect from 'tom-select';
+
+const preloadedLocation = {{ preloadedLocation ? preloadedLocation|json_encode(constant('JSON_HEX_TAG'))|raw : 'null' }};
+
+fetch('{{ path('app_incidents_search_locations') }}')
+    .then(r => r.json())
+    .then(function (locations) {
+        if (preloadedLocation && !locations.some(o => o.value === preloadedLocation.value)) {
+            locations = locations.concat([preloadedLocation]);
+        }
+
+        const optgroups = [];
+        const seenCategories = new Set();
+        locations.forEach(function (o) {
+            if (!seenCategories.has(o.category)) {
+                seenCategories.add(o.category);
+                optgroups.push({ value: o.category, label: o.secondary });
+            }
+        });
+
+        new TomSelect('#location-select', {
+            valueField: 'value',
+            labelField: 'label',
+            searchField: ['label'],
+            maxItems: 1,
+            options: locations,
+            items: preloadedLocation ? [preloadedLocation.value] : [],
+            optgroups: optgroups,
+            optgroupField: 'category',
+            optgroupValueField: 'value',
+            optgroupLabelField: 'label',
+            render: {
+                option: (data, esc) => {
+                    return `<div>${esc(data.label)}</div>`;
+                },
+                item: (data, esc) => {
+                    return `<span>${esc(data.label)}</span>`;
+                },
+                no_results: function() {
+                    return `<div class="no-results">{{ 'autocomplete.no_results'|trans({}, 'admin')|e('js') }}</div>`;
+                },
+            },
+        });
+    });
+</script>

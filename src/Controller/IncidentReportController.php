@@ -9,6 +9,7 @@ use App\Dto\IncidentReportFormData;
 use App\Entity\EducationalCentre;
 use App\Entity\IncidentReport;
 use App\Entity\IncidentReportObservation;
+use App\Entity\LocationOption;
 use App\Entity\Teacher;
 use App\Repository\CommunicationRepository;
 use App\Repository\DailyNoteRepository;
@@ -208,7 +209,7 @@ class IncidentReportController extends AbstractController
 
         $behaviorsByCategory = $this->groupBehaviorsByCategory($this->behaviors->findByCentreActive($centre));
         $errors              = [];
-        $formData            = [];
+        $formData            = IncidentReportFormData::blank()->toTemplateArray();
         $preloadedStudents   = [];
         $preloadedLocation   = null;
         $canChooseTeacher    = $this->isGranted(EducationalCentreVoter::SECTION, $centre);
@@ -291,16 +292,8 @@ class IncidentReportController extends AbstractController
             }
 
             // Validation failed — preserve submitted values for re-render
-            $formData = $data->toTemplateArray();
-
-            if ($result->location !== null) {
-                $preloadedLocation = [
-                    'value'     => $result->location->getId()->toRfc4122(),
-                    'label'     => $result->location->getName(),
-                    'secondary' => $result->location->getCategory()->getName(),
-                    'category'  => $result->location->getCategory()->getId()->toRfc4122(),
-                ];
-            }
+            $formData          = $data->toTemplateArray();
+            $preloadedLocation = $this->locationOption($result->location);
 
             foreach ($data->studentPairs as $pair) {
                 $parts = explode('::', $pair, 2);
@@ -564,6 +557,9 @@ class IncidentReportController extends AbstractController
 
         $behaviorsByCategory = $this->groupBehaviorsByCategory($this->behaviors->findByCentreActive($centre));
         $errors              = [];
+        // Lo que muestra el formulario: lo guardado al abrirlo y, si no se puede guardar, lo que se envió (no se pierde lo escrito).
+        $data     = IncidentReportFormData::fromReport($report);
+        $location = $report->getLocation();
 
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('edit_incident_' . $id, $request->request->getString('_token'))) {
@@ -602,8 +598,9 @@ class IncidentReportController extends AbstractController
                 }
             }
 
-            $result = $this->formHandler->validate($data, $centre, forCreation: false);
-            $errors += $result->errors;
+            $result   = $this->formHandler->validate($data, $centre, forCreation: false);
+            $errors  += $result->errors;
+            $location = $result->location ?? $location;
 
             if (empty($errors)) {
                 $wasPrescribed    = $report->isPrescribed();
@@ -675,7 +672,24 @@ class IncidentReportController extends AbstractController
             'report'              => $report,
             'behaviorsByCategory' => $behaviorsByCategory,
             'errors'              => $errors,
+            'formData'            => $data->toTemplateArray(),
+            'preloadedLocation'   => $this->locationOption($location),
         ]);
+    }
+
+    /**
+     * La ubicación con la que arranca el desplegable (el mismo formato que la búsqueda de ubicaciones), o null.
+     *
+     * @return array{value: string, label: string, secondary: string, category: string}|null
+     */
+    private function locationOption(?LocationOption $location): ?array
+    {
+        return $location === null ? null : [
+            'value'     => $location->getId()->toRfc4122(),
+            'label'     => $location->getName(),
+            'secondary' => $location->getCategory()->getName(),
+            'category'  => $location->getCategory()->getId()->toRfc4122(),
+        ];
     }
 
     #[Route('/{id}/eliminar', name: 'app_incidents_delete', methods: ['POST'])]

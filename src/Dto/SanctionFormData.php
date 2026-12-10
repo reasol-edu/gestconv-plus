@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
+use App\Entity\IncidentReport;
+use App\Entity\Sanction;
+use App\Entity\SanctionMeasure;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class SanctionFormData
@@ -28,6 +31,32 @@ final readonly class SanctionFormData
         /** Solicitar tareas a los docentes (por defecto, sí); null si el formulario no lo envía (se conserva el valor actual). */
         public ?bool $requestTasks = null,
     ) {}
+
+    /** Un formulario nuevo, sin nada elegido (se piden tareas por defecto). */
+    public static function blank(): self
+    {
+        return new self([], [], '', null, false, '', '', '', null, null, '', null, true);
+    }
+
+    /** Lo guardado en una sanción, para empezar a editarla con el mismo formulario que al crearla. */
+    public static function fromSanction(Sanction $sanction): self
+    {
+        return new self(
+            reportIds: array_values(array_map(static fn (IncidentReport $r): string => $r->getId()->toRfc4122(), $sanction->getReports()->toArray())),
+            measureIds: array_values(array_map(static fn (SanctionMeasure $m): string => $m->getId()->toRfc4122(), $sanction->getMeasures()->toArray())),
+            details: $sanction->getDetails(),
+            calendarLabel: $sanction->getCalendarLabel(),
+            noMeasure: $sanction->isNoMeasureApplied(),
+            noMeasureReason: $sanction->getNoMeasureReason() ?? '',
+            effectiveFromRaw: $sanction->getEffectiveFrom()?->format('Y-m-d') ?? '',
+            effectiveToRaw: $sanction->getEffectiveTo()?->format('Y-m-d') ?? '',
+            measuresEffective: $sanction->getMeasuresEffective(),
+            familyClaimed: $sanction->isFamilyClaimed(),
+            familyClaimAttitude: $sanction->getFamilyClaimAttitude() ?? '',
+            registeredInSeneca: $sanction->isRegisteredInSeneca(),
+            requestTasks: $sanction->isRequestTasks(),
+        );
+    }
 
     public static function fromRequest(Request $request): self
     {

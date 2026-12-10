@@ -972,6 +972,32 @@ class SanctionControllerTest extends ControllerTestCase
         self::assertSame('Descripción actualizada.', $updated->getDetails());
     }
 
+    /** Si no se puede guardar, el formulario vuelve con lo que se había escrito, no con lo guardado (igual que al crearla). */
+    public function testEditPostThatFailsValidationKeepsWhatWasTyped(): void
+    {
+        [$admin, $centre, $group, $student, $behavior, $measure] = $this->makeScenario();
+        $report   = $this->makeReport($student, $group, $behavior);
+        $sanction = $this->makeSanction($admin, $student, $group, [$report]);
+        $this->loginAs($admin, $centre);
+
+        $sanctionId = $sanction->getId()->toRfc4122();
+        $crawler    = $this->client->request('GET', '/sanciones/' . $sanctionId . '/editar');
+        $token      = $crawler->filter('[name="_token"]')->first()->attr('value');
+
+        // Sin partes: no se puede guardar.
+        $crawler = $this->client->request('POST', '/sanciones/' . $sanctionId . '/editar', [
+            '_token'         => $token,
+            'measures'       => [$measure->getId()->toRfc4122()],
+            'details'        => 'Texto nuevo que no debe perderse',
+            'calendar_label' => 'Etiqueta nueva',
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Etiqueta nueva', $crawler->filter('#calendar_label')->attr('value'));
+        self::assertStringContainsString('Texto nuevo que no debe perderse', (string) $crawler->filter('[name="details"]')->text(''));
+        self::assertCount(0, $crawler->filter('input[name="reports[]"][checked]'), 'El parte que se desmarcó sigue desmarcado.');
+    }
+
     public function testEditPostLetsAdminSetAndClearThePrescriptionDate(): void
     {
         [$admin, $centre, $group, $student, $behavior, $measure] = $this->makeScenario();

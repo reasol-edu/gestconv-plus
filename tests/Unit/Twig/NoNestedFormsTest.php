@@ -75,8 +75,13 @@ final class NoNestedFormsTest extends TestCase
         if (preg_match('/<form\b/', $source) === 1) {
             return true;
         }
-        preg_match_all('/\{%\s*(?:include|embed)\s+[\'"]([^\'"]+)[\'"]|<twig:([A-Za-z:]+)/', $source, $matches, PREG_SET_ORDER);
+        // La excepción de `readonly: true` vale a cualquier profundidad: un parcial que incluye la lista de observaciones en
+        // solo lectura no aporta ningún <form>.
+        preg_match_all('/\{%\s*(?:include|embed)\s+[\'"]([^\'"]+)[\'"][^%]*%\}|<twig:([A-Za-z:]+)/', $source, $matches, PREG_SET_ORDER);
         foreach ($matches as $m) {
+            if (str_contains($m[0], 'readonly: true')) {
+                continue;
+            }
             $child = ($m[1] ?? '') !== '' ? $m[1] : 'components/' . str_replace(':', '/', $m[2] ?? '') . '.html.twig';
             if ($this->containsForm($child, [...$seen, $name])) {
                 return true;

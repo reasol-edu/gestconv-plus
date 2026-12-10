@@ -1576,6 +1576,35 @@ class IncidentReportControllerTest extends ControllerTestCase
         self::assertSame('<p>Descripción actualizada.</p>', $updated->getDescription());
     }
 
+    /** Si no se puede guardar, el formulario vuelve con lo que se había escrito, no con lo guardado (igual que al crearlo). */
+    public function testEditPostThatFailsValidationKeepsWhatWasTyped(): void
+    {
+        [$teacher, $centre, $group, $student, $behavior] = $this->makeScenario();
+        $report   = $this->makeReport($student, $group, $teacher, $behavior);
+        $location = $this->makeLocation($centre);
+        $this->loginAs($teacher, $centre);
+
+        $reportId = $report->getId()->toRfc4122();
+        $crawler  = $this->client->request('GET', '/partes/' . $reportId . '/editar');
+        $token    = $crawler->filter('[name="_token"]')->first()->attr('value');
+
+        // Sin conductas: no se puede guardar.
+        $crawler = $this->client->request('POST', '/partes/' . $reportId . '/editar', [
+            '_token'              => $token,
+            'location_id'         => $location->getId()->toRfc4122(),
+            'occurred_at'         => '2026-10-05T09:15',
+            'description'         => '<p>Texto nuevo que no debe perderse</p>',
+            'expelled_from_class' => 'yes',
+            'assigned_tasks'      => 'Ejercicios del tema 3',
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('2026-10-05T09:15', $crawler->filter('#occurred_at')->attr('value'));
+        self::assertStringContainsString('Texto nuevo que no debe perderse', (string) $crawler->filter('[name="description"]')->text(''));
+        self::assertSame('Ejercicios del tema 3', trim($crawler->filter('#assigned_tasks')->text('')));
+        self::assertCount(0, $crawler->filter('input[name="behaviors[]"][checked]'), 'La conducta que se desmarcó sigue desmarcada.');
+    }
+
     public function testEditGetShowsReassignFieldsToCentreAdmin(): void
     {
         [$teacher, $centre, $group, $student, $behavior] = $this->makeScenario();
