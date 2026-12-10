@@ -89,9 +89,9 @@ class ListExportController extends AbstractController
             $rows[] = [
                 $report->getNumber(),
                 $report->getOccurredAt()->format($this->t('format.datetime', 'messages')),
-                $report->getStudent()->getName()->getLastName() . ', ' . $report->getStudent()->getName()->getFirstName(),
+                $report->getStudent()->getName()->sortable(),
                 $report->getGroup()->getName(),
-                $report->getRegisteredBy()->getName()->getLastName() . ', ' . $report->getRegisteredBy()->getName()->getFirstName(),
+                $report->getRegisteredBy()->getName()->sortable(),
                 implode('; ', $behaviors),
                 trim(html_entity_decode(strip_tags($report->getDescription()), ENT_QUOTES | ENT_HTML5)),
                 $this->yesNo($report->isExpelledFromClass()),
@@ -141,7 +141,7 @@ class ListExportController extends AbstractController
             $from     = $sanction->getEffectiveFrom();
             $to       = $sanction->getEffectiveTo();
             $rows[]   = [
-                $sanction->getStudent()->getName()->getLastName() . ', ' . $sanction->getStudent()->getName()->getFirstName(),
+                $sanction->getStudent()->getName()->sortable(),
                 $sanction->getGroup()->getName(),
                 $sanction->isNoMeasureApplied() ? $this->t('sanction.badge.no_measure') : implode('; ', $measures),
                 $from !== null && $to !== null ? $from->format($date) . ' – ' . $to->format($date) : '',
@@ -183,10 +183,10 @@ class ListExportController extends AbstractController
         foreach ($found as $note) {
             $rows[] = [
                 $note->getOccurredAt()->format($this->t('format.datetime', 'messages')),
-                $note->getStudent()->getName()->getLastName() . ', ' . $note->getStudent()->getName()->getFirstName(),
+                $note->getStudent()->getName()->sortable(),
                 $note->getGroup()->getName(),
                 $note->getType()->getName(),
-                $note->getRegisteredBy()->getName()->getLastName() . ', ' . $note->getRegisteredBy()->getName()->getFirstName(),
+                $note->getRegisteredBy()->getName()->sortable(),
                 (string) $note->getObservations(),
             ];
         }
@@ -222,11 +222,11 @@ class ListExportController extends AbstractController
             }
             $rows[] = [
                 $communication->getPerformedAt()->format($this->t('format.datetime', 'messages')),
-                $target->getStudent()->getName()->getLastName() . ', ' . $target->getStudent()->getName()->getFirstName(),
+                $target->getStudent()->getName()->sortable(),
                 $target->getGroup()->getName(),
                 $this->t($report !== null ? 'notification.history_list.type_report_badge' : 'notification.history_list.type_sanction_badge', 'notifications'),
                 $communication->getMethod()->getName(),
-                $communication->getPerformedBy()->getName()->getLastName() . ', ' . $communication->getPerformedBy()->getName()->getFirstName(),
+                $communication->getPerformedBy()->getName()->sortable(),
                 $this->t('notification.result.' . $communication->getResult()->value, 'notifications'),
                 (string) $communication->getDescription(),
             ];

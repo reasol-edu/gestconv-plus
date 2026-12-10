@@ -183,7 +183,7 @@ class DailyNoteController extends AbstractController
             if ($student !== null && $group !== null && $student->getGroups()->contains($group)) {
                 $preloadedStudents[] = [
                     'value'     => $studentId . '::' . $groupId,
-                    'label'     => $student->getName()->getLastName() . ', ' . $student->getName()->getFirstName(),
+                    'label'     => $student->getName()->sortable(),
                     'secondary' => $group->getName(),
                 ];
             }
@@ -253,7 +253,7 @@ class DailyNoteController extends AbstractController
 
                 $preloadedStudents[] = [
                     'value'     => $pair,
-                    'label'     => $student->getName()->getLastName() . ', ' . $student->getName()->getFirstName(),
+                    'label'     => $student->getName()->sortable(),
                     'secondary' => $group->getName(),
                 ];
             }

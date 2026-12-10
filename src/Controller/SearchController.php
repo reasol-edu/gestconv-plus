@@ -86,7 +86,7 @@ class SearchController extends AbstractController
                 }
 
                 $entry = [
-                    'label'    => $s->getName()->getLastName() . ', ' . $s->getName()->getFirstName(),
+                    'label'    => $s->getName()->sortable(),
                     'sublabel' => implode(', ', $groupNames),
                     'url'      => $this->generateUrl('app_students_show', [
                         'id' => $s->getId()->toRfc4122(),
@@ -114,7 +114,7 @@ class SearchController extends AbstractController
                 $teachers = $this->teacherRepository->searchByAcademicYear($year, $q);
                 if ($teachers !== []) {
                     $groups['teachers'] = array_map(fn ($t) => [
-                        'label'    => $t->getName()->getLastName() . ', ' . $t->getName()->getFirstName(),
+                        'label'    => $t->getName()->sortable(),
                         'sublabel' => $t->getUsername(),
                         'url'      => $this->generateUrl('app_centre_teachers_subjects', [
                             'centreId'  => $centre->getId()->toRfc4122(),
@@ -131,9 +131,8 @@ class SearchController extends AbstractController
             $viewYear = $this->tenantContext->getViewYear($centre);
             $report   = $viewYear !== null ? $this->incidentReports->findOneByYearAndNumber($viewYear, (int) $m[1]) : null;
             if ($report !== null && $this->isGranted(IncidentReportVoter::VIEW, $report)) {
-                $student = $report->getStudent()->getName();
                 $groups['incidents'] = [[
-                    'label'    => '#' . $report->getNumber() . ' · ' . $student->getLastName() . ', ' . $student->getFirstName(),
+                    'label'    => '#' . $report->getNumber() . ' · ' . $report->getStudent()->getName()->sortable(),
                     'sublabel' => $report->getGroup()->getName() . ' · ' . $report->getOccurredAt()->format('d/m/Y'),
                     'url'      => $this->generateUrl('app_incidents_show', ['id' => $report->getId()->toRfc4122()]),
                 ]];

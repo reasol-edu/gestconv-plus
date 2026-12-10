@@ -113,7 +113,7 @@ class IncidentReportController extends AbstractController
             $group      = $pair['group'];
             $results[] = [
                 'value'     => $student->getId()->toRfc4122() . '::' . $group->getId()->toRfc4122(),
-                'label'     => $student->getName()->getLastName() . ', ' . $student->getName()->getFirstName(),
+                'label'     => $student->getName()->sortable(),
                 'secondary' => $group->getName(),
             ];
         }
@@ -142,7 +142,7 @@ class IncidentReportController extends AbstractController
         foreach ($this->students->findByGroupOrdered($group) as $student) {
             $results[] = [
                 'value'     => $student->getId()->toRfc4122() . '::' . $group->getId()->toRfc4122(),
-                'label'     => $student->getName()->getLastName() . ', ' . $student->getName()->getFirstName(),
+                'label'     => $student->getName()->sortable(),
                 'secondary' => $group->getName(),
             ];
         }
@@ -313,7 +313,7 @@ class IncidentReportController extends AbstractController
                 if ($student !== null && $group !== null) {
                     $preloadedStudents[] = [
                         'value'     => $pair,
-                        'label'     => $student->getName()->getLastName() . ', ' . $student->getName()->getFirstName(),
+                        'label'     => $student->getName()->sortable(),
                         'secondary' => $group->getName(),
                     ];
                 }
@@ -328,7 +328,7 @@ class IncidentReportController extends AbstractController
                 if ($student !== null && $group !== null && $student->getGroups()->contains($group)) {
                     $preloadedStudents[] = [
                         'value'     => $student->getId()->toRfc4122() . '::' . $group->getId()->toRfc4122(),
-                        'label'     => $student->getName()->getLastName() . ', ' . $student->getName()->getFirstName(),
+                        'label'     => $student->getName()->sortable(),
                         'secondary' => $group->getName(),
                     ];
                 }

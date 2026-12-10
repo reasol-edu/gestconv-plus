@@ -45,8 +45,7 @@ class ActivityLogController extends AbstractController
             foreach ($teachers as $teacher) {
                 $results[] = [
                     'id'   => $teacher->getId()->toRfc4122(),
-                    'text' => $teacher->getName()->getLastName() . ', ' . $teacher->getName()->getFirstName()
-                              . ' (' . $teacher->getUsername() . ')',
+                    'text' => $teacher->getName()->sortable() . ' (' . $teacher->getUsername() . ')',
                 ];
             }
         }

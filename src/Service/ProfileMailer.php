@@ -39,7 +39,7 @@ class ProfileMailer
             UrlGeneratorInterface::ABSOLUTE_URL,
         );
 
-        $fullName = $teacher->getName()->getFirstName() . ' ' . $teacher->getName()->getLastName();
+        $fullName = $teacher->getName()->full();
 
         $this->sendSync((new TemplatedEmail())
             ->to(new Address((string) $teacher->getEmail(), $fullName))
@@ -60,7 +60,7 @@ class ProfileMailer
             UrlGeneratorInterface::ABSOLUTE_URL,
         );
 
-        $fullName = $teacher->getName()->getFirstName() . ' ' . $teacher->getName()->getLastName();
+        $fullName = $teacher->getName()->full();
 
         $this->sendSync((new TemplatedEmail())
             ->to(new Address((string) $teacher->getEmail(), $fullName))
@@ -81,7 +81,7 @@ class ProfileMailer
             UrlGeneratorInterface::ABSOLUTE_URL,
         );
 
-        $fullName = $teacher->getName()->getFirstName() . ' ' . $teacher->getName()->getLastName();
+        $fullName = $teacher->getName()->full();
 
         $this->send((new TemplatedEmail())
             ->to(new Address($pendingEmail, $fullName))

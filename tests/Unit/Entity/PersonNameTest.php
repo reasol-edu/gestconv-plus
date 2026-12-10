@@ -9,6 +9,14 @@ use PHPUnit\Framework\TestCase;
 
 class PersonNameTest extends TestCase
 {
+    public function testFullAndSortableForms(): void
+    {
+        $name = new PersonName('Ana', 'López Ruiz');
+
+        self::assertSame('Ana López Ruiz', $name->full());
+        self::assertSame('López Ruiz, Ana', $name->sortable());
+    }
+
     public function testGettersReturnConstructorValues(): void
     {
         $name = new PersonName('María', 'García López');

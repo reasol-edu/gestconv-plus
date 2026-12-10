@@ -839,6 +839,6 @@ final class IncidentEmailNotifier
 
     private function fullName(Teacher|Student $person): string
     {
-        return $person->getName()->getFirstName() . ' ' . $person->getName()->getLastName();
+        return $person->getName()->full();
     }
 }

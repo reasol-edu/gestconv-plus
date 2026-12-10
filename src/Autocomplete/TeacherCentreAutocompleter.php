@@ -62,7 +62,7 @@ class TeacherCentreAutocompleter implements EntityAutocompleterInterface
 
     public function getLabel(object $entity): string
     {
-        return $entity->getName()->getLastName() . ', ' . $entity->getName()->getFirstName();
+        return $entity->getName()->sortable();
     }
 
     public function getValue(object $entity): mixed

@@ -37,9 +37,8 @@ final class PushNotifier
 
     public function longExit(StudentExit $exit): void
     {
-        $student = $exit->getStudent()->getName();
         $this->notify([$exit->getAuthorizedBy()], 'push.long_exit.title', 'push.long_exit.body', [
-            '%student%' => $student->getFirstName() . ' ' . $student->getLastName(),
+            '%student%' => $exit->getStudent()->getName()->full(),
             '%minutes%' => self::LONG_EXIT_MINUTES,
         ], $this->urls->generate('app_exits_index'), 'exit-' . $exit->getId()->toRfc4122());
     }
