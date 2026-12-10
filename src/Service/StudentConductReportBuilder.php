@@ -124,10 +124,7 @@ final class StudentConductReportBuilder
         }
 
         $groupNames = [];
-        $related    = $viewer->isAdmin()
-            || $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
+        $related    = $centre->grantsFullConductAccess($viewer);
         foreach ($student->getGroups() as $group) {
             if ($group->getAcademicYear()->getId()->equals($year->getId())) {
                 $groupNames[] = $group->getName();

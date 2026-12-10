@@ -26,6 +26,8 @@ use Symfony\Component\Clock\ClockInterface;
  */
 class SanctionRepository extends ServiceEntityRepository
 {
+    use ConductVisibilityTrait;
+
     public function __construct(
         ManagerRegistry $registry,
         private readonly ClockInterface $clock,
@@ -110,20 +112,10 @@ class SanctionRepository extends ServiceEntityRepository
             ->setParameter('year', $year->getId(), 'uuid')
             ->orderBy('s.createdAt', \SortDirection::Descending);
 
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
-            $qb->distinct()
-               ->join('s.reports', 'r')
-               ->andWhere(
-                   $qb->expr()->orX(
-                       'r.registeredBy = :viewer',
-                       ':viewer MEMBER OF g.tutors',
-                   )
-               )
-               ->setParameter('viewer', $viewer->getId(), 'uuid');
+        if (!$centre->grantsFullConductAccess($viewer)) {
+            $qb->distinct(); // una sanción con varios partes visibles saldría repetida
         }
+        $this->restrictToViewer($qb, $centre, $viewer, joinReports: 's.reports');
 
         $search = $filters['search'] ?? '';
         if (is_string($search) && $search !== '') {
@@ -185,19 +177,7 @@ class SanctionRepository extends ServiceEntityRepository
             ->setParameter('year', $year->getId(), 'uuid')
             ->setParameter('today', $today);
 
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
-            $qb->join('s.reports', 'r')
-               ->andWhere(
-                   $qb->expr()->orX(
-                       'r.registeredBy = :viewer',
-                       ':viewer MEMBER OF g.tutors',
-                   )
-               )
-               ->setParameter('viewer', $viewer->getId(), 'uuid');
-        }
+        $this->restrictToViewer($qb, $centre, $viewer, joinReports: 's.reports');
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
@@ -397,19 +377,10 @@ class SanctionRepository extends ServiceEntityRepository
             ->setParameter('year', $year->getId(), 'uuid')
             ->orderBy('s.createdAt', \SortDirection::Ascending);
 
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
-            $qb->distinct()
-               ->andWhere(
-                   $qb->expr()->orX(
-                       'rep.registeredBy = :viewer',
-                       ':viewer MEMBER OF g.tutors',
-                   )
-               )
-               ->setParameter('viewer', $viewer->getId(), 'uuid');
+        if (!$centre->grantsFullConductAccess($viewer)) {
+            $qb->distinct(); // una sanción con varios partes visibles saldría repetida
         }
+        $this->restrictToViewer($qb, $centre, $viewer, reportAlias: 'rep');
 
         return $qb;
     }
@@ -527,6 +498,7 @@ class SanctionRepository extends ServiceEntityRepository
         Teacher $viewer,
         string $notifierSetting,
     ): void {
+        // NOTIFY no incluye a orientación (a diferencia de ver): ver SanctionVoter.
         if ($viewer->isAdmin() || $centre->getAdmins()->contains($viewer) || $centre->getCommitteeMembers()->contains($viewer)) {
             return;
         }
@@ -542,12 +514,6 @@ class SanctionRepository extends ServiceEntityRepository
         };
     }
 
-    /**
-     * Returns all sanctions with a start date set for the given academic year, ordered by start date.
-     * Not filtered by viewer: the calendar shows every dated sanction of the year to any teacher.
-     *
-     * @return list<Sanction>
-     */
     /**
      * Returns notified sanctions that overlap with the given date range and belong to groups
      * where the viewer is a teacher or tutor. Used for the dashboard weekly widget.

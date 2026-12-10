@@ -255,6 +255,19 @@ class EducationalCentre
         return $this;
     }
 
+    /**
+     * Si la persona ve toda la convivencia del centro (partes, sanciones, comunicaciones y fichas del alumnado): administración
+     * (global o del centro), comisión de convivencia y orientación. El resto solo ve lo que registró y lo de los grupos que
+     * tutoriza. Lo usan las consultas y los servicios; los voters tienen además reglas propias por acción.
+     */
+    public function grantsFullConductAccess(Teacher $teacher): bool
+    {
+        return $teacher->isAdmin()
+            || $this->admins->contains($teacher)
+            || $this->committeeMembers->contains($teacher)
+            || $this->counselors->contains($teacher);
+    }
+
     public function removeCounselor(Teacher $teacher): static
     {
         $this->counselors->removeElement($teacher);

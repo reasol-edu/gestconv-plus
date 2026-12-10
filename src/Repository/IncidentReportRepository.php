@@ -21,6 +21,8 @@ use Symfony\Component\Clock\ClockInterface;
  */
 class IncidentReportRepository extends ServiceEntityRepository
 {
+    use ConductVisibilityTrait;
+
     public function __construct(
         ManagerRegistry $registry,
         private readonly ClockInterface $clock,
@@ -75,17 +77,7 @@ class IncidentReportRepository extends ServiceEntityRepository
             ->setParameter('year', $year->getId(), 'uuid');
 
         // Visibility restriction for non-admins
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
-            $qb->andWhere(
-                $qb->expr()->orX(
-                    'r.registeredBy = :viewer',
-                    ':viewer MEMBER OF g.tutors',
-                )
-            )->setParameter('viewer', $viewer->getId(), 'uuid');
-        }
+        $this->restrictToViewer($qb, $centre, $viewer);
 
         // ownOnly
         $ownOnly = $filters['ownOnly'] ?? false;
@@ -198,17 +190,7 @@ class IncidentReportRepository extends ServiceEntityRepository
             ->setParameter('year', $year->getId(), 'uuid')
             ->setParameter('since', $since);
 
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
-            $qb->andWhere(
-                $qb->expr()->orX(
-                    'r.registeredBy = :viewer',
-                    ':viewer MEMBER OF g.tutors',
-                )
-            )->setParameter('viewer', $viewer->getId(), 'uuid');
-        }
+        $this->restrictToViewer($qb, $centre, $viewer);
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
@@ -275,17 +257,7 @@ class IncidentReportRepository extends ServiceEntityRepository
             ->setParameter('year', $year->getId(), 'uuid')
             ->setParameter('cutoff', $cutoff);
 
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
-            $qb->andWhere(
-                $qb->expr()->orX(
-                    'r.registeredBy = :viewer',
-                    ':viewer MEMBER OF g.tutors',
-                )
-            )->setParameter('viewer', $viewer->getId(), 'uuid');
-        }
+        $this->restrictToViewer($qb, $centre, $viewer);
 
         return $qb;
     }
@@ -311,17 +283,7 @@ class IncidentReportRepository extends ServiceEntityRepository
             ->setParameter('year', $year->getId(), 'uuid')
             ->orderBy('g.name', \SortDirection::Ascending);
 
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
-            $qb->andWhere(
-                $qb->expr()->orX(
-                    'r.registeredBy = :viewer',
-                    ':viewer MEMBER OF g.tutors',
-                )
-            )->setParameter('viewer', $viewer->getId(), 'uuid');
-        }
+        $this->restrictToViewer($qb, $centre, $viewer);
 
         /** @var Group[] $result */
         $result = $qb->getQuery()->getResult();
@@ -439,17 +401,7 @@ class IncidentReportRepository extends ServiceEntityRepository
             ->setParameter('year', $year->getId(), 'uuid')
             ->orderBy('r.occurredAt', \SortDirection::Ascending);
 
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
-            $qb->andWhere(
-                $qb->expr()->orX(
-                    'r.registeredBy = :viewer',
-                    ':viewer MEMBER OF g.tutors',
-                )
-            )->setParameter('viewer', $viewer->getId(), 'uuid');
-        }
+        $this->restrictToViewer($qb, $centre, $viewer);
 
         return $qb;
     }

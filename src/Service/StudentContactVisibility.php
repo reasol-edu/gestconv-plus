@@ -18,10 +18,7 @@ final class StudentContactVisibility
 {
     public function isVisibleTo(Teacher $viewer, EducationalCentre $centre, Student $student): bool
     {
-        if ($viewer->isAdmin()
-            || $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer)) {
+        if ($centre->grantsFullConductAccess($viewer)) {
             return true;
         }
 

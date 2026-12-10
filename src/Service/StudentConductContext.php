@@ -111,10 +111,7 @@ final class StudentConductContext
     /** Mismo criterio que la ficha del estudiante: administración, comisión, orientación, tutoría o docencia. */
     private function isRelated(Teacher $viewer, EducationalCentre $centre, Student $student, AcademicYear $year): bool
     {
-        if ($viewer->isAdmin()
-            || $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer)) {
+        if ($centre->grantsFullConductAccess($viewer)) {
             return true;
         }
 

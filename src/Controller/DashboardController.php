@@ -114,10 +114,7 @@ class DashboardController extends AbstractController
             ]);
         }
 
-        $hasFullAccess = $viewer->isAdmin()
-            || $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
+        $hasFullAccess = $centre->grantsFullConductAccess($viewer);
 
         $topStudents   = [];
         $tutoredGroups = [];

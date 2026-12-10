@@ -18,6 +18,8 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class SanctionTaskRepository extends ServiceEntityRepository
 {
+    use ConductVisibilityTrait;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, SanctionTask::class);
@@ -237,19 +239,7 @@ class SanctionTaskRepository extends ServiceEntityRepository
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->setParameter('year', $year->getId(), 'uuid');
 
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
-            $qb->join('s.reports', 'r')
-               ->andWhere(
-                   $qb->expr()->orX(
-                       'r.registeredBy = :viewer',
-                       ':viewer MEMBER OF g.tutors',
-                   )
-               )
-               ->setParameter('viewer', $viewer->getId(), 'uuid');
-        }
+        $this->restrictToViewer($qb, $centre, $viewer, joinReports: 's.reports');
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }

@@ -147,10 +147,7 @@ class StudentController extends AbstractController
             }
         }
 
-        $hasFullAccess = $viewer->isAdmin()
-            || $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
+        $hasFullAccess = $centre->grantsFullConductAccess($viewer);
 
         // También cuenta como "relacionado" haber registrado tú mismo algún parte o sanción del
         // estudiante, aunque no le des clase ni lo tutorices: cualquier docente puede registrar un

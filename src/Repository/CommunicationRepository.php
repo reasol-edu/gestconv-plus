@@ -160,10 +160,7 @@ class CommunicationRepository extends ServiceEntityRepository
             ->setParameter('year', $year->getId(), 'uuid')
             ->orderBy('c.performedAt', \SortDirection::Descending);
 
-        $hasFullAccess = $centre->getAdmins()->contains($viewer)
-            || $centre->getCommitteeMembers()->contains($viewer)
-            || $centre->getCounselors()->contains($viewer);
-        if (!$viewer->isAdmin() && !$hasFullAccess) {
+        if (!$centre->grantsFullConductAccess($viewer)) {
             $qb->andWhere(
                 $qb->expr()->orX(
                     $qb->expr()->andX(
