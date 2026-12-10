@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.3] - 2026-12-11
+
+### Fixed
+
+- Al editar un parte o una sanción, si algo no se puede guardar, el formulario vuelve con lo que se había escrito y no con lo guardado. En «Nueva sanción», el seguimiento también recuerda lo elegido tras un error.
+- Una dirección con un identificador mal escrito muestra «Página no encontrada» en lugar de un error del servidor.
+- Los ficheros de una importación que se deja a medias (alumnado, docentes, oferta formativa y ajustes de incidencias) solo los puede leer el servidor y se borran solos a la hora, sin esperar a otra importación. Los CSV de Séneca llevan datos de menores y de sus familias.
+- El PDF del parte o de la sanción que se adjunta a los correos ya no lleva la marca «BORRADOR» si el centro la tiene desactivada; es el mismo que el de la descarga.
+- Al importar el alumnado, si dos cursos tienen un grupo con el mismo nombre (por ejemplo, «A»), cada estudiante va al grupo de su curso.
+- En los filtros de fecha de los registros de actividad y de correos, «hasta» incluye todo el día o el minuto indicado, y las fechas que no son válidas se descartan.
+- La barra de Guardar y Cancelar que queda fija al pie de los formularios largos (partes y sanciones) se ve por encima del contenido y con el ancho previsto.
+- Las páginas de error, la barra del editor de texto, la búsqueda rápida y las fechas, horas y tamaños de fichero que se muestran salen de las traducciones. La página de error genérica ya no muestra el motivo en inglés.
+
+### Changed
+
+- Al editar una sanción, cada parte asociado muestra también dónde ocurrió, como al crearla.
+- El pie de los PDF de calendarios dice «Generado con GestConv+ el … a las …», como el resto de documentos.
+- En la vista previa de la importación de alumnado, quien aparece repetido en el CSV cuenta una sola vez, igual que al importar.
+
 ## [1.42.2] - 2026-12-05
 
 ### Fixed
