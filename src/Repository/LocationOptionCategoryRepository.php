@@ -4,55 +4,17 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
-use App\Entity\EducationalCentre;
 use App\Entity\LocationOptionCategory;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use App\Repository\Catalog\AbstractCatalogCategoryRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @extends ServiceEntityRepository<LocationOptionCategory>
+ * @extends AbstractCatalogCategoryRepository<LocationOptionCategory>
  */
-class LocationOptionCategoryRepository extends ServiceEntityRepository
+class LocationOptionCategoryRepository extends AbstractCatalogCategoryRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, LocationOptionCategory::class);
-    }
-
-    /**
-     * @return list<LocationOptionCategory>
-     */
-    public function findByCentreOrdered(EducationalCentre $centre): array
-    {
-        /** @var list<LocationOptionCategory> $result */
-        $result = $this->createQueryBuilder('c')
-            ->where('c.educationalCentre = :centre')
-            ->setParameter('centre', $centre->getId(), 'uuid')
-            ->orderBy('c.position', \SortDirection::Ascending)
-            ->getQuery()
-            ->getResult();
-
-        return $result;
-    }
-
-    public function findById(string $id): ?LocationOptionCategory
-    {
-        $result = $this->createQueryBuilder('c')
-            ->where('c.id = :id')
-            ->setParameter('id', $id, 'uuid')
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        return $result instanceof LocationOptionCategory ? $result : null;
-    }
-
-    public function countByCentre(EducationalCentre $centre): int
-    {
-        return (int) $this->createQueryBuilder('c')
-            ->select('COUNT(c.id)')
-            ->where('c.educationalCentre = :centre')
-            ->setParameter('centre', $centre->getId(), 'uuid')
-            ->getQuery()
-            ->getSingleScalarResult();
     }
 }
