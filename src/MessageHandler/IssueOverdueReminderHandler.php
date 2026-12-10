@@ -11,8 +11,8 @@ use App\Repository\EducationalCentreRepository;
 use App\Repository\IssueRepository;
 use App\Service\Feature;
 use App\Service\FeatureToggle;
-use App\Service\IncidentEmailNotifier;
 use App\Service\IssueAccess;
+use App\Service\IssueNotifier;
 use App\Service\NonWorkingDayChecker;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -29,7 +29,7 @@ final class IssueOverdueReminderHandler
         private readonly EducationalCentreRepository $centres,
         private readonly IssueRepository $issues,
         private readonly IssueAccess $access,
-        private readonly IncidentEmailNotifier $notifier,
+        private readonly IssueNotifier $notifier,
         private readonly NonWorkingDayChecker $nonWorkingDays,
         private readonly FeatureToggle $features,
         private readonly ClockInterface $clock,
@@ -65,7 +65,7 @@ final class IssueOverdueReminderHandler
             }
 
             foreach ($byTeacher as $id => $issues) {
-                $this->notifier->issueOverdue($teachers[$id], $issues);
+                $this->notifier->overdue($teachers[$id], $issues);
             }
         }
     }

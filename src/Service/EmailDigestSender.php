@@ -30,7 +30,7 @@ final class EmailDigestSender
 
     public function __construct(
         private readonly EmailDigestItemRepository $items,
-        private readonly IncidentEmailNotifier $notifier,
+        private readonly EmailDelivery $delivery,
         private readonly AppSettingsInterface $settings,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
@@ -71,7 +71,7 @@ final class EmailDigestSender
                 continue;
             }
 
-            if (!$this->notifier->sendDigest($group['teacher'], $group['centre'], $included)) {
+            if (!$this->delivery->sendDigest($group['teacher'], $group['centre'], $included)) {
                 continue; // the lines stay pending and are retried on the next run
             }
 

@@ -7,31 +7,23 @@ namespace App\Service;
 use App\Entity\DailyNote;
 use App\Entity\DailyNoteType;
 use App\Entity\EducationalCentre;
-use App\Entity\EmailDigestItem;
-use App\Entity\EmailNotificationLog;
 use App\Entity\Group;
 use App\Entity\IncidentReport;
-use App\Entity\Issue;
-use App\Entity\ResourceBooking;
 use App\Entity\Sanction;
 use App\Entity\SanctionTask;
 use App\Entity\Student;
 use App\Entity\Teacher;
-use App\Entity\TimeSlot;
 use App\Service\Pdf\IncidentReportPdf;
 use App\Service\Pdf\SanctionPdf;
-use Doctrine\ORM\EntityManagerInterface;
-use Psr\Log\LoggerInterface;
-use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
-use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * Los avisos por correo de la convivencia: partes, sanciones, sus tareas y las notas que llegan al umbral de parte. Decide a
+ * quién avisar según los ajustes del centro y con qué contenido; el envío (preferencias de cada docente, resumen diario,
+ * registro) es de {@see EmailDelivery}. Las reservas y las incidencias tienen sus propios notificadores.
+ */
 final class IncidentEmailNotifier
 {
     /** @var array<string, string> */
@@ -45,19 +37,12 @@ final class IncidentEmailNotifier
     ];
 
     public function __construct(
-        private readonly MailerInterface $mailer,
+        private readonly EmailDelivery $delivery,
         private readonly AppSettingsInterface $settings,
         private readonly UrlGeneratorInterface $urlGenerator,
-        private readonly TranslatorInterface $translator,
-        private readonly LoggerInterface $logger,
-        private readonly EntityManagerInterface $em,
         private readonly IncidentReportPdf $reportPdf,
         private readonly SanctionPdf $sanctionPdf,
         private readonly ClockInterface $clock,
-        #[Autowire(env: 'MAILER_FROM')]
-        private readonly string $fromAddress,
-        #[Autowire('%app.name%')]
-        private readonly string $appName,
     ) {}
 
     public function reportCreated(IncidentReport $report, Teacher $actor): void
@@ -111,7 +96,7 @@ final class IncidentEmailNotifier
         $attachment = $this->reportPdfAttachment($report, $centre);
 
         foreach ($recipients as $teacher) {
-            $this->dispatch($centre, $teacher, 'report_auto_prescribed', $params, 'email/incident_report_notice.html.twig', [
+            $this->delivery->dispatch($centre, $teacher, 'report_auto_prescribed', $params, 'email/incident_report_notice.html.twig', [
                 'report'    => $report,
                 'reportUrl' => $url,
             ], $attachment);
@@ -136,7 +121,7 @@ final class IncidentEmailNotifier
 
         foreach ($items as $item) {
             $report = $item['report'];
-            $this->queueDigestItem($centre, $teacher, 'report_prescription_warning', [
+            $this->delivery->queueDigestItem($centre, $teacher, 'report_prescription_warning', [
                 '%number%'  => $report->getNumber(),
                 '%student%' => $this->fullName($report->getStudent()),
                 '%group%'   => $report->getGroup()->getName(),
@@ -189,7 +174,7 @@ final class IncidentEmailNotifier
         }
 
         foreach ($recipients as $teacher) {
-            $this->dispatch($centre, $teacher, $eventKey, $params, 'email/sanction_notice.html.twig', [
+            $this->delivery->dispatch($centre, $teacher, $eventKey, $params, 'email/sanction_notice.html.twig', [
                 'sanction'    => $sanction,
                 'sanctionUrl' => $url,
             ]);
@@ -212,7 +197,7 @@ final class IncidentEmailNotifier
 
         foreach ($items as $item) {
             $sanction = $item['sanction'];
-            $this->queueDigestItem($centre, $teacher, 'sanction_prescription_warning', [
+            $this->delivery->queueDigestItem($centre, $teacher, 'sanction_prescription_warning', [
                 '%student%' => $this->fullName($sanction->getStudent()),
                 '%group%'   => $sanction->getGroup()->getName(),
                 '%count%'   => max(0, $item['daysRemaining']),
@@ -260,7 +245,7 @@ final class IncidentEmailNotifier
         $attachment = $this->sanctionPdfAttachment($sanction, $centre);
 
         foreach ($recipients as $teacher) {
-            $this->dispatch($centre, $teacher, 'sanction_notified', $params, 'email/sanction_notice.html.twig', [
+            $this->delivery->dispatch($centre, $teacher, 'sanction_notified', $params, 'email/sanction_notice.html.twig', [
                 'sanction'    => $sanction,
                 'sanctionUrl' => $url,
             ], $attachment);
@@ -304,9 +289,9 @@ final class IncidentEmailNotifier
         ];
 
         foreach ($tasksByTeacher as $teacherId => $teacherTasks) {
-            if ($this->usesDigest($centre, $teachersById[$teacherId])) {
+            if ($this->delivery->usesDigest($centre, $teachersById[$teacherId])) {
                 foreach ($teacherTasks as $task) {
-                    $this->queueDigestItem($centre, $teachersById[$teacherId], 'sanction_task_assigned', $params + [
+                    $this->delivery->queueDigestItem($centre, $teachersById[$teacherId], 'sanction_task_assigned', $params + [
                         '%subject%' => $task->getGroupTeacher()->getSubject(),
                     ], $this->urlGenerator->generate(
                         'app_sanction_tasks_edit',
@@ -330,7 +315,7 @@ final class IncidentEmailNotifier
                 $teacherTasks,
             );
 
-            $this->dispatch(
+            $this->delivery->dispatch(
                 $centre,
                 $teachersById[$teacherId],
                 'sanction_task_assigned',
@@ -362,7 +347,7 @@ final class IncidentEmailNotifier
             $effectiveFrom = $task->getSanction()->getEffectiveFrom();
             \assert($effectiveFrom !== null);
 
-            $this->queueDigestItem($centre, $teacher, 'sanction_task_reminder', [
+            $this->delivery->queueDigestItem($centre, $teacher, 'sanction_task_reminder', [
                 '%subject%' => $task->getGroupTeacher()->getSubject(),
                 '%student%' => $this->fullName($task->getSanction()->getStudent()),
                 '%count%'   => (int) $now->diff($effectiveFrom)->days,
@@ -372,108 +357,6 @@ final class IncidentEmailNotifier
                 UrlGeneratorInterface::ABSOLUTE_URL,
             ));
         }
-    }
-
-    /**
-     * Avisa a un responsable de una categoría de recursos (o a la dirección) de que hay reservas pendientes de validar:
-     * un solo aviso por destinatario aunque sean varias fechas de una serie.
-     *
-     * @param non-empty-list<ResourceBooking> $bookings reservas del mismo recurso y docente
-     */
-    public function bookingsRequested(Teacher $recipient, array $bookings, Teacher $requester): void
-    {
-        $first  = $bookings[0];
-        $centre = $first->getResource()->getCategory()->getEducationalCentre();
-
-        $this->dispatch($centre, $recipient, 'booking_requested', [
-            '%requester%' => $this->fullName($requester),
-            '%resource%'  => $first->getResource()->getName(),
-            '%count%'     => count($bookings),
-        ], 'email/booking_notice.html.twig', $this->bookingContext($bookings, null));
-    }
-
-    /**
-     * Avisa al docente de que su solicitud de reserva se ha aprobado o rechazado (una sola vez para toda una serie).
-     *
-     * @param non-empty-list<ResourceBooking> $bookings
-     */
-    public function bookingsResolved(Teacher $recipient, array $bookings, Teacher $resolver, bool $approved): void
-    {
-        $first  = $bookings[0];
-        $centre = $first->getResource()->getCategory()->getEducationalCentre();
-
-        $this->dispatch($centre, $recipient, $approved ? 'booking_approved' : 'booking_rejected', [
-            '%resolver%' => $this->fullName($resolver),
-            '%resource%' => $first->getResource()->getName(),
-            '%count%'    => count($bookings),
-        ], 'email/booking_notice.html.twig', $this->bookingContext($bookings, $approved ? null : $first->getRejectionReason()));
-    }
-
-    /**
-     * Avisa a una persona afectada por una incidencia (la que la registró o una de sus responsables) de un alta o de un
-     * cambio: `issue_created`, `issue_status`, `issue_priority`, `issue_observation` o `issue_changed`.
-     *
-     * @param string|null $detail lo que cambió: el estado nuevo, la prioridad, el texto de la observación, etc.
-     */
-    public function issueNotice(Teacher $recipient, Issue $issue, string $eventKey, Teacher $actor, ?string $detail = null): void
-    {
-        $url = $this->urlGenerator->generate('app_issues_show', ['id' => $issue->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL);
-
-        $this->dispatch($issue->getEducationalCentre(), $recipient, $eventKey, [
-            '%number%' => $issue->getNumber(),
-            '%type%'   => $issue->getType()->getPath(),
-            '%actor%'  => $this->fullName($actor),
-            '%detail%' => $detail ?? '',
-        ], 'email/issue_notice.html.twig', [
-            'issue'    => $issue,
-            'detail'   => $detail,
-            'issueUrl' => $url,
-        ]);
-    }
-
-    /**
-     * Recordatorio diario de las incidencias abiertas que han pasado su plazo máximo, para una persona responsable.
-     *
-     * @param non-empty-list<Issue> $issues
-     */
-    public function issueOverdue(Teacher $recipient, array $issues): void
-    {
-        $centre = $issues[0]->getEducationalCentre();
-        $rows   = [];
-        foreach ($issues as $issue) {
-            $rows[] = [
-                'number' => $issue->getNumber(),
-                'type'   => $issue->getType()->getPath(),
-                'due'    => $issue->getMaxDue(),
-                'url'    => $this->urlGenerator->generate('app_issues_show', ['id' => $issue->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL),
-            ];
-        }
-
-        $this->dispatch($centre, $recipient, 'issue_overdue', ['%count%' => count($issues)], 'email/issue_overdue.html.twig', [
-            'rows'     => $rows,
-            'issueUrl' => $this->urlGenerator->generate('app_issues_index', [], UrlGeneratorInterface::ABSOLUTE_URL),
-        ]);
-    }
-
-    /**
-     * @param list<ResourceBooking> $bookings
-     * @return array<string, mixed>
-     */
-    private function bookingContext(array $bookings, ?string $reason): array
-    {
-        $rows = [];
-        foreach ($bookings as $booking) {
-            $rows[] = [
-                'date'  => $booking->getDate(),
-                'slots' => implode(', ', array_map(static fn (TimeSlot $slot): string => $slot->getName(), $booking->getTimeSlotsOrdered())),
-            ];
-        }
-
-        return [
-            'rows'        => $rows,
-            'reason'      => $reason,
-            'bookingsUrl' => $this->urlGenerator->generate('app_bookings_list', [], UrlGeneratorInterface::ABSOLUTE_URL),
-        ];
     }
 
     private function notifyReportEvent(IncidentReport $report, string $event, Teacher $actor, bool $withLink = true): void
@@ -503,7 +386,7 @@ final class IncidentEmailNotifier
         $attachment = $this->reportPdfAttachment($report, $centre);
 
         foreach ($recipients as $teacher) {
-            $this->dispatch($centre, $teacher, "report_$event", $params, 'email/incident_report_notice.html.twig', [
+            $this->delivery->dispatch($centre, $teacher, "report_$event", $params, 'email/incident_report_notice.html.twig', [
                 'report'    => $report,
                 'reportUrl' => $url,
             ], $attachment);
@@ -533,7 +416,7 @@ final class IncidentEmailNotifier
         $attachment = $this->reportPdfAttachment($report, $centre);
 
         foreach ($centre->getCommitteeMembers() as $member) {
-            $this->dispatch($centre, $member, 'report_sanctionable_committee', $params, 'email/incident_report_notice.html.twig', [
+            $this->delivery->dispatch($centre, $member, 'report_sanctionable_committee', $params, 'email/incident_report_notice.html.twig', [
                 'report'    => $report,
                 'reportUrl' => $url,
             ], $attachment);
@@ -582,7 +465,7 @@ final class IncidentEmailNotifier
         ];
 
         foreach (array_values($recipients) as $teacher) {
-            $this->dispatch($centre, $teacher, 'daily_note_threshold', $params, 'email/daily_note_threshold.html.twig', [
+            $this->delivery->dispatch($centre, $teacher, 'daily_note_threshold', $params, 'email/daily_note_threshold.html.twig', [
                 'student'    => $student,
                 'studentUrl' => $url,
                 'notes'      => $notes,
@@ -615,142 +498,6 @@ final class IncidentEmailNotifier
         return array_values($recipients);
     }
 
-    /**
-     * @param array<string, string|int> $params
-     * @param array<string, mixed> $context
-     */
-    private function dispatch(EducationalCentre $centre, Teacher $teacher, string $eventKey, array $params, string $template, array $context, ?DataPart $attachment = null): void
-    {
-        $email = $teacher->getEmail();
-        if ($email === null) {
-            return;
-        }
-
-        if (!$this->receives($centre, $teacher, $eventKey)) {
-            return;
-        }
-
-        // Recipients who chose the daily digest get this event as a line of their next digest instead.
-        if ($this->usesDigest($centre, $teacher)) {
-            $url = $context['reportUrl'] ?? $context['sanctionUrl'] ?? $context['studentUrl'] ?? $context['bookingsUrl'] ?? $context['issueUrl'] ?? null;
-            $this->queueDigestItem($centre, $teacher, $eventKey, $params, is_string($url) ? $url : null);
-
-            return;
-        }
-
-        $subject = $this->withSubjectPrefix($centre, $this->translator->trans("emails.$eventKey.subject", $params, 'emails'));
-
-        $message = (new TemplatedEmail())
-            ->to(new Address($email, $this->fullName($teacher)))
-            ->subject($subject)
-            ->htmlTemplate($template)
-            ->context($context + [
-                'teacher'     => $teacher,
-                'params'      => $params,
-                'transPrefix' => "emails.$eventKey",
-            ]);
-
-        if ($attachment !== null) {
-            $message->addPart($attachment);
-        }
-
-        $this->send($centre, $teacher, $eventKey, $message);
-    }
-
-    /**
-     * Whether this kind of notice reaches the teacher: setting "notifications.receive_<event>" (global, centre or
-     * teacher level; a higher level can lock it). Only an explicit "no" stops it, so an event without its setting
-     * is delivered as before.
-     */
-    private function receives(EducationalCentre $centre, Teacher $teacher, string $eventKey): bool
-    {
-        return $this->settings->getForTeacherInCentre('notifications.receive_' . $eventKey, $teacher, $centre) !== false;
-    }
-
-    /** Whether the teacher receives the centre's notifications as one daily digest (setting "notifications.email_delivery"). */
-    private function usesDigest(EducationalCentre $centre, Teacher $teacher): bool
-    {
-        return $this->settings->getForTeacherInCentre('notifications.email_delivery', $teacher, $centre) === 'daily_digest';
-    }
-
-    /**
-     * Queues one line for the teacher's daily digest ({@see EmailDigestSender}). The translation key of the
-     * line is "emails.digest.line.<eventKey>" and uses these parameters.
-     *
-     * @param array<string, scalar|null> $params
-     */
-    private function queueDigestItem(EducationalCentre $centre, Teacher $teacher, string $eventKey, array $params, ?string $url): void
-    {
-        if ($teacher->getEmail() === null || !$this->receives($centre, $teacher, $eventKey)) {
-            return;
-        }
-
-        $this->em->persist(new EmailDigestItem($centre, $teacher, $eventKey, $params, $url, $this->clock->now()));
-        $this->em->flush();
-    }
-
-    /**
-     * Sends one digest email with the given lines (all of the same teacher and centre), grouped by
-     * section, and records it in the email log. Returns false if the transport failed.
-     *
-     * @param list<EmailDigestItem> $items
-     */
-    public function sendDigest(Teacher $teacher, EducationalCentre $centre, array $items): bool
-    {
-        $address = $teacher->getEmail();
-        if ($address === null || $items === []) {
-            return true;
-        }
-
-        /** @var array<string, array<string, array{text: string, url: ?string, times: int}>> $sections */
-        $sections = [];
-        foreach ($items as $item) {
-            $section = EmailDigestSections::forEvent($item->getEventKey());
-            $text    = $this->translator->trans('emails.digest.line.' . $item->getEventKey(), $item->getParams(), 'emails');
-            $key     = $text . '|' . ($item->getUrl() ?? '');
-            if (isset($sections[$section][$key])) {
-                ++$sections[$section][$key]['times'];
-            } else {
-                $sections[$section][$key] = ['text' => $text, 'url' => $item->getUrl(), 'times' => 1];
-            }
-        }
-
-        $ordered = [];
-        foreach (EmailDigestSections::ORDER as $section) {
-            if (isset($sections[$section])) {
-                $ordered[] = [
-                    'title' => $this->translator->trans('emails.digest.section.' . $section, [], 'emails'),
-                    'lines' => array_values($sections[$section]),
-                ];
-            }
-        }
-
-        $count   = array_sum(array_map(static fn (array $s): int => count($s['lines']), $ordered));
-        $params  = ['%count%' => $count, '%centre%' => $centre->getName()];
-        $subject = $this->withSubjectPrefix($centre, $this->translator->trans('emails.daily_digest.subject', $params, 'emails'));
-
-        $message = (new TemplatedEmail())
-            ->to(new Address($address, $this->fullName($teacher)))
-            ->subject($subject)
-            ->htmlTemplate('email/daily_digest.html.twig')
-            ->context([
-                'teacher'     => $teacher,
-                'params'      => $params,
-                'transPrefix' => 'emails.daily_digest',
-                'sections'    => $ordered,
-            ]);
-
-        return $this->send($centre, $teacher, 'daily_digest', $message);
-    }
-
-    private function withSubjectPrefix(EducationalCentre $centre, string $subject): string
-    {
-        $raw    = $this->settings->getForCentre('notifications.email_subject_prefix', $centre);
-        $prefix = is_string($raw) ? trim($raw) : '';
-
-        return $prefix === '' ? $subject : $prefix . ' ' . $subject;
-    }
-
     /** Builds the report's PDF as an email attachment, or null if the setting is disabled. */
     private function reportPdfAttachment(IncidentReport $report, EducationalCentre $centre): ?DataPart
     {
@@ -775,54 +522,6 @@ final class IncidentEmailNotifier
         \assert(is_string($content));
 
         return new DataPart($content, $this->sanctionPdf->filename($sanction), 'application/pdf');
-    }
-
-    private function send(EducationalCentre $centre, Teacher $recipient, string $eventKey, TemplatedEmail $email): bool
-    {
-        $email->from(new Address($this->fromAddress, $this->appName));
-
-        $success      = true;
-        $errorMessage = null;
-
-        try {
-            $this->mailer->send($email);
-        } catch (TransportExceptionInterface $e) {
-            $success      = false;
-            $errorMessage = $e->getMessage();
-            $this->logger->error('No se pudo enviar el email "{subject}": {error}', [
-                'subject' => $email->getSubject(),
-                'error'   => $e->getMessage(),
-            ]);
-        }
-
-        $this->logNotification($centre, $recipient, $eventKey, (string) $email->getSubject(), $success, $errorMessage);
-
-        return $success;
-    }
-
-    private function logNotification(
-        EducationalCentre $centre,
-        Teacher $recipient,
-        string $eventKey,
-        string $subject,
-        bool $success,
-        ?string $errorMessage,
-    ): void {
-        if (!$this->settings->getForCentre('notifications.email_log_enabled', $centre)) {
-            return;
-        }
-
-        $this->em->persist(new EmailNotificationLog(
-            $centre,
-            $recipient,
-            $this->fullName($recipient),
-            $eventKey,
-            $subject,
-            $success,
-            $errorMessage,
-            $this->clock->now(),
-        ));
-        $this->em->flush();
     }
 
     private function choiceFor(string $key, EducationalCentre $centre): string

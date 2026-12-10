@@ -852,18 +852,24 @@ class IncidentEmailNotifierTest extends RepositoryTestCase
      */
     private function makeNotifierWithMailer(MailerInterface $mailer): IncidentEmailNotifier
     {
-        return new IncidentEmailNotifier(
+        $delivery = new \App\Service\EmailDelivery(
             $mailer,
             self::getContainer()->get(AppSettingsInterface::class),
-            self::getContainer()->get(UrlGeneratorInterface::class),
             self::getContainer()->get(TranslatorInterface::class),
             self::getContainer()->get(LoggerInterface::class),
             $this->em,
-            self::getContainer()->get(IncidentReportPdf::class),
-            self::getContainer()->get(SanctionPdf::class),
             self::getContainer()->get(ClockInterface::class),
             'no-responder@ejemplo.local',
             'GestConv+',
+        );
+
+        return new IncidentEmailNotifier(
+            $delivery,
+            self::getContainer()->get(AppSettingsInterface::class),
+            self::getContainer()->get(UrlGeneratorInterface::class),
+            self::getContainer()->get(IncidentReportPdf::class),
+            self::getContainer()->get(SanctionPdf::class),
+            self::getContainer()->get(ClockInterface::class),
         );
     }
 }

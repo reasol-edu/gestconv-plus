@@ -6,6 +6,8 @@ namespace App\Service;
 
 use App\Entity\ResourceBooking;
 use App\Entity\Teacher;
+use App\Entity\TimeSlot;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Avisos por correo de las reservas con validación: a quien valida cuando llega una solicitud (los responsables de la
@@ -16,7 +18,8 @@ use App\Entity\Teacher;
 final class ResourceBookingNotifier
 {
     public function __construct(
-        private readonly IncidentEmailNotifier $emails,
+        private readonly EmailDelivery $delivery,
+        private readonly UrlGeneratorInterface $urlGenerator,
     ) {}
 
     /**
@@ -40,7 +43,11 @@ final class ResourceBookingNotifier
             unset($recipients[$requester->getId()->toRfc4122()]);
 
             foreach ($recipients as $recipient) {
-                $this->emails->bookingsRequested($recipient, $group, $requester);
+                $this->delivery->dispatch($category->getEducationalCentre(), $recipient, 'booking_requested', [
+                    '%requester%' => $requester->getName()->full(),
+                    '%resource%'  => $group[0]->getResource()->getName(),
+                    '%count%'     => count($group),
+                ], 'email/booking_notice.html.twig', $this->context($group, null));
             }
         }
     }
@@ -51,12 +58,18 @@ final class ResourceBookingNotifier
     public function resolved(array $resolved, Teacher $resolver): void
     {
         foreach ($this->grouped($resolved) as $group) {
-            $teacher = $group[0]->getTeacher();
+            $first   = $group[0];
+            $teacher = $first->getTeacher();
             if ($teacher->getId()->equals($resolver->getId())) {
                 continue;
             }
 
-            $this->emails->bookingsResolved($teacher, $group, $resolver, $group[0]->isApproved());
+            $approved = $first->isApproved();
+            $this->delivery->dispatch($first->getResource()->getCategory()->getEducationalCentre(), $teacher, $approved ? 'booking_approved' : 'booking_rejected', [
+                '%resolver%' => $resolver->getName()->full(),
+                '%resource%' => $first->getResource()->getName(),
+                '%count%'    => count($group),
+            ], 'email/booking_notice.html.twig', $this->context($group, $approved ? null : $first->getRejectionReason()));
         }
     }
 
@@ -75,5 +88,28 @@ final class ResourceBookingNotifier
         }
 
         return array_values($groups);
+    }
+
+    /**
+     * Las fechas y tramos de las reservas del aviso, el motivo del rechazo y el enlace a «Mis reservas».
+     *
+     * @param list<ResourceBooking> $bookings
+     * @return array<string, mixed>
+     */
+    private function context(array $bookings, ?string $reason): array
+    {
+        $rows = [];
+        foreach ($bookings as $booking) {
+            $rows[] = [
+                'date'  => $booking->getDate(),
+                'slots' => implode(', ', array_map(static fn (TimeSlot $slot): string => $slot->getName(), $booking->getTimeSlotsOrdered())),
+            ];
+        }
+
+        return [
+            'rows'        => $rows,
+            'reason'      => $reason,
+            'bookingsUrl' => $this->urlGenerator->generate('app_bookings_list', [], UrlGeneratorInterface::ABSOLUTE_URL),
+        ];
     }
 }
