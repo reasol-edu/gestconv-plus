@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Attribute\CurrentCentre;
+use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\PrintableCalendar;
-use App\Entity\PrintableCalendarDate;
 use App\Entity\PrintableCalendarOrientation;
-use App\Entity\PrintableCalendarPeriod;
 use App\Entity\PrintableCalendarPeriodMode;
 use App\Entity\Teacher;
 use App\Repository\AcademicYearRepository;
 use App\Repository\PrintableCalendarRepository;
-use App\Service\NumberLabel;
 use App\Service\PdfRenderer;
+use App\Service\PrintableCalendarDateForm;
+use App\Service\PrintableCalendarInput;
 use App\Service\PrintableCalendarPdfBuilder;
+use App\Service\PrintableCalendarPeriodForm;
 use App\Service\PrintableCalendarSequenceForm;
 use App\Service\TenantContext;
 use App\Service\UploadLimits;
@@ -32,20 +33,29 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Utilidades › Generador de calendarios: PDF calendars a teacher builds for themselves — periods
- * and individual highlighted dates over a two-months-per-row grid (PrintableCalendarPdfBuilder).
- * Entirely personal: PrintableCalendarRepository::findByOwnerAndId only ever resolves the current
- * teacher's own calendars, so there's no separate voter to check.
+ * Utilidades › Generador de calendarios: PDF calendars a teacher builds for themselves — periods, highlighted dates and
+ * sequences over a two-months-per-row grid (PrintableCalendarPdfBuilder). Entirely personal:
+ * PrintableCalendarRepository::findByOwnerAndId only ever resolves the current teacher's own calendars, so there's no
+ * separate voter to check.
+ *
+ * The controller handles the requests and the calendar's own fields; the dates, periods and sequences (form rows, JSON
+ * export/import, create and reconcile) are in PrintableCalendarDateForm, PrintableCalendarPeriodForm and
+ * PrintableCalendarSequenceForm.
  *
  * @phpstan-import-type SequenceRow from PrintableCalendarSequenceForm
  * @phpstan-import-type ParsedSequence from PrintableCalendarSequenceForm
+ * @phpstan-import-type DateRow from PrintableCalendarDateForm
+ * @phpstan-import-type ParsedDate from PrintableCalendarDateForm
+ * @phpstan-import-type PeriodRow from PrintableCalendarPeriodForm
+ * @phpstan-import-type ParsedPeriod from PrintableCalendarPeriodForm
+ * @phpstan-type Values array{title: string, description: string, academicYear: string, startDate: string, endDate: string, nonWorkingDayColor: string, weekendColor: string, orientation: string, fontSizeScale: string, showHeader: string, showFooter: string}
+ * @phpstan-type CalendarData array{title: string, description: ?string, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, nonWorkingDayColor: ?string, weekendColor: ?string, orientation: PrintableCalendarOrientation, fontSizeScale: int, showHeader: bool, showFooter: bool, dates: list<ParsedDate>, sequences: list<ParsedSequence>, periods: list<ParsedPeriod>}
+ * @phpstan-type FormData array{title: string, description: ?string, academicYear: string, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, nonWorkingDayColor: ?string, weekendColor: ?string, orientation: PrintableCalendarOrientation, fontSizeScale: int, showHeader: bool, showFooter: bool, dates: list<ParsedDate>, sequences: list<ParsedSequence>, periods: list<ParsedPeriod>}
  */
 #[Route('/utilidades/generador-calendarios')]
 class CalendarGeneratorController extends AbstractController
 {
     use TranslatorTrait;
-
-    private const string COLOR_PATTERN = '/^#[0-9a-fA-F]{6}$/';
 
     public function __construct(
         private readonly PrintableCalendarRepository $calendars,
@@ -53,6 +63,8 @@ class CalendarGeneratorController extends AbstractController
         private readonly TenantContext $tenantContext,
         private readonly PrintableCalendarPdfBuilder $pdfBuilder,
         private readonly PrintableCalendarSequenceForm $sequences,
+        private readonly PrintableCalendarDateForm $dates,
+        private readonly PrintableCalendarPeriodForm $periods,
         private readonly PdfRenderer $pdf,
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
@@ -89,13 +101,7 @@ class CalendarGeneratorController extends AbstractController
             [$values, $dateRows, $periodRows, $sequenceRows, $errors, $data] = $this->readForm($request, $centre);
             if ($data !== null) {
                 $year     = $this->academicYears->findByCentreAndId($centre, $data['academicYear']) ?? throw $this->createNotFoundException();
-                $calendar = new PrintableCalendar($centre, $year, $this->teacher(), $data['title']);
-                $this->applyCommonFields($calendar, $data);
-                $this->applyDates($calendar, $data['dates']);
-                $this->applyPeriods($calendar, $data['periods']);
-                $this->sequences->apply($calendar, $data['sequences']);
-                $this->em->persist($calendar);
-                $this->em->flush();
+                $calendar = $this->create($centre, $year, $data);
                 $this->addFlash('success', $this->t('flash.created'));
 
                 return $this->redirectToRoute('app_utilities_calendar_generator_edit', ['id' => $calendar->getId()->toRfc4122()]);
@@ -110,11 +116,11 @@ class CalendarGeneratorController extends AbstractController
     {
         $calendar = $this->requireOwn($id, $centre);
 
-        $values     = $this->valuesFor($calendar);
-        $dateRows   = $this->dateRowsFor($calendar);
-        $periodRows = $this->periodRowsFor($calendar);
+        $values       = $this->valuesFor($calendar);
+        $dateRows     = $this->dates->rowsFor($calendar);
+        $periodRows   = $this->periods->rowsFor($calendar);
         $sequenceRows = $this->sequences->rowsFor($calendar);
-        $errors     = [];
+        $errors       = [];
 
         if ($request->isMethod('POST')) {
             $this->checkToken($request, 'utilities_calendar_' . $id);
@@ -123,8 +129,8 @@ class CalendarGeneratorController extends AbstractController
                 $year = $this->academicYears->findByCentreAndId($centre, $data['academicYear']) ?? throw $this->createNotFoundException();
                 $calendar->setAcademicYear($year);
                 $this->applyCommonFields($calendar, $data);
-                $this->reconcileDates($calendar, $data['dates']);
-                $this->reconcilePeriods($calendar, $data['periods']);
+                $this->dates->reconcile($calendar, $data['dates']);
+                $this->periods->reconcile($calendar, $data['periods']);
                 $this->sequences->reconcile($calendar, $data['sequences']);
                 $this->em->flush();
                 $this->addFlash('success', $this->t('flash.saved'));
@@ -146,16 +152,9 @@ class CalendarGeneratorController extends AbstractController
         $calendar = $this->requireOwn($id, $centre);
         $this->checkToken($request, 'utilities_calendar_duplicate_' . $id);
 
-        $data            = $this->dataFromCalendar($calendar);
+        $data           = $this->dataFromCalendar($calendar);
         $data['title'] .= ' ' . $this->t('duplicate_suffix');
-
-        $copy = new PrintableCalendar($centre, $calendar->getAcademicYear(), $this->teacher(), $data['title']);
-        $this->applyCommonFields($copy, $data);
-        $this->applyDates($copy, $data['dates']);
-        $this->applyPeriods($copy, $data['periods']);
-        $this->sequences->apply($copy, $data['sequences']);
-        $this->em->persist($copy);
-        $this->em->flush();
+        $copy           = $this->create($centre, $calendar->getAcademicYear(), $data);
         $this->addFlash('success', $this->t('flash.duplicated'));
 
         return $this->redirectToRoute('app_utilities_calendar_generator_edit', ['id' => $copy->getId()->toRfc4122()]);
@@ -198,21 +197,14 @@ class CalendarGeneratorController extends AbstractController
                 $errors['file'] = $this->uploadLimits->fileProblem($file) ?? $this->t('form.error.import_file');
             } else {
                 $content = @file_get_contents($file->getPathname());
-                $decoded = $content !== false ? json_decode($content, true) : null;
-                [$importError, $data] = $this->readImportPayload($decoded);
-                if ($importError !== null) {
-                    $errors['file'] = $importError;
+                $data    = $this->readImportPayload($content !== false ? json_decode($content, true) : null);
+                if ($data === null) {
+                    $errors['file'] = $this->t('form.error.import_invalid');
                 }
             }
 
             if ($errors === [] && $data !== null) {
-                $calendar = new PrintableCalendar($centre, $year, $this->teacher(), $data['title']);
-                $this->applyCommonFields($calendar, $data);
-                $this->applyDates($calendar, $data['dates']);
-                $this->applyPeriods($calendar, $data['periods']);
-                $this->sequences->apply($calendar, $data['sequences']);
-                $this->em->persist($calendar);
-                $this->em->flush();
+                $calendar = $this->create($centre, $year, $data);
                 $this->addFlash('success', $this->t('flash.imported'));
 
                 return $this->redirectToRoute('app_utilities_calendar_generator_edit', ['id' => $calendar->getId()->toRfc4122()]);
@@ -276,7 +268,7 @@ class CalendarGeneratorController extends AbstractController
         }
 
         $weekdayHours = [];
-        foreach ([1 => 'mondayHours', 2 => 'tuesdayHours', 3 => 'wednesdayHours', 4 => 'thursdayHours', 5 => 'fridayHours'] as $iso => $field) {
+        foreach (PrintableCalendarInput::WEEKDAY_KEYS as $iso => $field) {
             $weekdayHours[$iso] = \is_string($raw[$field] ?? null) ? $raw[$field] : '';
         }
         $itemHours = [];
@@ -286,9 +278,9 @@ class CalendarGeneratorController extends AbstractController
 
         $excluded = [];
         if (($raw['excludePeriods'] ?? '') === '1') {
-            [, $periods] = $this->readPeriods($request);
+            [, $periods] = $this->periods->read($request->request->all('periods'));
             $transient   = new PrintableCalendar($centre, $year, $this->teacher(), '');
-            $this->applyPeriods($transient, $periods);
+            $this->periods->apply($transient, $periods);
             $excluded = $this->pdfBuilder->periodDates($transient);
         }
 
@@ -301,35 +293,30 @@ class CalendarGeneratorController extends AbstractController
     }
 
     /**
-     * The same shape as readForm()'s parsed $data — applyCommonFields/applyDates/applyPeriods
-     * work on it regardless of whether it came from an HTTP form (readForm), an existing entity
-     * (here, for duplicate() and export()) or an uploaded file (readImportPayload).
+     * A new calendar of the current teacher with these data, saved.
      *
-     * @return array{title: string, description: ?string, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, nonWorkingDayColor: ?string, weekendColor: ?string, orientation: PrintableCalendarOrientation, fontSizeScale: int, showHeader: bool, showFooter: bool, dates: list<array{id: ?string, date: \DateTimeImmutable, color: string, description: string}>, sequences: list<ParsedSequence>, periods: list<array{id: ?string, description: string, color: string, showJourneySummary: bool, compactJourneySummary: bool, showHours: bool, mode: PrintableCalendarPeriodMode, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, totalHours: ?float, weekdayHours: array<int, ?float>}>}
+     * @param CalendarData|FormData $data
+     */
+    private function create(EducationalCentre $centre, AcademicYear $year, array $data): PrintableCalendar
+    {
+        $calendar = new PrintableCalendar($centre, $year, $this->teacher(), $data['title']);
+        $this->applyCommonFields($calendar, $data);
+        $this->dates->apply($calendar, $data['dates']);
+        $this->periods->apply($calendar, $data['periods']);
+        $this->sequences->apply($calendar, $data['sequences']);
+        $this->em->persist($calendar);
+        $this->em->flush();
+
+        return $calendar;
+    }
+
+    /**
+     * The same shape as readForm()'s parsed data, from an existing calendar (for duplicate() and export()).
+     *
+     * @return CalendarData
      */
     private function dataFromCalendar(PrintableCalendar $calendar): array
     {
-        $dates = [];
-        foreach ($calendar->getDates() as $date) {
-            $dates[] = ['id' => null, 'date' => $date->getDate(), 'color' => $date->getColor(), 'description' => $date->getDescription()];
-        }
-        $periods = [];
-        foreach ($calendar->getPeriods() as $period) {
-            $periods[] = [
-                'id'                 => null,
-                'description'        => $period->getDescription(),
-                'color'              => $period->getColor(),
-                'showJourneySummary' => $period->isShowJourneySummary(),
-                'compactJourneySummary' => $period->isCompactJourneySummary(),
-                'showHours'          => $period->isShowHours(),
-                'mode'               => $period->getMode(),
-                'startDate'          => $period->getStartDate(),
-                'endDate'            => $period->getEndDate(),
-                'totalHours'         => $period->getTotalHours(),
-                'weekdayHours'       => $period->weekdayHours(),
-            ];
-        }
-
         return [
             'title'              => $calendar->getTitle(),
             'description'        => $calendar->getDescription(),
@@ -341,15 +328,14 @@ class CalendarGeneratorController extends AbstractController
             'fontSizeScale'      => $calendar->getFontSizeScale(),
             'showHeader'         => $calendar->isShowHeader(),
             'showFooter'         => $calendar->isShowFooter(),
-            'dates'              => $dates,
+            'dates'              => $this->dates->dataFromCalendar($calendar),
             'sequences'          => $this->sequences->dataFromCalendar($calendar),
-            'periods'            => $periods,
+            'periods'            => $this->periods->dataFromCalendar($calendar),
         ];
     }
 
     /**
-     * @param array{title: string, description: ?string, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, nonWorkingDayColor: ?string, weekendColor: ?string, orientation: PrintableCalendarOrientation, fontSizeScale: int, showHeader: bool, showFooter: bool, dates: list<array{id: ?string, date: \DateTimeImmutable, color: string, description: string}>, sequences: list<ParsedSequence>, periods: list<array{id: ?string, description: string, color: string, showJourneySummary: bool, compactJourneySummary: bool, showHours: bool, mode: PrintableCalendarPeriodMode, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, totalHours: ?float, weekdayHours: array<int, ?float>}>} $data
-     *
+     * @param CalendarData $data
      * @return array<string, mixed>
      */
     private function exportPayload(array $data): array
@@ -365,162 +351,60 @@ class CalendarGeneratorController extends AbstractController
             'fontSizeScale'      => $data['fontSizeScale'],
             'showHeader'         => $data['showHeader'],
             'showFooter'         => $data['showFooter'],
-            'dates'              => array_map(static fn (array $d): array => [
-                'date'        => $d['date']->format('Y-m-d'),
-                'color'       => $d['color'],
-                'description' => $d['description'],
-            ], $data['dates']),
-            'sequences' => $this->sequences->exportPayload($data['sequences']),
-            'periods' => array_map(static fn (array $p): array => [
-                'description'        => $p['description'],
-                'color'              => $p['color'],
-                'showJourneySummary' => $p['showJourneySummary'],
-                'compactJourneySummary' => $p['compactJourneySummary'],
-                'showHours'          => $p['showHours'],
-                'mode'               => $p['mode']->value,
-                'startDate'          => $p['startDate']?->format('Y-m-d'),
-                'endDate'            => $p['endDate']?->format('Y-m-d'),
-                'totalHours'         => $p['totalHours'],
-                'mondayHours'        => $p['weekdayHours'][1],
-                'tuesdayHours'       => $p['weekdayHours'][2],
-                'wednesdayHours'     => $p['weekdayHours'][3],
-                'thursdayHours'      => $p['weekdayHours'][4],
-                'fridayHours'        => $p['weekdayHours'][5],
-            ], $data['periods']),
+            'dates'              => $this->dates->exportPayload($data['dates']),
+            'sequences'          => $this->sequences->exportPayload($data['sequences']),
+            'periods'            => $this->periods->exportPayload($data['periods']),
         ];
     }
 
     /**
-     * The inverse of exportPayload(), from an untrusted decoded JSON value — validates every field
-     * from scratch (never trust that an uploaded file matches what export() produces) and returns
-     * either a single translated error message, or a $data array in the same shape readForm()
-     * produces, ready for applyCommonFields/applyDates/applyPeriods.
+     * The inverse of exportPayload(), from an untrusted decoded JSON value: validates every field from scratch (never trust that
+     * an uploaded file matches what export() produces). Null if anything is wrong.
      *
-     * @return array{0: ?string, 1: ?array{title: string, description: ?string, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, nonWorkingDayColor: ?string, weekendColor: ?string, orientation: PrintableCalendarOrientation, fontSizeScale: int, showHeader: bool, showFooter: bool, dates: list<array{id: ?string, date: \DateTimeImmutable, color: string, description: string}>, sequences: list<ParsedSequence>, periods: list<array{id: ?string, description: string, color: string, showJourneySummary: bool, compactJourneySummary: bool, showHours: bool, mode: PrintableCalendarPeriodMode, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, totalHours: ?float, weekdayHours: array<int, ?float>}>}}
+     * @return CalendarData|null
      */
-    private function readImportPayload(mixed $decoded): array
+    private function readImportPayload(mixed $decoded): ?array
     {
-        $invalid = [$this->t('form.error.import_invalid'), null];
-
         if (!\is_array($decoded) || !\is_array($decoded['calendar'] ?? null)) {
-            return $invalid;
+            return null;
         }
         $c = $decoded['calendar'];
 
         $title = \is_string($c['title'] ?? null) ? trim($c['title']) : '';
         if ($title === '' || mb_strlen($title) > 255) {
-            return $invalid;
-        }
-        $description = \is_string($c['description'] ?? null) && trim($c['description']) !== '' ? $c['description'] : null;
-
-        $startDate = self::importDate($c['startDate'] ?? null);
-        $endDate   = self::importDate($c['endDate'] ?? null);
-        if ($startDate === false || $endDate === false || ($startDate !== null && $endDate !== null && $endDate < $startDate)) {
-            return $invalid;
+            return null;
         }
 
-        $nonWorkingDayColor = self::importColor($c['nonWorkingDayColor'] ?? null);
-        $weekendColor       = self::importColor($c['weekendColor'] ?? null);
-        if ($nonWorkingDayColor === false || $weekendColor === false) {
-            return $invalid;
+        $startDate          = PrintableCalendarInput::importDate($c['startDate'] ?? null);
+        $endDate            = PrintableCalendarInput::importDate($c['endDate'] ?? null);
+        $nonWorkingDayColor = PrintableCalendarInput::importColor($c['nonWorkingDayColor'] ?? null);
+        $weekendColor       = PrintableCalendarInput::importColor($c['weekendColor'] ?? null);
+        $orientation        = \is_string($c['orientation'] ?? null) ? PrintableCalendarOrientation::tryFrom($c['orientation']) : null;
+        $fontSizeScale      = \is_int($c['fontSizeScale'] ?? null) ? $c['fontSizeScale'] : null;
+        if ($startDate === false || $endDate === false || ($startDate !== null && $endDate !== null && $endDate < $startDate)
+            || $nonWorkingDayColor === false || $weekendColor === false || $orientation === null
+            || $fontSizeScale === null || $fontSizeScale < 50 || $fontSizeScale > 200) {
+            return null;
         }
 
-        $orientation = \is_string($c['orientation'] ?? null) ? PrintableCalendarOrientation::tryFrom($c['orientation']) : null;
-        if ($orientation === null) {
-            return $invalid;
-        }
-
-        $fontSizeScale = \is_int($c['fontSizeScale'] ?? null) ? $c['fontSizeScale'] : null;
-        if ($fontSizeScale === null || $fontSizeScale < 50 || $fontSizeScale > 200) {
-            return $invalid;
-        }
-
-        // `showHours` was a calendar-level flag before it moved to each period: files exported back
-        // then still carry it, and it becomes the default of every period that doesn't set its own.
+        // `showHours` was a calendar-level flag before it moved to each period: files exported back then still carry it, and it
+        // becomes the default of every period that doesn't set its own.
         foreach (['showHeader', 'showFooter', 'showHours'] as $flag) {
             if (isset($c[$flag]) && !\is_bool($c[$flag])) {
-                return $invalid;
+                return null;
             }
         }
 
-        $dates = [];
-        foreach (\is_array($c['dates'] ?? null) ? $c['dates'] : [] as $raw) {
-            if (!\is_array($raw)) {
-                return $invalid;
-            }
-            $date = self::importDate($raw['date'] ?? null);
-            $color = self::importColor($raw['color'] ?? null);
-            $desc  = \is_string($raw['description'] ?? null) ? trim($raw['description']) : '';
-            if ($date === null || $date === false || $color === null || $color === false || $desc === '' || mb_strlen($desc) > 255) {
-                return $invalid;
-            }
-            $dates[] = ['id' => null, 'date' => $date, 'color' => $color, 'description' => $desc];
+        $dates     = $this->dates->parseImport($c['dates'] ?? null);
+        $periods   = $this->periods->parseImport($c['periods'] ?? null, ($c['showHours'] ?? true) === true);
+        $sequences = $this->sequences->parseImport($c['sequences'] ?? null); // files exported before sequences existed carry none
+        if ($dates === null || $periods === null || $sequences === null) {
+            return null;
         }
 
-        $periods = [];
-        foreach (\is_array($c['periods'] ?? null) ? $c['periods'] : [] as $raw) {
-            if (!\is_array($raw)) {
-                return $invalid;
-            }
-            $desc  = \is_string($raw['description'] ?? null) ? trim($raw['description']) : '';
-            $color = self::importColor($raw['color'] ?? null);
-            $mode  = \is_string($raw['mode'] ?? null) ? PrintableCalendarPeriodMode::tryFrom($raw['mode']) : null;
-            if ($desc === '' || mb_strlen($desc) > 255 || $color === null || $color === false || $mode === null) {
-                return $invalid;
-            }
-            foreach (['showJourneySummary', 'compactJourneySummary', 'showHours'] as $flag) {
-                if (isset($raw[$flag]) && !\is_bool($raw[$flag])) {
-                    return $invalid;
-                }
-            }
-
-            $pStart       = self::importDate($raw['startDate'] ?? null);
-            $pEnd         = self::importDate($raw['endDate'] ?? null);
-            $totalHours   = self::importNumber($raw['totalHours'] ?? null);
-            $weekdayHours = [
-                1 => self::importNumber($raw['mondayHours'] ?? null),
-                2 => self::importNumber($raw['tuesdayHours'] ?? null),
-                3 => self::importNumber($raw['wednesdayHours'] ?? null),
-                4 => self::importNumber($raw['thursdayHours'] ?? null),
-                5 => self::importNumber($raw['fridayHours'] ?? null),
-            ];
-            if ($pStart === false || $pEnd === false || $totalHours === false || \in_array(false, $weekdayHours, true)) {
-                return $invalid;
-            }
-
-            $valid = match ($mode) {
-                PrintableCalendarPeriodMode::DateRange => $pStart !== null && $pEnd !== null && $pEnd >= $pStart,
-                PrintableCalendarPeriodMode::StartWithHours => $pStart !== null && $totalHours !== null && $totalHours > 0.0 && self::hasPositiveHours($weekdayHours),
-                PrintableCalendarPeriodMode::EndWithHours => $pEnd !== null && $totalHours !== null && $totalHours > 0.0 && self::hasPositiveHours($weekdayHours),
-            };
-            if (!$valid) {
-                return $invalid;
-            }
-
-            $periods[] = [
-                'id'                 => null,
-                'description'        => $desc,
-                'color'              => $color,
-                'showJourneySummary' => ($raw['showJourneySummary'] ?? false) === true,
-                'compactJourneySummary' => ($raw['compactJourneySummary'] ?? false) === true,
-                'showHours'          => ($raw['showHours'] ?? $c['showHours'] ?? true) === true,
-                'mode'               => $mode,
-                'startDate'          => $mode === PrintableCalendarPeriodMode::EndWithHours ? null : $pStart,
-                'endDate'            => $mode === PrintableCalendarPeriodMode::StartWithHours ? null : $pEnd,
-                'totalHours'         => $mode === PrintableCalendarPeriodMode::DateRange ? null : $totalHours,
-                'weekdayHours'       => $mode === PrintableCalendarPeriodMode::DateRange ? [1 => null, 2 => null, 3 => null, 4 => null, 5 => null] : $weekdayHours,
-            ];
-        }
-
-        // Files exported before sequences existed carry none.
-        $sequences = $this->sequences->parseImport($c['sequences'] ?? null);
-        if ($sequences === null) {
-            return $invalid;
-        }
-
-        return [null, [
+        return [
             'title'              => $title,
-            'description'        => $description,
+            'description'        => \is_string($c['description'] ?? null) && trim($c['description']) !== '' ? $c['description'] : null,
             'startDate'          => $startDate,
             'endDate'            => $endDate,
             'nonWorkingDayColor' => $nonWorkingDayColor,
@@ -532,40 +416,10 @@ class CalendarGeneratorController extends AbstractController
             'dates'              => $dates,
             'sequences'          => $sequences,
             'periods'            => $periods,
-        ]];
+        ];
     }
 
-    private static function importDate(mixed $value): \DateTimeImmutable|false|null
-    {
-        if ($value === null) {
-            return null;
-        }
-        if (!\is_string($value)) {
-            return false;
-        }
-
-        return self::parseDate($value) ?? false;
-    }
-
-    private static function importColor(mixed $value): string|false|null
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        return \is_string($value) && self::validColor($value) ? $value : false;
-    }
-
-    private static function importNumber(mixed $value): float|false|null
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        return \is_int($value) || \is_float($value) ? (float) $value : false;
-    }
-
-    /** @return array{title: string, description: string, academicYear: string, startDate: string, endDate: string, nonWorkingDayColor: string, weekendColor: string, orientation: string, fontSizeScale: string, showHeader: string, showFooter: string} */
+    /** @return Values */
     private function blankValues(): array
     {
         return [
@@ -583,7 +437,7 @@ class CalendarGeneratorController extends AbstractController
         ];
     }
 
-    /** @return array{title: string, description: string, academicYear: string, startDate: string, endDate: string, nonWorkingDayColor: string, weekendColor: string, orientation: string, fontSizeScale: string, showHeader: string, showFooter: string} */
+    /** @return Values */
     private function valuesFor(PrintableCalendar $calendar): array
     {
         return [
@@ -601,65 +455,8 @@ class CalendarGeneratorController extends AbstractController
         ];
     }
 
-    /** @return list<array{id: string, date: string, color: string, description: string}> */
-    private function dateRowsFor(PrintableCalendar $calendar): array
-    {
-        $rows = [];
-        foreach ($calendar->getDates() as $date) {
-            $rows[] = [
-                'id'          => $date->getId()->toRfc4122(),
-                'date'        => $date->getDate()->format('Y-m-d'),
-                'color'       => $date->getColor(),
-                'description' => $date->getDescription(),
-            ];
-        }
-
-        return $rows;
-    }
-
-    /** @return list<array{id: string, description: string, color: string, showJourneySummary: string, compactJourneySummary: string, showHours: string, mode: string, startDate: string, endDate: string, totalHours: string, mondayHours: string, tuesdayHours: string, wednesdayHours: string, thursdayHours: string, fridayHours: string}> */
-    private function periodRowsFor(PrintableCalendar $calendar): array
-    {
-        $rows = [];
-        foreach ($calendar->getPeriods() as $period) {
-            $rows[] = [
-                'id'                 => $period->getId()->toRfc4122(),
-                'description'        => $period->getDescription(),
-                'color'              => $period->getColor(),
-                'showJourneySummary' => $period->isShowJourneySummary() ? '1' : '',
-                'compactJourneySummary' => $period->isCompactJourneySummary() ? '1' : '',
-                'showHours'          => $period->isShowHours() ? '1' : '',
-                'mode'               => $period->getMode()->value,
-                'startDate'          => $period->getStartDate()?->format('Y-m-d') ?? '',
-                'endDate'            => $period->getEndDate()?->format('Y-m-d') ?? '',
-                'totalHours'         => self::number($period->getTotalHours()),
-                'mondayHours'        => self::number($period->getMondayHours()),
-                'tuesdayHours'       => self::number($period->getTuesdayHours()),
-                'wednesdayHours'     => self::number($period->getWednesdayHours()),
-                'thursdayHours'      => self::number($period->getThursdayHours()),
-                'fridayHours'        => self::number($period->getFridayHours()),
-            ];
-        }
-
-        return $rows;
-    }
-
     /**
-     * @return array{
-     *     0: array{title: string, description: string, academicYear: string, startDate: string, endDate: string, nonWorkingDayColor: string, weekendColor: string, orientation: string, fontSizeScale: string, showHeader: string, showFooter: string},
-     *     1: list<array{id: string, date: string, color: string, description: string}>,
-     *     2: list<array{id: string, description: string, color: string, showJourneySummary: string, compactJourneySummary: string, showHours: string, mode: string, startDate: string, endDate: string, totalHours: string, mondayHours: string, tuesdayHours: string, wednesdayHours: string, thursdayHours: string, fridayHours: string}>,
-     *     3: list<SequenceRow>,
-     *     4: array<string, string>,
-     *     5: null|array{
-     *         title: string, description: ?string, academicYear: string, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable,
-     *         nonWorkingDayColor: ?string, weekendColor: ?string, orientation: PrintableCalendarOrientation, fontSizeScale: int,
-     *         showHeader: bool, showFooter: bool,
-     *         dates: list<array{id: ?string, date: \DateTimeImmutable, color: string, description: string}>,
-     *         sequences: list<ParsedSequence>,
-     *         periods: list<array{id: ?string, description: string, color: string, showJourneySummary: bool, compactJourneySummary: bool, showHours: bool, mode: PrintableCalendarPeriodMode, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, totalHours: ?float, weekdayHours: array<int, ?float>}>,
-     *     }
-     * }
+     * @return array{0: Values, 1: list<DateRow>, 2: list<PeriodRow>, 3: list<SequenceRow>, 4: array<string, string>, 5: FormData|null}
      */
     private function readForm(Request $request, EducationalCentre $centre): array
     {
@@ -681,20 +478,18 @@ class CalendarGeneratorController extends AbstractController
         if ($values['title'] === '') {
             $errors['title'] = $this->t('form.error.title');
         }
-        $year = $this->academicYears->findByCentreAndId($centre, $values['academicYear']);
-        if ($year === null) {
+        if ($this->academicYears->findByCentreAndId($centre, $values['academicYear']) === null) {
             $errors['academicYear'] = $this->t('form.error.academic_year');
         }
-        $startDate = self::parseDate($values['startDate']);
-        $endDate   = self::parseDate($values['endDate']);
+        $startDate = PrintableCalendarInput::parseDate($values['startDate']);
+        $endDate   = PrintableCalendarInput::parseDate($values['endDate']);
         if ($startDate !== null && $endDate !== null && $endDate < $startDate) {
             $errors['endDate'] = $this->t('form.error.end_before_start');
         }
-        if (!self::validColor($values['nonWorkingDayColor'])) {
-            $errors['nonWorkingDayColor'] = $this->t('form.error.color');
-        }
-        if (!self::validColor($values['weekendColor'])) {
-            $errors['weekendColor'] = $this->t('form.error.color');
+        foreach (['nonWorkingDayColor', 'weekendColor'] as $field) {
+            if (!PrintableCalendarInput::validColor($values[$field])) {
+                $errors[$field] = $this->t('form.error.color');
+            }
         }
         $orientation = PrintableCalendarOrientation::tryFrom($values['orientation']);
         if ($orientation === null) {
@@ -705,12 +500,10 @@ class CalendarGeneratorController extends AbstractController
             $errors['fontSizeScale'] = $this->t('form.error.font_size_scale');
         }
 
-        [$dateRows, $dates, $dateErrors] = $this->readDates($request);
-        [$periodRows, $periods, $periodErrors] = $this->readPeriods($request);
+        [$dateRows, $dates, $dateErrors]             = $this->dates->read($request->request->all('dates'));
+        [$periodRows, $periods, $periodErrors]       = $this->periods->read($request->request->all('periods'));
         [$sequenceRows, $sequences, $sequenceErrors] = $this->sequences->read($request->request->all('sequences'));
-        $errors += $dateErrors;
-        $errors += $periodErrors;
-        $errors += $sequenceErrors;
+        $errors += $dateErrors + $periodErrors + $sequenceErrors;
 
         if ($errors !== [] || $orientation === null || $fontSizeScale === false) {
             return [$values, $dateRows, $periodRows, $sequenceRows, $errors, null];
@@ -734,147 +527,7 @@ class CalendarGeneratorController extends AbstractController
         ]];
     }
 
-    /**
-     * @return array{
-     *     0: list<array{id: string, date: string, color: string, description: string}>,
-     *     1: list<array{id: ?string, date: \DateTimeImmutable, color: string, description: string}>,
-     *     2: array<string, string>,
-     * }
-     */
-    private function readDates(Request $request): array
-    {
-        $rows   = [];
-        $parsed = [];
-        $errors = [];
-        foreach ($request->request->all('dates') as $raw) {
-            if (!\is_array($raw)) {
-                continue;
-            }
-            $row = [
-                'id'          => \is_string($raw['id'] ?? null) ? $raw['id'] : '',
-                'date'        => \is_string($raw['date'] ?? null) ? $raw['date'] : '',
-                'color'       => \is_string($raw['color'] ?? null) ? $raw['color'] : '',
-                'description' => \is_string($raw['description'] ?? null) ? trim($raw['description']) : '',
-            ];
-            if (($raw['remove'] ?? '') === '1' || ($row['date'] === '' && $row['description'] === '')) {
-                continue;
-            }
-            $rows[] = $row;
-            $date   = self::parseDate($row['date']);
-            if ($date === null || $row['description'] === '' || !self::validColor($row['color'])) {
-                $errors['dates'] = $this->t('form.error.dates');
-
-                continue;
-            }
-            $parsed[] = ['id' => $row['id'] !== '' ? $row['id'] : null, 'date' => $date, 'color' => $row['color'], 'description' => $row['description']];
-        }
-
-        // A date repeated in several entries shares one background colour — the first one wins.
-        $colorByDate = [];
-        foreach ($parsed as $entry) {
-            $iso           = $entry['date']->format('Y-m-d');
-            $colorByDate[$iso] ??= $entry['color'];
-        }
-        foreach ($parsed as &$entry) {
-            $entry['color'] = $colorByDate[$entry['date']->format('Y-m-d')];
-        }
-        unset($entry);
-        foreach ($rows as &$row) {
-            if ($row['date'] !== '' && isset($colorByDate[$row['date']])) {
-                $row['color'] = $colorByDate[$row['date']];
-            }
-        }
-        unset($row);
-
-        return [$rows, $parsed, $errors];
-    }
-
-    /**
-     * @return array{
-     *     0: list<array{id: string, description: string, color: string, showJourneySummary: string, compactJourneySummary: string, showHours: string, mode: string, startDate: string, endDate: string, totalHours: string, mondayHours: string, tuesdayHours: string, wednesdayHours: string, thursdayHours: string, fridayHours: string}>,
-     *     1: list<array{id: ?string, description: string, color: string, showJourneySummary: bool, compactJourneySummary: bool, showHours: bool, mode: PrintableCalendarPeriodMode, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, totalHours: ?float, weekdayHours: array<int, ?float>}>,
-     *     2: array<string, string>,
-     * }
-     */
-    private function readPeriods(Request $request): array
-    {
-        $rows   = [];
-        $parsed = [];
-        $errors = [];
-        foreach ($request->request->all('periods') as $raw) {
-            if (!\is_array($raw)) {
-                continue;
-            }
-            $row = [
-                'id'                 => \is_string($raw['id'] ?? null) ? $raw['id'] : '',
-                'description'        => \is_string($raw['description'] ?? null) ? trim($raw['description']) : '',
-                'color'              => \is_string($raw['color'] ?? null) ? $raw['color'] : '#c7d2fe',
-                'showJourneySummary' => ($raw['showJourneySummary'] ?? '') === '1' ? '1' : '',
-                'compactJourneySummary' => ($raw['compactJourneySummary'] ?? '') === '1' ? '1' : '',
-                'showHours'          => ($raw['showHours'] ?? '') === '1' ? '1' : '',
-                'mode'               => \is_string($raw['mode'] ?? null) ? $raw['mode'] : '',
-                'startDate'          => \is_string($raw['startDate'] ?? null) ? $raw['startDate'] : '',
-                'endDate'            => \is_string($raw['endDate'] ?? null) ? $raw['endDate'] : '',
-                'totalHours'         => \is_string($raw['totalHours'] ?? null) ? $raw['totalHours'] : '',
-                'mondayHours'        => \is_string($raw['mondayHours'] ?? null) ? $raw['mondayHours'] : '',
-                'tuesdayHours'       => \is_string($raw['tuesdayHours'] ?? null) ? $raw['tuesdayHours'] : '',
-                'wednesdayHours'     => \is_string($raw['wednesdayHours'] ?? null) ? $raw['wednesdayHours'] : '',
-                'thursdayHours'      => \is_string($raw['thursdayHours'] ?? null) ? $raw['thursdayHours'] : '',
-                'fridayHours'        => \is_string($raw['fridayHours'] ?? null) ? $raw['fridayHours'] : '',
-            ];
-            if (($raw['remove'] ?? '') === '1' || ($row['description'] === '' && $row['id'] === '')) {
-                continue;
-            }
-            $rows[] = $row;
-
-            $mode = PrintableCalendarPeriodMode::tryFrom($row['mode']);
-            if ($row['description'] === '' || !self::validColor($row['color']) || $mode === null) {
-                $errors['periods'] = $this->t('form.error.periods');
-
-                continue;
-            }
-
-            $startDate   = self::parseDate($row['startDate']);
-            $endDate     = self::parseDate($row['endDate']);
-            $totalHours  = self::parseNumber($row['totalHours']);
-            $weekdayHours = [
-                1 => self::parseNumber($row['mondayHours']),
-                2 => self::parseNumber($row['tuesdayHours']),
-                3 => self::parseNumber($row['wednesdayHours']),
-                4 => self::parseNumber($row['thursdayHours']),
-                5 => self::parseNumber($row['fridayHours']),
-            ];
-
-            $valid = match ($mode) {
-                PrintableCalendarPeriodMode::DateRange => $startDate !== null && $endDate !== null && $endDate >= $startDate,
-                PrintableCalendarPeriodMode::StartWithHours => $startDate !== null && $totalHours !== null && $totalHours > 0.0 && self::hasPositiveHours($weekdayHours),
-                PrintableCalendarPeriodMode::EndWithHours => $endDate !== null && $totalHours !== null && $totalHours > 0.0 && self::hasPositiveHours($weekdayHours),
-            };
-            if (!$valid) {
-                $errors['periods'] = $this->t('form.error.periods');
-
-                continue;
-            }
-
-            $parsed[] = [
-                'id'                 => $row['id'] !== '' ? $row['id'] : null,
-                'description'        => $row['description'],
-                'color'              => $row['color'],
-                'showJourneySummary' => $row['showJourneySummary'] === '1',
-                'compactJourneySummary' => $row['showJourneySummary'] === '1' && $row['compactJourneySummary'] === '1',
-                'showHours'          => $row['showHours'] === '1',
-                'mode'               => $mode,
-                'startDate'          => $mode === PrintableCalendarPeriodMode::EndWithHours ? null : $startDate,
-                'endDate'            => $mode === PrintableCalendarPeriodMode::StartWithHours ? null : $endDate,
-                'totalHours'         => $mode === PrintableCalendarPeriodMode::DateRange ? null : $totalHours,
-                'weekdayHours'       => $mode === PrintableCalendarPeriodMode::DateRange ? [1 => null, 2 => null, 3 => null, 4 => null, 5 => null] : $weekdayHours,
-            ];
-        }
-
-        return [$rows, $parsed, $errors];
-    }
-
-    /** @param array{title: string, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, nonWorkingDayColor: ?string, weekendColor: ?string, description: ?string, orientation: PrintableCalendarOrientation, fontSizeScale: int, showHeader: bool, showFooter: bool} $data */
+    /** @param CalendarData|FormData $data */
     private function applyCommonFields(PrintableCalendar $calendar, array $data): void
     {
         $calendar->setTitle($data['title']);
@@ -889,140 +542,26 @@ class CalendarGeneratorController extends AbstractController
         $calendar->setShowFooter($data['showFooter']);
     }
 
-    /** @param list<array{id: ?string, date: \DateTimeImmutable, color: string, description: string}> $dates */
-    private function applyDates(PrintableCalendar $calendar, array $dates): void
-    {
-        foreach ($dates as $entry) {
-            $calendar->addDate($entry['date'], $entry['color'], $entry['description']);
-        }
-    }
-
-    /** @param list<array{id: ?string, description: string, color: string, showJourneySummary: bool, compactJourneySummary: bool, showHours: bool, mode: PrintableCalendarPeriodMode, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, totalHours: ?float, weekdayHours: array<int, ?float>}> $periods */
-    private function applyPeriods(PrintableCalendar $calendar, array $periods): void
-    {
-        foreach ($periods as $entry) {
-            $calendar->addPeriod(
-                $entry['description'],
-                $entry['color'],
-                $entry['showJourneySummary'],
-                $entry['mode'],
-                $entry['startDate'],
-                $entry['endDate'],
-                $entry['totalHours'],
-                $entry['weekdayHours'][1],
-                $entry['weekdayHours'][2],
-                $entry['weekdayHours'][3],
-                $entry['weekdayHours'][4],
-                $entry['weekdayHours'][5],
-                $entry['showHours'],
-                $entry['compactJourneySummary'],
-            );
-        }
-    }
-
-    /** @param list<array{id: ?string, date: \DateTimeImmutable, color: string, description: string}> $dates */
-    private function reconcileDates(PrintableCalendar $calendar, array $dates): void
-    {
-        $existing = [];
-        foreach ($calendar->getDates() as $date) {
-            $existing[$date->getId()->toRfc4122()] = $date;
-        }
-        $kept = [];
-        foreach ($dates as $entry) {
-            if ($entry['id'] !== null && isset($existing[$entry['id']])) {
-                $row = $existing[$entry['id']];
-                $row->setDate($entry['date'])->setColor($entry['color'])->setDescription($entry['description']);
-                $kept[] = $entry['id'];
-            } else {
-                $calendar->addDate($entry['date'], $entry['color'], $entry['description']);
-            }
-        }
-        foreach ($existing as $id => $row) {
-            if (!\in_array($id, $kept, true)) {
-                $calendar->removeDate($row);
-            }
-        }
-    }
-
-    /** @param list<array{id: ?string, description: string, color: string, showJourneySummary: bool, compactJourneySummary: bool, showHours: bool, mode: PrintableCalendarPeriodMode, startDate: ?\DateTimeImmutable, endDate: ?\DateTimeImmutable, totalHours: ?float, weekdayHours: array<int, ?float>}> $periods */
-    private function reconcilePeriods(PrintableCalendar $calendar, array $periods): void
-    {
-        $existing = [];
-        foreach ($calendar->getPeriods() as $period) {
-            $existing[$period->getId()->toRfc4122()] = $period;
-        }
-        $kept     = [];
-        $position = 0;
-        foreach ($periods as $entry) {
-            if ($entry['id'] !== null && isset($existing[$entry['id']])) {
-                $period = $existing[$entry['id']];
-                $period->setDescription($entry['description'])
-                    ->setColor($entry['color'])
-                    ->setShowJourneySummary($entry['showJourneySummary'])
-                    ->setShowHours($entry['showHours'])
-                    ->setCompactJourneySummary($entry['compactJourneySummary'])
-                    ->setMode($entry['mode'])
-                    ->setStartDate($entry['startDate'])
-                    ->setEndDate($entry['endDate'])
-                    ->setTotalHours($entry['totalHours'])
-                    ->setMondayHours($entry['weekdayHours'][1])
-                    ->setTuesdayHours($entry['weekdayHours'][2])
-                    ->setWednesdayHours($entry['weekdayHours'][3])
-                    ->setThursdayHours($entry['weekdayHours'][4])
-                    ->setFridayHours($entry['weekdayHours'][5])
-                    ->setPosition($position);
-                $kept[] = $entry['id'];
-            } else {
-                $period = $calendar->addPeriod(
-                    $entry['description'],
-                    $entry['color'],
-                    $entry['showJourneySummary'],
-                    $entry['mode'],
-                    $entry['startDate'],
-                    $entry['endDate'],
-                    $entry['totalHours'],
-                    $entry['weekdayHours'][1],
-                    $entry['weekdayHours'][2],
-                    $entry['weekdayHours'][3],
-                    $entry['weekdayHours'][4],
-                    $entry['weekdayHours'][5],
-                    $entry['showHours'],
-                    $entry['compactJourneySummary'],
-                );
-                $period->setPosition($position);
-            }
-            ++$position;
-        }
-        foreach ($existing as $id => $period) {
-            if (!\in_array($id, $kept, true)) {
-                $calendar->removePeriod($period);
-            }
-        }
-    }
-
     /**
-     * @param array{title: string, description: string, academicYear: string, startDate: string, endDate: string, nonWorkingDayColor: string, weekendColor: string, orientation: string, fontSizeScale: string, showHeader: string, showFooter: string} $values
-     * @param list<array{id: string, date: string, color: string, description: string}>                                                                              $dateRows
-     * @param list<array{id: string, description: string, color: string, showJourneySummary: string, compactJourneySummary: string, showHours: string, mode: string, startDate: string, endDate: string, totalHours: string, mondayHours: string, tuesdayHours: string, wednesdayHours: string, thursdayHours: string, fridayHours: string}> $periodRows
-     * @param list<SequenceRow>                                                                                                                                      $sequenceRows
-     * @param array<string, string>                                                                                                                                  $errors
+     * @param Values               $values
+     * @param list<DateRow>        $dateRows
+     * @param list<PeriodRow>      $periodRows
+     * @param list<SequenceRow>    $sequenceRows
+     * @param array<string, string> $errors
      */
     private function renderForm(EducationalCentre $centre, ?PrintableCalendar $calendar, array $values, array $dateRows, array $periodRows, array $sequenceRows, array $errors): Response
     {
-        $blankDate   = ['id' => '', 'date' => '', 'color' => '#a7f3d0', 'description' => ''];
-        $blankPeriod = ['id' => '', 'description' => '', 'color' => '#c7d2fe', 'showJourneySummary' => '', 'compactJourneySummary' => '', 'showHours' => '1', 'mode' => PrintableCalendarPeriodMode::DateRange->value, 'startDate' => '', 'endDate' => '', 'totalHours' => '', 'mondayHours' => '', 'tuesdayHours' => '', 'wednesdayHours' => '', 'thursdayHours' => '', 'fridayHours' => ''];
-
         return $this->render('utilities/calendar_generator/form.html.twig', [
-            'centre'       => $centre,
-            'calendar'     => $calendar,
-            'values'       => $values,
-            'dateRows'     => [...$dateRows, $blankDate, $blankDate],
-            'periodRows'   => [...$periodRows, $blankPeriod],
-            'sequenceRows' => [...$sequenceRows, $this->sequences->blankRow()],
-            'errors'       => $errors,
+            'centre'        => $centre,
+            'calendar'      => $calendar,
+            'values'        => $values,
+            'dateRows'      => [...$dateRows, $this->dates->blankRow(), $this->dates->blankRow()],
+            'periodRows'    => [...$periodRows, $this->periods->blankRow()],
+            'sequenceRows'  => [...$sequenceRows, $this->sequences->blankRow()],
+            'errors'        => $errors,
             'academicYears' => $this->academicYears->findByCentreOrderedByName($centre),
-            'modes'        => PrintableCalendarPeriodMode::cases(),
-            'orientations' => PrintableCalendarOrientation::cases(),
+            'modes'         => PrintableCalendarPeriodMode::cases(),
+            'orientations'  => PrintableCalendarOrientation::cases(),
         ], new Response(status: $errors === [] ? 200 : 422));
     }
 
@@ -1046,43 +585,6 @@ class CalendarGeneratorController extends AbstractController
         if (!$this->isCsrfTokenValid($id, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
         }
-    }
-
-    private static function validColor(string $value): bool
-    {
-        return preg_match(self::COLOR_PATTERN, $value) === 1;
-    }
-
-    private static function parseDate(string $value): ?\DateTimeImmutable
-    {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date === false ? null : $date;
-    }
-
-    /** "4,5" or "4.5" → 4.5; anything else → null. */
-    private static function parseNumber(string $text): ?float
-    {
-        $text = str_replace([' ', ','], ['', '.'], trim($text));
-
-        return $text !== '' && is_numeric($text) ? (float) $text : null;
-    }
-
-    /** @param array<int, ?float> $weekdayHours */
-    private static function hasPositiveHours(array $weekdayHours): bool
-    {
-        foreach ($weekdayHours as $hours) {
-            if ($hours !== null && $hours > 0.0) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static function number(?float $value): string
-    {
-        return $value === null ? '' : NumberLabel::format($value);
     }
 
     private function slug(string $text): string

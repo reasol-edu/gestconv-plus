@@ -27,9 +27,7 @@ final class PrintableCalendarSequenceForm
     public const string DEFAULT_COLOR_A = '#bfdbfe';
     public const string DEFAULT_COLOR_B = '#fde68a';
 
-    private const string COLOR_PATTERN = '/^#[0-9a-fA-F]{6}$/';
-
-    private const array WEEKDAY_KEYS = [1 => 'mondayHours', 2 => 'tuesdayHours', 3 => 'wednesdayHours', 4 => 'thursdayHours', 5 => 'fridayHours'];
+    private const array WEEKDAY_KEYS = PrintableCalendarInput::WEEKDAY_KEYS;
 
     public function __construct(
         private readonly TranslatorInterface $translator,
@@ -51,16 +49,16 @@ final class PrintableCalendarSequenceForm
     public function preview(AcademicYear $year, string $startDate, array $weekdayHours, array $itemHours, array $excludedDates = []): array
     {
         $none  = ['items' => array_map(static fn (string $hours): ?string => null, $itemHours), 'summary' => null, 'warning' => null];
-        $start = self::parseDate(trim($startDate));
-        $week  = array_map(static fn (string $hours): ?float => self::parseNumber($hours), $weekdayHours);
-        if ($start === null || !self::hasPositiveHours($week)) {
+        $start = PrintableCalendarInput::parseDate(trim($startDate));
+        $week  = array_map(static fn (string $hours): ?float => PrintableCalendarInput::parseNumber($hours), $weekdayHours);
+        if ($start === null || !PrintableCalendarInput::hasPositiveHours($week)) {
             return $none;
         }
 
         // Only the items with valid hours take part; each keeps its position in the list.
         $valid = [];
         foreach ($itemHours as $i => $text) {
-            $hours = self::parseNumber($text);
+            $hours = PrintableCalendarInput::parseNumber($text);
             if ($hours !== null && $hours > 0.0) {
                 $valid[$i] = $hours;
             }
@@ -119,7 +117,7 @@ final class PrintableCalendarSequenceForm
                 'showHours'          => $sequence->isShowHours() ? '1' : '',
                 'showJourneySummary' => $sequence->isShowJourneySummary() ? '1' : '',
                 'excludePeriods'     => $sequence->isExcludePeriods() ? '1' : '',
-            ] + array_map(self::number(...), array_combine(array_values(self::WEEKDAY_KEYS), $sequence->weekdayHours()));
+            ] + array_map(PrintableCalendarInput::number(...), array_combine(array_values(self::WEEKDAY_KEYS), $sequence->weekdayHours()));
             $row['items'] = array_map(
                 static fn (PrintableCalendarSequenceItem $item): array => ['description' => $item->getDescription(), 'hours' => NumberLabel::format($item->getHours())],
                 array_values($sequence->getItems()->toArray()),
@@ -176,7 +174,7 @@ final class PrintableCalendarSequenceForm
             $paste = \is_string($raw['paste'] ?? null) ? $raw['paste'] : '';
             foreach ($this->parsePaste($paste) as $line) {
                 $items[] = $line;
-                $itemError = $itemError || self::parseNumber($line['hours']) === null;
+                $itemError = $itemError || PrintableCalendarInput::parseNumber($line['hours']) === null;
             }
             $row['items'] = $items;
 
@@ -187,8 +185,8 @@ final class PrintableCalendarSequenceForm
             }
             $rows[] = $row;
 
-            $startDate = self::parseDate($row['startDate']);
-            if ($row['name'] === '' || mb_strlen($row['name']) > 255 || $startDate === null || !self::validColor($row['colorA']) || !self::validColor($row['colorB'])) {
+            $startDate = PrintableCalendarInput::parseDate($row['startDate']);
+            if ($row['name'] === '' || mb_strlen($row['name']) > 255 || $startDate === null || !PrintableCalendarInput::validColor($row['colorA']) || !PrintableCalendarInput::validColor($row['colorB'])) {
                 $errors['sequences'] = $this->t('form.error.sequence_fields');
 
                 continue;
@@ -196,9 +194,9 @@ final class PrintableCalendarSequenceForm
 
             $weekdayHours = [];
             foreach (self::WEEKDAY_KEYS as $iso => $field) {
-                $weekdayHours[$iso] = self::parseNumber($row[$field]);
+                $weekdayHours[$iso] = PrintableCalendarInput::parseNumber($row[$field]);
             }
-            if (!self::hasPositiveHours($weekdayHours)) {
+            if (!PrintableCalendarInput::hasPositiveHours($weekdayHours)) {
                 $errors['sequences'] = $this->t('form.error.sequence_hours');
 
                 continue;
@@ -207,7 +205,7 @@ final class PrintableCalendarSequenceForm
             $parsedItems = [];
             $valid       = $items !== [] && !$itemError;
             foreach ($items as $item) {
-                $hours = self::parseNumber($item['hours']);
+                $hours = PrintableCalendarInput::parseNumber($item['hours']);
                 if ($item['description'] === '' || mb_strlen($item['description']) > 255 || $hours === null || $hours <= 0.0) {
                     $valid = false;
 
@@ -335,11 +333,11 @@ final class PrintableCalendarSequenceForm
                 return null;
             }
             $name      = \is_string($s['name'] ?? null) ? trim($s['name']) : '';
-            $startDate = \is_string($s['startDate'] ?? null) ? self::parseDate($s['startDate']) : null;
+            $startDate = \is_string($s['startDate'] ?? null) ? PrintableCalendarInput::parseDate($s['startDate']) : null;
             $colorA    = $s['colorA'] ?? null;
             $colorB    = $s['colorB'] ?? null;
             if ($name === '' || mb_strlen($name) > 255 || $startDate === null
-                || !\is_string($colorA) || !self::validColor($colorA) || !\is_string($colorB) || !self::validColor($colorB)) {
+                || !\is_string($colorA) || !PrintableCalendarInput::validColor($colorA) || !\is_string($colorB) || !PrintableCalendarInput::validColor($colorB)) {
                 return null;
             }
             foreach (['showHours', 'showJourneySummary', 'excludePeriods'] as $flag) {
@@ -356,7 +354,7 @@ final class PrintableCalendarSequenceForm
                 }
                 $weekdayHours[$iso] = $value === null ? null : (float) $value;
             }
-            if (!self::hasPositiveHours($weekdayHours) || !\is_array($s['items'] ?? null) || $s['items'] === []) {
+            if (!PrintableCalendarInput::hasPositiveHours($weekdayHours) || !\is_array($s['items'] ?? null) || $s['items'] === []) {
                 return null;
             }
 
@@ -447,40 +445,4 @@ final class PrintableCalendarSequenceForm
         return $this->translator->trans($key, [], 'utilities');
     }
 
-    private static function validColor(string $value): bool
-    {
-        return preg_match(self::COLOR_PATTERN, $value) === 1;
-    }
-
-    private static function parseDate(string $value): ?\DateTimeImmutable
-    {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date === false ? null : $date;
-    }
-
-    /** "4,5" or "4.5" → 4.5; anything else → null. */
-    private static function parseNumber(string $text): ?float
-    {
-        $text = str_replace([' ', ','], ['', '.'], trim($text));
-
-        return $text !== '' && is_numeric($text) ? (float) $text : null;
-    }
-
-    /** @param array<int, ?float> $weekdayHours */
-    private static function hasPositiveHours(array $weekdayHours): bool
-    {
-        foreach ($weekdayHours as $hours) {
-            if ($hours !== null && $hours > 0.0) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static function number(?float $value): string
-    {
-        return $value === null ? '' : NumberLabel::format($value);
-    }
 }
