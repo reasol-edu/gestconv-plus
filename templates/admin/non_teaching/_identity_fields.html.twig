@@ -1,0 +1,8 @@
+{# Nombre, apellidos, usuario y correo de una cuenta de personal no docente (desde el centro y desde Administración). Variables: values, errors. #}
+{% import 'admin/non_teaching/_macros.html.twig' as f %}
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {{ f.field('first_name', 'first_name', 'teacher.field.first_name'|trans({}, 'admin'), values.first_name, errors) }}
+                {{ f.field('last_name', 'last_name', 'teacher.field.last_name'|trans({}, 'admin'), values.last_name, errors) }}
+            </div>
+            {{ f.field('username', 'username', 'teacher.field.username'|trans({}, 'admin'), values.username, errors, 'text', true, 'username') }}
+            {{ f.field('email', 'email', 'teacher.field.email'|trans({}, 'admin'), values.email, errors, 'email') }}
