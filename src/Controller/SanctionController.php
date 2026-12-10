@@ -25,11 +25,9 @@ use App\Security\Voter\SanctionVoter;
 use App\Service\ActivityLogService;
 use App\Service\EntityChangeTracker;
 use App\Service\IncidentEmailNotifier;
-use App\Service\AppSettingsInterface;
 use App\Service\ObservationFormHandler;
 use App\Service\NonWorkingDayChecker;
-use App\Service\PdfHeaderBuilder;
-use App\Service\PdfRenderer;
+use App\Service\Pdf\SanctionPdf;
 use App\Service\SanctionFormHandler;
 use App\Service\SanctionShareCode;
 use App\Service\TenantContext;
@@ -77,9 +75,7 @@ class SanctionController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ActivityLogService $activityLog,
         private readonly EntityChangeTracker $changeTracker,
-        private readonly PdfRenderer $pdfRenderer,
-        private readonly PdfHeaderBuilder $pdfHeaderBuilder,
-        private readonly AppSettingsInterface $settings,
+        private readonly SanctionPdf $sanctionPdf,
         private readonly SanctionFormHandler $formHandler,
         private readonly ObservationFormHandler $observationHandler,
         private readonly NonWorkingDayChecker $nonWorkingDayChecker,
@@ -225,43 +221,13 @@ class SanctionController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $this->sanctions->preloadReportDetails($sanction);
-
         $this->denyAccessUnlessGranted(SanctionVoter::VIEW, $sanction);
 
-        $reports = $sanction->getReports()->toArray();
-
-        $placeholders = [
-            'title'         => $this->translator->trans('pdf.sanction.title', [], 'admin'),
-            'student_name'  => $sanction->getStudent()->getName()->full(),
-            'group_name'    => $sanction->getGroup()->getName(),
-            'centre_name'   => $centre->getName(),
-            'academic_year' => $sanction->getAcademicYear()->getName(),
-        ];
-
-        $header = $this->pdfHeaderBuilder->build($centre, $placeholders);
-        $footer = $this->pdfHeaderBuilder->closing($centre, $placeholders);
-
-        return $this->pdfRenderer->render(
-            'pdf/sanction.html.twig',
-            [
-                'centre'                  => $centre,
-                'sanction'                => $sanction,
-                'history'                 => $this->communications->findBySanction($sanction),
-                'observations'            => $this->sanctionObservations->findBySanction($sanction),
-                'observationsByReport'    => $this->reportObservations->findByIncidentReports($reports),
-                'communicationsByReport'  => $this->communications->findByIncidentReports($reports),
-                'footerHtml'              => $footer,
-                'tasksUrl'                => $this->shareUrlForPdf($sanction),
-                'tasksShortUrl'           => $this->generateUrl('app_public_tasks_entry', [], UrlGeneratorInterface::ABSOLUTE_URL),
-            ],
-            $this->translator->trans('sanction.show_title', [], 'admin')
-                . ' — ' . $sanction->getStudent()->getName()->getLastName() . ', ' . $sanction->getStudent()->getName()->getFirstName(),
-            sprintf('sancion-%s.pdf', substr($sanction->getId()->toRfc4122(), 0, 8)),
-            header: $header,
-            draftWatermark: !$sanction->isNotified() && $this->settings->getForCentre('reports.draft_watermark_enabled', $centre) === true,
-            centre: $centre,
-            reportType: 'sanction',
+        return $this->sanctionPdf->render(
+            $sanction,
+            $centre,
+            $this->shareUrlForPdf($sanction),
+            $this->generateUrl('app_public_tasks_entry', [], UrlGeneratorInterface::ABSOLUTE_URL),
         );
     }
 

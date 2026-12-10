@@ -25,11 +25,9 @@ use App\Security\Voter\IncidentReportVoter;
 use App\Service\ActivityLogService;
 use App\Service\EntityChangeTracker;
 use App\Service\IncidentEmailNotifier;
-use App\Service\AppSettingsInterface;
 use App\Service\IncidentReportFormHandler;
 use App\Service\ObservationFormHandler;
-use App\Service\PdfHeaderBuilder;
-use App\Service\PdfRenderer;
+use App\Service\Pdf\IncidentReportPdf;
 use App\Service\QuickStudentSelection;
 use App\Service\StudentConductContext;
 use App\Service\TenantContext;
@@ -76,9 +74,7 @@ class IncidentReportController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ActivityLogService $activityLog,
         private readonly EntityChangeTracker $changeTracker,
-        private readonly PdfRenderer $pdfRenderer,
-        private readonly PdfHeaderBuilder $pdfHeaderBuilder,
-        private readonly AppSettingsInterface $settings,
+        private readonly IncidentReportPdf $reportPdf,
         private readonly IncidentReportFormHandler $formHandler,
         private readonly ObservationFormHandler $observationHandler,
         private readonly ClockInterface $clock,
@@ -423,34 +419,7 @@ class IncidentReportController extends AbstractController
 
         $this->denyAccessUnlessGranted(IncidentReportVoter::VIEW, $report);
 
-        $placeholders = [
-            'title'         => $this->translator->trans('pdf.incident_report.title', [], 'admin'),
-            'report_nr'     => $report->getNumber(),
-            'student_name'  => $report->getStudent()->getName()->full(),
-            'group_name'    => $report->getGroup()->getName(),
-            'centre_name'   => $centre->getName(),
-            'academic_year' => $report->getAcademicYear()->getName(),
-        ];
-
-        $header = $this->pdfHeaderBuilder->build($centre, $placeholders);
-        $footer = $this->pdfHeaderBuilder->closing($centre, $placeholders);
-
-        return $this->pdfRenderer->render(
-            'pdf/incident_report.html.twig',
-            [
-                'centre'       => $centre,
-                'report'       => $report,
-                'observations' => $this->observations->findByIncidentReport($report),
-                'history'      => $this->communications->findByIncidentReport($report),
-                'footerHtml'   => $footer,
-            ],
-            $this->translator->trans('incident.show_ref', ['%number%' => $report->getNumber()], 'admin'),
-            sprintf('parte-%d.pdf', $report->getNumber()),
-            header: $header,
-            draftWatermark: !$report->isNotified() && $this->settings->getForCentre('reports.draft_watermark_enabled', $centre) === true,
-            centre: $centre,
-            reportType: 'incident',
-        );
+        return $this->reportPdf->render($report, $centre);
     }
 
     #[Route('/{id}/observaciones', name: 'app_incidents_add_observation', methods: ['POST'])]

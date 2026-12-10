@@ -18,13 +18,10 @@ use App\Entity\SettingDefinition;
 use App\Entity\SettingType;
 use App\Entity\Student;
 use App\Entity\Teacher;
-use App\Repository\CommunicationRepository;
-use App\Repository\IncidentReportObservationRepository;
-use App\Repository\SanctionObservationRepository;
 use App\Service\AppSettingsInterface;
 use App\Service\IncidentEmailNotifier;
-use App\Service\PdfHeaderBuilder;
-use App\Service\PdfRenderer;
+use App\Service\Pdf\IncidentReportPdf;
+use App\Service\Pdf\SanctionPdf;
 use App\Tests\Integration\RepositoryTestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -583,6 +580,47 @@ class IncidentEmailNotifierTest extends RepositoryTestCase
         self::assertEmailAttachmentCount($this->sentMessage(0), 1);
     }
 
+    /** @return iterable<string, array{bool}> */
+    public static function watermarkSetting(): iterable
+    {
+        yield 'marca activada' => [true];
+        yield 'marca desactivada' => [false];
+    }
+
+    /**
+     * El PDF de un parte sin notificar (el que se adjunta al aviso de parte creado) lleva la marca «BORRADOR» solo si el centro la
+     * tiene activada, igual que la descarga desde la ficha: los dos salen de IncidentReportPdf.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('watermarkSetting')]
+    public function testTheAttachedReportPdfFollowsTheDraftWatermarkSetting(bool $enabled): void
+    {
+        [$report, $centre] = $this->makeScenario('attach.watermark.' . (int) $enabled);
+        $this->setBooleanSetting('reports.draft_watermark_enabled', $centre, $enabled);
+
+        $captured = null;
+        $renderer = $this->createStub(\App\Service\PdfRenderer::class);
+        $renderer->method('render')->willReturnCallback(
+            static function (string $template, array $context, string $title, string $filename, bool $inline, mixed $header, bool $draftWatermark) use (&$captured): \Symfony\Component\HttpFoundation\Response {
+                $captured = $draftWatermark;
+
+                return new \Symfony\Component\HttpFoundation\Response('%PDF');
+            },
+        );
+        $pdf = new IncidentReportPdf(
+            $renderer,
+            self::getContainer()->get(\App\Service\PdfHeaderBuilder::class),
+            self::getContainer()->get(\App\Repository\IncidentReportObservationRepository::class),
+            self::getContainer()->get(\App\Repository\CommunicationRepository::class),
+            self::getContainer()->get(AppSettingsInterface::class),
+            self::getContainer()->get(TranslatorInterface::class),
+        );
+
+        $pdf->render($report, $centre);
+
+        self::assertFalse($report->isNotified());
+        self::assertSame($enabled, $captured);
+    }
+
     public function testReportAttachPdfSettingDoesNotAffectNotificationLog(): void
     {
         [$report, $centre, , $creator] = $this->makeScenario('attach.log');
@@ -821,11 +859,8 @@ class IncidentEmailNotifierTest extends RepositoryTestCase
             self::getContainer()->get(TranslatorInterface::class),
             self::getContainer()->get(LoggerInterface::class),
             $this->em,
-            self::getContainer()->get(PdfRenderer::class),
-            self::getContainer()->get(PdfHeaderBuilder::class),
-            self::getContainer()->get(IncidentReportObservationRepository::class),
-            self::getContainer()->get(SanctionObservationRepository::class),
-            self::getContainer()->get(CommunicationRepository::class),
+            self::getContainer()->get(IncidentReportPdf::class),
+            self::getContainer()->get(SanctionPdf::class),
             self::getContainer()->get(ClockInterface::class),
             'no-responder@ejemplo.local',
             'GestConv+',

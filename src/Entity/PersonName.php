@@ -50,8 +50,15 @@ class PersonName
         return $this;
     }
 
+    /** «Nombre Apellidos»: para dirigirse a la persona (correos, documentos). */
     public function full(): string
     {
         return $this->firstName . ' ' . $this->lastName;
+    }
+
+    /** «Apellidos, Nombre»: para listas ordenadas por apellido (desplegables, listados, exportaciones). */
+    public function sortable(): string
+    {
+        return $this->lastName . ', ' . $this->firstName;
     }
 }

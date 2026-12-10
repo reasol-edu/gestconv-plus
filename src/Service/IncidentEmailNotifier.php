@@ -18,9 +18,8 @@ use App\Entity\SanctionTask;
 use App\Entity\Student;
 use App\Entity\Teacher;
 use App\Entity\TimeSlot;
-use App\Repository\CommunicationRepository;
-use App\Repository\IncidentReportObservationRepository;
-use App\Repository\SanctionObservationRepository;
+use App\Service\Pdf\IncidentReportPdf;
+use App\Service\Pdf\SanctionPdf;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -52,11 +51,8 @@ final class IncidentEmailNotifier
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $logger,
         private readonly EntityManagerInterface $em,
-        private readonly PdfRenderer $pdfRenderer,
-        private readonly PdfHeaderBuilder $pdfHeaderBuilder,
-        private readonly IncidentReportObservationRepository $observations,
-        private readonly SanctionObservationRepository $sanctionObservations,
-        private readonly CommunicationRepository $communications,
+        private readonly IncidentReportPdf $reportPdf,
+        private readonly SanctionPdf $sanctionPdf,
         private readonly ClockInterface $clock,
         #[Autowire(env: 'MAILER_FROM')]
         private readonly string $fromAddress,
@@ -762,41 +758,10 @@ final class IncidentEmailNotifier
             return null;
         }
 
-        $placeholders = [
-            'title'         => $this->translator->trans('pdf.incident_report.title', [], 'admin'),
-            'report_nr'     => $report->getNumber(),
-            'student_name'  => $this->fullName($report->getStudent()),
-            'group_name'    => $report->getGroup()->getName(),
-            'centre_name'   => $centre->getName(),
-            'academic_year' => $report->getAcademicYear()->getName(),
-        ];
-
-        $header = $this->pdfHeaderBuilder->build($centre, $placeholders);
-        $footer = $this->pdfHeaderBuilder->closing($centre, $placeholders);
-
-        $filename = sprintf('parte-%d.pdf', $report->getNumber());
-
-        $response = $this->pdfRenderer->render(
-            'pdf/incident_report.html.twig',
-            [
-                'centre'       => $centre,
-                'report'       => $report,
-                'observations' => $this->observations->findByIncidentReport($report),
-                'history'      => $this->communications->findByIncidentReport($report),
-                'footerHtml'   => $footer,
-            ],
-            $this->translator->trans('incident.show_ref', ['%number%' => $report->getNumber()], 'admin'),
-            $filename,
-            header: $header,
-            draftWatermark: !$report->isNotified(),
-            centre: $centre,
-            reportType: 'incident',
-        );
-
-        $content = $response->getContent();
+        $content = $this->reportPdf->render($report, $centre)->getContent();
         \assert(is_string($content));
 
-        return new DataPart($content, $filename, 'application/pdf');
+        return new DataPart($content, $this->reportPdf->filename($report), 'application/pdf');
     }
 
     /** Builds the sanction's PDF as an email attachment, or null if the setting is disabled. */
@@ -806,45 +771,10 @@ final class IncidentEmailNotifier
             return null;
         }
 
-        $reports = $sanction->getReports()->toArray();
-
-        $placeholders = [
-            'title'         => $this->translator->trans('pdf.sanction.title', [], 'admin'),
-            'student_name'  => $this->fullName($sanction->getStudent()),
-            'group_name'    => $sanction->getGroup()->getName(),
-            'centre_name'   => $centre->getName(),
-            'academic_year' => $sanction->getAcademicYear()->getName(),
-        ];
-
-        $header = $this->pdfHeaderBuilder->build($centre, $placeholders);
-        $footer = $this->pdfHeaderBuilder->closing($centre, $placeholders);
-
-        $filename = sprintf('sancion-%s.pdf', substr($sanction->getId()->toRfc4122(), 0, 8));
-
-        $response = $this->pdfRenderer->render(
-            'pdf/sanction.html.twig',
-            [
-                'centre'                 => $centre,
-                'sanction'               => $sanction,
-                'history'                => $this->communications->findBySanction($sanction),
-                'observations'           => $this->sanctionObservations->findBySanction($sanction),
-                'observationsByReport'   => $this->observations->findByIncidentReports($reports),
-                'communicationsByReport' => $this->communications->findByIncidentReports($reports),
-                'footerHtml'             => $footer,
-            ],
-            $this->translator->trans('sanction.show_title', [], 'admin')
-                . ' — ' . $sanction->getStudent()->getName()->getLastName() . ', ' . $sanction->getStudent()->getName()->getFirstName(),
-            $filename,
-            header: $header,
-            draftWatermark: !$sanction->isNotified(),
-            centre: $centre,
-            reportType: 'sanction',
-        );
-
-        $content = $response->getContent();
+        $content = $this->sanctionPdf->render($sanction, $centre)->getContent();
         \assert(is_string($content));
 
-        return new DataPart($content, $filename, 'application/pdf');
+        return new DataPart($content, $this->sanctionPdf->filename($sanction), 'application/pdf');
     }
 
     private function send(EducationalCentre $centre, Teacher $recipient, string $eventKey, TemplatedEmail $email): bool
