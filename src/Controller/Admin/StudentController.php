@@ -6,12 +6,10 @@ namespace App\Controller\Admin;
 
 use App\Controller\TranslatorTrait;
 use App\Controller\PastYearGuardTrait;
-use App\Entity\Course;
 use App\Entity\EducationalCentre;
 use App\Entity\Group;
 use App\Entity\PersonName;
 use App\Entity\Student;
-use App\Repository\CourseRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\GroupRepository;
 use App\Repository\StudentRepository;
@@ -19,6 +17,7 @@ use App\Service\ActivityLogService;
 use App\Service\CsvReader;
 use App\Service\EntityChangeTracker;
 use App\Service\PendingImportStore;
+use App\Service\StudentImporter;
 use App\Service\TenantContext;
 use App\Service\UploadLimits;
 use Doctrine\ORM\EntityManagerInterface;
@@ -50,7 +49,6 @@ class StudentController extends AbstractController
         private readonly EducationalCentreRepository $centres,
         private readonly StudentRepository $students,
         private readonly GroupRepository $groups,
-        private readonly CourseRepository $courses,
         private readonly TranslatorInterface $translator,
         private readonly TenantContext $tenantContext,
         private readonly CsvReader $csvReader,
@@ -58,6 +56,7 @@ class StudentController extends AbstractController
         private readonly EntityChangeTracker $changeTracker,
         private readonly UploadLimits $uploadLimits,
         private readonly PendingImportStore $pendingImports,
+        private readonly StudentImporter $importer,
     ) {}
 
     private const IMPORT_KIND = 'students';
@@ -278,69 +277,19 @@ class StudentController extends AbstractController
                 return $this->redirectToRoute('app_centre_students_import', ['centreId' => $centre->getId()]);
             }
 
-            $allowedGroupIds = [];
-            foreach ($request->request->all('groups') as $gid) {
-                if (is_string($gid) && $gid !== '') {
-                    $allowedGroupIds[] = $gid;
+            // Los grupos nuevos elegidos en la vista previa: los que no tenían duda y, de los ambiguos, el curso que se ha elegido.
+            $conflictChoices = [];
+            $conflictCourses = $request->request->all('conflict_group_courses');
+            foreach ($request->request->all('conflict_group_names') as $i => $groupName) {
+                $courseName = $conflictCourses[$i] ?? null;
+                if (is_string($groupName) && is_string($courseName)) {
+                    $conflictChoices[] = ['group' => $groupName, 'course' => $courseName];
                 }
             }
+            $created = $this->importer->createGroups($centre, $this->stringList($request->request->all('new_groups')), $conflictChoices);
 
-            $year          = $centre->getActiveAcademicYear();
-            $coursesByName = $this->buildCoursesByName($centre);
-
-            // Create new courses/groups from unambiguous new groups
-            foreach ($request->request->all('new_groups') as $key) {
-                if (!is_string($key) || $key === '') {
-                    continue;
-                }
-                $parts = explode('|||', $key, 2);
-                if (count($parts) !== 2) {
-                    continue;
-                }
-                [$courseName, $groupName] = $parts;
-                $courseLower = mb_strtolower($courseName);
-                $course = $coursesByName[$courseLower] ?? null;
-                if ($course === null && $year !== null) {
-                    $course = (new Course())->setName($courseName)->setAcademicYear($year);
-                    $this->em->persist($course);
-                    $coursesByName[$courseLower] = $course;
-                }
-                if ($course !== null) {
-                    $group = (new Group())->setName($groupName)->setCourse($course);
-                    $this->em->persist($group);
-                    $allowedGroupIds[] = $group->getId()->toRfc4122();
-                }
-            }
-
-            // Resolve conflict groups: user chose a course for each ambiguous group name
-            $cgNames   = $request->request->all('conflict_group_names');
-            $cgCourses = $request->request->all('conflict_group_courses');
-            foreach (array_keys($cgNames) as $i) {
-                $groupName  = is_string($cgNames[$i])                              ? trim($cgNames[$i])   : '';
-                $courseName = isset($cgCourses[$i]) && is_string($cgCourses[$i]) ? trim($cgCourses[$i]) : '';
-                if ($groupName === '' || $courseName === '') {
-                    continue;
-                }
-                $courseLower = mb_strtolower($courseName);
-                $course = $coursesByName[$courseLower] ?? null;
-                if ($course === null && $year !== null) {
-                    $course = (new Course())->setName($courseName)->setAcademicYear($year);
-                    $this->em->persist($course);
-                    $coursesByName[$courseLower] = $course;
-                }
-                if ($course !== null) {
-                    $group = (new Group())->setName($groupName)->setCourse($course);
-                    $this->em->persist($group);
-                    $allowedGroupIds[] = $group->getId()->toRfc4122();
-                }
-            }
-            $this->em->flush();
-
-            $groupsByName  = $this->buildGroupsByName($centre);
-            $coursesByName = $this->buildCoursesByName($centre);
-            $rows          = $this->csvReader->parse($content)['rows'];
-            $studentsById  = $this->buildStudentsByStudentId($rows);
-            $result        = $this->processCsvImport($rows, $groupsByName, $coursesByName, $studentsById, dryRun: false, allowedGroupIds: $allowedGroupIds);
+            $rows   = $this->csvReader->parse($content)['rows'];
+            $result = $this->importer->import($centre, $rows, [...$this->stringList($request->request->all('groups')), ...$created]);
             $this->em->flush();
 
             $this->activityLog->log('student.imported', [
@@ -380,17 +329,13 @@ class StudentController extends AbstractController
             return $this->render('admin/student/import.html.twig', ['centre' => $centre]);
         }
 
-        $required = ['Estado Matrícula', 'Nº Id. Escolar', 'Primer apellido', 'Segundo apellido', 'Nombre', 'Unidad', 'Curso'];
-        $missing  = $this->csvReader->findMissingColumn($parsed['headers'], $required);
+        $missing = $this->csvReader->findMissingColumn($parsed['headers'], StudentImporter::REQUIRED_COLUMNS);
         if ($missing !== null) {
             $this->addFlash('error', $this->t('students.import.error.missing_column') . ' «' . $missing . '»');
             return $this->render('admin/student/import.html.twig', ['centre' => $centre]);
         }
 
-        $groupsByName  = $this->buildGroupsByName($centre);
-        $coursesByName = $this->buildCoursesByName($centre);
-        $studentsById  = $this->buildStudentsByStudentId($parsed['rows']);
-        $result        = $this->processCsvImport($parsed['rows'], $groupsByName, $coursesByName, $studentsById, dryRun: true);
+        $result = $this->importer->preview($centre, $parsed['rows']);
 
         $importId = $this->pendingImports->save($request->getSession(), self::IMPORT_KIND, $content);
 
@@ -406,220 +351,6 @@ class StudentController extends AbstractController
         ]);
     }
 
-    /**
-     * @param list<array<string, string>> $rows
-     * @param array<string, Group>        $groupsByName    Keyed by mb_strtolower(name)
-     * @param array<string, Course>       $coursesByName   Keyed by mb_strtolower(name)
-     * @param array<string, Student>      $studentsById    Keyed by studentId, see {@see buildStudentsByStudentId()}
-     * @param list<string>|null           $allowedGroupIds RFC4122 UUIDs; null = all (dry-run)
-     * @return array{
-     *   created: int,
-     *   updated: int,
-     *   skipped: int,
-     *   newCourses: array<string, array{courseName: string, isNew: bool, groups: array<string, array{key: string, groupName: string, created: int, updated: int}>}>,
-     *   existingGroupStats: array<string, array{group: Group, name: string, courseName: string, created: int, updated: int}>,
-     *   conflictGroups: array<string, array{groupName: string, courseNames: list<string>, created: int, updated: int}>
-     * }
-     */
-    private function processCsvImport(
-        array $rows,
-        array $groupsByName,
-        array $coursesByName,
-        array $studentsById,
-        bool $dryRun,
-        ?array $allowedGroupIds = null,
-    ): array {
-        $created            = 0;
-        $updated            = 0;
-        $skipped            = 0;
-        $newCourses         = [];
-        $existingGroupStats = [];
-        $conflictGroups     = [];
-
-        // Pre-pass: for new groups, collect all course names per group to detect conflicts
-        $groupCourseMap = []; // groupLower => [courseLower => courseName]
-        foreach ($rows as $row) {
-            $gn = $row['Unidad'] ?? '';
-            $cn = $row['Curso']  ?? '';
-            if ($gn === '' || $cn === '') {
-                continue;
-            }
-            $gl = mb_strtolower($gn);
-            if (isset($groupsByName[$gl])) {
-                continue; // existing group — no conflict check needed
-            }
-            $groupCourseMap[$gl][mb_strtolower($cn)] = $cn;
-        }
-        /** @var array<string, array<string, string>> $conflictGroupNames */
-        $conflictGroupNames = array_filter($groupCourseMap, static fn (array $c) => count($c) > 1);
-
-        foreach ($rows as $row) {
-            if (($row['Estado Matrícula'] ?? '') !== '') {
-                $skipped++;
-                continue;
-            }
-
-            $studentId  = $row['Nº Id. Escolar'] ?? '';
-            $firstName  = $row['Nombre'] ?? '';
-            $lastName1  = $row['Primer apellido'] ?? '';
-            $lastName2  = $row['Segundo apellido'] ?? '';
-            $groupName  = $row['Unidad'] ?? '';
-            $courseName = $row['Curso'] ?? '';
-
-            if ($studentId === '' || $firstName === '' || $lastName1 === '') {
-                $skipped++;
-                continue;
-            }
-
-            $lastName = $lastName2 !== '' ? $lastName1 . ' ' . $lastName2 : $lastName1;
-            $group    = $groupName  !== '' ? ($groupsByName[mb_strtolower($groupName)]   ?? null) : null;
-            $course   = $courseName !== '' ? ($coursesByName[mb_strtolower($courseName)] ?? null) : null;
-
-            // ── Categorise for preview ────────────────────────────────────────
-            if ($groupName !== '' && $courseName !== '') {
-                $groupLower  = mb_strtolower($groupName);
-                $courseLower = mb_strtolower($courseName);
-
-                if ($group === null) {
-                    if (isset($conflictGroupNames[$groupLower])) {
-                        // Same group name appears under multiple course names → user must resolve
-                        if (!isset($conflictGroups[$groupLower])) {
-                            $conflictGroups[$groupLower] = [
-                                'groupName'   => $groupName,
-                                'courseNames' => array_values($conflictGroupNames[$groupLower]),
-                                'created'     => 0,
-                                'updated'     => 0,
-                            ];
-                        }
-                    } else {
-                        // New group with a single unambiguous course
-                        $planKey = $courseName . '|||' . $groupName;
-                        if (!isset($newCourses[$courseLower])) {
-                            $newCourses[$courseLower] = [
-                                'courseName' => $courseName,
-                                'isNew'      => $course === null,
-                                'groups'     => [],
-                            ];
-                        }
-                        if (!isset($newCourses[$courseLower]['groups'][$planKey])) {
-                            $newCourses[$courseLower]['groups'][$planKey] = [
-                                'key'       => $planKey,
-                                'groupName' => $groupName,
-                                'created'   => 0,
-                                'updated'   => 0,
-                            ];
-                        }
-                    }
-                } else {
-                    $gId = $group->getId()->toRfc4122();
-                    if (!isset($existingGroupStats[$gId])) {
-                        $existingGroupStats[$gId] = [
-                            'group'      => $group,
-                            'name'       => $group->getName(),
-                            'courseName' => $group->getCourse()->getName(),
-                            'created'    => 0,
-                            'updated'    => 0,
-                        ];
-                    }
-                }
-            }
-
-            // ── Skip logic (real run only) ────────────────────────────────────
-            if (!$dryRun && $allowedGroupIds !== null) {
-                if ($groupName !== '' && $group === null) {
-                    $skipped++;
-                    continue;
-                }
-                if ($group !== null && !in_array($group->getId()->toRfc4122(), $allowedGroupIds, true)) {
-                    $skipped++;
-                    continue;
-                }
-            }
-
-            $existing = $studentsById[$studentId] ?? null;
-            $isNew    = $existing === null;
-
-            if (!$dryRun) {
-                if ($isNew) {
-                    $student = new Student(new PersonName($firstName, $lastName));
-                    $student->setStudentId($studentId);
-                    $this->em->persist($student);
-                    $studentsById[$studentId] = $student;
-                    $created++;
-                } else {
-                    $existing->setName(new PersonName($firstName, $lastName));
-                    $updated++;
-                    $student = $existing;
-                }
-
-                $col = static fn (string $name): string => $row[$name] ?? '';
-                $n   = static fn (string $v): ?string   => $v !== '' ? $v : null;
-
-                $t1first = $col('Nombre Primer tutor');
-                $t1last  = trim($col('Primer apellido Primer tutor') . ' ' . $col('Segundo apellido Primer tutor'));
-                if ($t1first !== '' || $t1last !== '') {
-                    $student->setTutorName1($n(trim(implode(', ', array_filter([$t1last, $t1first])))));
-                }
-                $student->setTutorEmail1($n($col('Correo Electrónico Primer tutor')));
-
-                $t2first = $col('Nombre Segundo tutor');
-                $t2last  = trim($col('Primer apellido Segundo tutor') . ' ' . $col('Segundo apellido Segundo tutor'));
-                if ($t2first !== '' || $t2last !== '') {
-                    $student->setTutorName2($n(trim(implode(', ', array_filter([$t2last, $t2first])))));
-                }
-                $student->setTutorEmail2($n($col('Correo Electrónico Segundo tutor')));
-
-                $student->setContactPhone1($n($col('Teléfono Primer tutor')));
-                $student->setContactPhone2($n($col('Teléfono Segundo tutor')));
-                $student->setContactPhone3($n($col('Teléfono')));
-
-                $obs = $col('Observaciones de la matrícula');
-                if ($obs !== '') {
-                    $student->setDetails($obs);
-                }
-
-                if ($group !== null && !$student->getGroups()->contains($group)) {
-                    $student->addGroup($group);
-                }
-            } else {
-                if ($isNew) {
-                    $created++;
-                } else {
-                    $updated++;
-                }
-
-                // Accumulate per-group student counts for preview
-                if ($groupName !== '' && $courseName !== '') {
-                    $planKey     = $courseName . '|||' . $groupName;
-                    $groupLower  = mb_strtolower($groupName);
-                    $courseLower = mb_strtolower($courseName);
-                    if ($group === null) {
-                        if (isset($conflictGroups[$groupLower])) {
-                            $conflictGroups[$groupLower][$isNew ? 'created' : 'updated']++;
-                        } elseif (isset($newCourses[$courseLower]['groups'][$planKey])) {
-                            $newCourses[$courseLower]['groups'][$planKey][$isNew ? 'created' : 'updated']++;
-                        }
-                    } elseif (isset($existingGroupStats[$group->getId()->toRfc4122()])) {
-                        $existingGroupStats[$group->getId()->toRfc4122()][$isNew ? 'created' : 'updated']++;
-                    }
-                }
-            }
-        }
-
-        ksort($newCourses);
-        ksort($conflictGroups);
-        uasort($existingGroupStats, static fn ($a, $b) => strcmp($a['name'], $b['name']));
-
-        return [
-            'created'            => $created,
-            'updated'            => $updated,
-            'skipped'            => $skipped,
-            'newCourses'         => $newCourses,
-            'existingGroupStats' => $existingGroupStats,
-            'conflictGroups'     => $conflictGroups,
-        ];
-    }
-
     /** @param array{created: int, updated: int, skipped: int} $result */
     private function buildImportFlash(array $result): void
     {
@@ -630,47 +361,15 @@ class StudentController extends AbstractController
         ], 'admin'));
     }
 
-    /** @return array<string, Group> Keyed by mb_strtolower(name) */
-    private function buildGroupsByName(EducationalCentre $centre): array
-    {
-        $map = [];
-        foreach ($this->groups->findByActiveYearOfCentreOrderedByName($centre) as $group) {
-            $map[mb_strtolower($group->getName())] = $group;
-        }
-
-        return $map;
-    }
-
     /**
-     * @param list<array<string, string>> $rows
-     * @return array<string, Student> Keyed by studentId
+     * Los textos no vacíos de una lista que llega del formulario.
+     *
+     * @param array<array-key, mixed> $values
+     * @return list<string>
      */
-    private function buildStudentsByStudentId(array $rows): array
+    private function stringList(array $values): array
     {
-        $studentIds = [];
-        foreach ($rows as $row) {
-            $studentId = $row['Nº Id. Escolar'] ?? '';
-            if ($studentId !== '') {
-                $studentIds[] = $studentId;
-            }
-        }
-
-        return $this->students->findByStudentIds(array_values(array_unique($studentIds)));
-    }
-
-    /** @return array<string, Course> */
-    private function buildCoursesByName(EducationalCentre $centre): array
-    {
-        $year = $centre->getActiveAcademicYear();
-        if ($year === null) {
-            return [];
-        }
-        $map = [];
-        foreach ($this->courses->findByAcademicYearOrdered($year) as $course) {
-            $map[mb_strtolower($course->getName())] = $course;
-        }
-
-        return $map;
+        return array_values(array_filter($values, static fn (mixed $v): bool => is_string($v) && $v !== ''));
     }
 
     #[Route('/{id}/eliminar', name: 'app_centre_students_delete', methods: ['POST'])]

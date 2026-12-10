@@ -651,6 +651,58 @@ class StudentControllerTest extends ControllerTestCase
         self::assertSame($groupId1, $groupId2, 'Ambos alumnos deben estar en el mismo grupo "A"');
     }
 
+    public function testImportPutsEachStudentInTheGroupOfItsCourseWhenTwoGroupsShareAName(): void
+    {
+        [$admin, $centre, $year] = $this->makeCentreWithYear();
+        $centre->setActiveAcademicYear($year);
+        [$course1, $group1] = $this->makeCourseWithGroup($year, 'A', '1º ESO');
+        [$course2, $group2] = $this->makeCourseWithGroup($year, 'A', '2º ESO');
+        $this->persist($admin, $centre, $year, $course1, $group1, $course2, $group2);
+        $this->flush();
+        $this->loginAs($admin);
+
+        $centreId = $centre->getId()->toRfc4122();
+        $crawler  = $this->client->request('GET', '/centro/' . $centreId . '/estudiantes/importar');
+        $token    = $crawler->filter('[name="_token"]')->first()->attr('value');
+
+        $csv = implode("\n", [
+            '"Estado Matrícula","Nº Id. Escolar","Primer apellido","Segundo apellido","Nombre","Unidad","Curso","Nombre Primer tutor","Primer apellido Primer tutor","Segundo apellido Primer tutor","Correo Electrónico Primer tutor","Nombre Segundo tutor","Primer apellido Segundo tutor","Segundo apellido Segundo tutor","Correo Electrónico Segundo tutor"',
+            '"","2024-A1","Garcia","Ruiz","Ana","A","1º ESO","Rosa","Ruiz","Gil","rosa@ejemplo.local","Luis","Garcia","Paz","luis@ejemplo.local"',
+            '"","2024-A2","Lopez","","Pedro","A","2º ESO","","","","","","","",""',
+        ]);
+        $tmpFile = tempnam(sys_get_temp_dir(), 'gestconv_test_');
+        file_put_contents($tmpFile, $csv);
+        $previewCrawler = $this->client->request('POST', '/centro/' . $centreId . '/estudiantes/importar', [
+            '_token' => $token,
+        ], ['csv' => new UploadedFile($tmpFile, 'students.csv', 'text/csv', null, true)]);
+        @unlink($tmpFile);
+
+        self::assertResponseIsSuccessful();
+        $this->client->request('POST', '/centro/' . $centreId . '/estudiantes/importar', [
+            'import_confirmed' => '1',
+            'import_id'        => $previewCrawler->filter('[name="import_id"]')->first()->attr('value'),
+            '_token'           => $previewCrawler->filter('[name="_token"]')->first()->attr('value'),
+            'groups'           => [$group1->getId()->toRfc4122(), $group2->getId()->toRfc4122()],
+        ]);
+        self::assertResponseRedirects();
+
+        $this->em->clear();
+        $ana   = $this->em->getRepository(Student::class)->findOneBy(['studentId' => '2024-A1']);
+        $pedro = $this->em->getRepository(Student::class)->findOneBy(['studentId' => '2024-A2']);
+        self::assertNotNull($ana);
+        self::assertNotNull($pedro);
+        self::assertSame('1º ESO', $ana->getGroups()->first()->getCourse()->getName());
+        self::assertSame('2º ESO', $pedro->getGroups()->first()->getCourse()->getName());
+        self::assertCount(2, $this->em->getRepository(Group::class)->findBy(['name' => 'A']), 'No se crea ningún grupo más.');
+
+        // Los datos de las familias van a su sitio: primer tutor en el campo 1 y segundo en el 2.
+        self::assertSame('Ruiz Gil, Rosa', $ana->getTutorName1());
+        self::assertSame('rosa@ejemplo.local', $ana->getTutorEmail1());
+        self::assertSame('Garcia Paz, Luis', $ana->getTutorName2());
+        self::assertSame('luis@ejemplo.local', $ana->getTutorEmail2());
+        self::assertNull($pedro->getTutorName1());
+    }
+
     // ── delete ────────────────────────────────────────────────────────────────
 
     public function testDeleteStudentDeletesEntityAndRedirects(): void
