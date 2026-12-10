@@ -29,3 +29,10 @@ when@test:
             public: true
             arguments:
                 $client: '@App\Tests\Support\ReleaseHttpClient'
+        # Los ficheros de las importaciones con vista previa, en la carpeta de caché de pruebas y no en var/tmp del proyecto,
+        # donde quedarían (con datos de prueba) junto a los de la instalación de desarrollo.
+        App\Service\PendingImportStore:
+            autowire: true
+            public: true
+            arguments:
+                $tmpDir: '%kernel.cache_dir%/tmp'
