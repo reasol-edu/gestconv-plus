@@ -15,6 +15,7 @@ use App\Message\NotifyLongExitsMessage;
 use App\Message\PurgeActivityAttachmentsMessage;
 use App\Message\PurgeActivityLogMessage;
 use App\Message\PurgeEmailNotificationLogMessage;
+use App\Message\PurgePendingImportsMessage;
 use App\Message\PurgeSanctionTaskAttachmentsMessage;
 use App\Message\SanctionTaskReminderMessage;
 use App\Message\SendDailyEmailDigestsMessage;
@@ -57,6 +58,8 @@ class Schedule implements ScheduleProviderInterface
                 RecurringMessage::cron('0 6 * * *', new SanctionTaskReminderMessage()),
                 RecurringMessage::cron('30 6 * * 1-5', new IssueOverdueReminderMessage()),
                 RecurringMessage::cron('0 * * * *', new SendDailyEmailDigestsMessage()),
+                // Los ficheros de importación sin confirmar (datos personales) caducan a la hora: se borran sin esperar a otra importación.
+                RecurringMessage::cron('*/15 * * * *', new PurgePendingImportsMessage()),
             )
             ->stateful($this->cache)
             ->processOnlyLastMissedRun(true)
