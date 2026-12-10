@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\AcademicYear;
 use App\Entity\Absence;
 use App\Entity\Teacher;
+use App\Service\DateInput;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query;
@@ -211,20 +212,15 @@ class AbsenceRepository extends ServiceEntityRepository
             $qb->andWhere('t.id = :teacher')->setParameter('teacher', $filters['teacherId'], 'uuid');
         }
 
-        if (!empty($filters['dateFrom'])) {
-            try {
-                $from = new \DateTimeImmutable($filters['dateFrom']);
-                $qb->andWhere('a.endDate >= :dateFrom')->setParameter('dateFrom', $from);
-            } catch (\Exception) {
-            }
+        // Columnas de fecha (sin hora): se compara con el día escrito tal cual.
+        $from = DateInput::parse($filters['dateFrom'] ?? null);
+        if ($from !== null) {
+            $qb->andWhere('a.endDate >= :dateFrom')->setParameter('dateFrom', $from, Types::DATE_IMMUTABLE);
         }
 
-        if (!empty($filters['dateTo'])) {
-            try {
-                $to = new \DateTimeImmutable($filters['dateTo']);
-                $qb->andWhere('a.startDate <= :dateTo')->setParameter('dateTo', $to);
-            } catch (\Exception) {
-            }
+        $to = DateInput::parse($filters['dateTo'] ?? null);
+        if ($to !== null) {
+            $qb->andWhere('a.startDate <= :dateTo')->setParameter('dateTo', $to, Types::DATE_IMMUTABLE);
         }
 
         return $qb->getQuery();

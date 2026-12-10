@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\DateInput;
 use Symfony\Component\HttpFoundation\Request;
 
 /** Lee del query string el rango de fechas (`from`, `to`) de un informe, ordenándolo si llega al revés. */
@@ -26,15 +27,6 @@ trait ReportDateRangeTrait
 
     private function parseDate(string $raw): ?\DateTimeImmutable
     {
-        $raw = trim($raw);
-        if ($raw === '') {
-            return null;
-        }
-
-        try {
-            return new \DateTimeImmutable($raw);
-        } catch (\Exception) {
-            return null;
-        }
+        return DateInput::parse($raw);
     }
 }

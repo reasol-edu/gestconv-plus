@@ -101,6 +101,18 @@ class EmailNotificationLogRepositoryTest extends RepositoryTestCase
         self::assertSame($inRange->getId()->toRfc4122(), $results[0]->getId()->toRfc4122());
     }
 
+    public function testTheUntilFilterIncludesTheWholeLastMinute(): void
+    {
+        $centre = $this->makeCentre();
+        $inside = $this->makeLog($centre, sentAt: new \DateTimeImmutable('2026-12-10 10:30:45'));
+        $this->makeLog($centre, sentAt: new \DateTimeImmutable('2026-12-10 10:31:00'));
+
+        $results = $this->repo->createFilteredQuery($centre, ['dateTo' => '2026-12-10T10:30'])->getResult();
+
+        self::assertCount(1, $results);
+        self::assertSame($inside->getId()->toRfc4122(), $results[0]->getId()->toRfc4122());
+    }
+
     public function testCreateFilteredQueryIgnoresInvalidDates(): void
     {
         $centre = $this->makeCentre();

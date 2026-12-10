@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\ActivityLog;
+use App\Service\DateInput;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
@@ -44,20 +45,14 @@ class ActivityLogRepository extends ServiceEntityRepository
             ->leftJoin('y.educationalCentre', 'c')
             ->addSelect('u', 'r', 'y', 'c');
 
-        if (!empty($filters['dateFrom'])) {
-            try {
-                $from = new \DateTimeImmutable($filters['dateFrom']);
-                $qb->andWhere('l.createdAt >= :dateFrom')->setParameter('dateFrom', $from);
-            } catch (\Exception) {
-            }
+        $from = DateInput::parse($filters['dateFrom'] ?? null);
+        if ($from !== null) {
+            $qb->andWhere('l.createdAt >= :dateFrom')->setParameter('dateFrom', $from);
         }
 
-        if (!empty($filters['dateTo'])) {
-            try {
-                $to = new \DateTimeImmutable($filters['dateTo']);
-                $qb->andWhere('l.createdAt <= :dateTo')->setParameter('dateTo', $to);
-            } catch (\Exception) {
-            }
+        $to = DateInput::exclusiveEnd($filters['dateTo'] ?? null);
+        if ($to !== null) {
+            $qb->andWhere('l.createdAt < :dateTo')->setParameter('dateTo', $to);
         }
 
         if (!empty($filters['userId'])) {
