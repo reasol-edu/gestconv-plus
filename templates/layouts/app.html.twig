@@ -157,6 +157,8 @@
                 {# Guardias — administradores del centro y docentes con guardia en algún tramo del curso visualizado #}
                 {% if is_centre_admin() or is_guard_any_time_slot() %}
                     {{ _self.nav_item((is_centre_admin() ? 'guards' : 'my_guards')|trans({}, 'navigation'), path('app_guards_index'), 'heroicons:shield-check', current_route, 'app_guards') }}
+                    {# Alumnado expulsado: los destinos (aula de convivencia…) que atiende quien tiene guardia, y la dirección #}
+                    {{ _self.nav_item('referrals'|trans({}, 'navigation'), path('app_referrals_index'), 'heroicons:shield-exclamation', current_route, 'app_referrals') }}
                 {% endif %}
 
                 {# Ausencias — administradores del centro y docentes del curso visualizado #}
