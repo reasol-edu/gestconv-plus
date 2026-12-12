@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\AcademicYear;
 use App\Entity\Activity;
 use App\Entity\EducationalCentre;
+use App\Entity\TimeSlot;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -54,6 +55,33 @@ class ActivityRepository extends ServiceEntityRepository
             ->addOrderBy('t.name.firstName', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Las tareas que los docentes ausentes dejaron para un tramo un día (las de ausencias con sustituto/a no cuentan).
+     *
+     * @return list<Activity>
+     */
+    public function findByTimeSlotAndDate(TimeSlot $slot, \DateTimeImmutable $date): array
+    {
+        /** @var list<Activity> $result */
+        $result = $this->createQueryBuilder('act')
+            ->join('act.absence', 'ab')
+            ->join('ab.teacher', 't')
+            ->addSelect('ab', 't')
+            ->leftJoin('act.subjects', 's')
+            ->addSelect('s')
+            ->where('act.timeSlot = :slot')
+            ->andWhere('ab.hasSubstitute = false')
+            ->andWhere('act.date = :date')
+            ->setParameter('slot', $slot->getId(), 'uuid')
+            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->orderBy('t.name.lastName', \SortDirection::Ascending)
+            ->addOrderBy('t.name.firstName', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return $result;
     }
 
     /** @return Activity[] */

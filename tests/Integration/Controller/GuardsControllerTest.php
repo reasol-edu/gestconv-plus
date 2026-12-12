@@ -233,6 +233,28 @@ class GuardsControllerTest extends ControllerTestCase
         self::assertStringContainsString('Marta Ruiz', $crawler->html());
     }
 
+    public function testEachSlotShowsTheEnabledGuardPostsToThoseOnDuty(): void
+    {
+        $world    = $this->makeWorld('posts');
+        $todayDow = self::todayDayOfWeek();
+        $slot     = $this->makeTimeSlot($world['year'], 'Tramo', $todayDow, '08:00', '08:55');
+        $library  = (new \App\Entity\GuardPost())->setEducationalCentre($world['centre'])->setName('Biblioteca')->setPosition(0);
+        $disabled = (new \App\Entity\GuardPost())->setEducationalCentre($world['centre'])->setName('Patio')->setPosition(1);
+        $this->persist($library, $disabled);
+        $slot->addGuard($world['teacher'])->addGuardPost($library);
+        $this->persist($slot);
+
+        $this->loginAs($world['teacher'], $world['centre']);
+        $crawler = $this->client->request('GET', '/guardias');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Puestos y coberturas', $crawler->html());
+        self::assertStringContainsString('Biblioteca', $crawler->html());
+        self::assertStringNotContainsString('Patio', $crawler->html());
+        self::assertStringContainsString('Cubrir una clase', $crawler->html());
+        self::assertStringContainsString('data-poll', $crawler->html());   // hoy: se refresca solo
+    }
+
     public function testOnDutyEmptyMessageShownWhenSlotHasNoGuards(): void
     {
         $world    = $this->makeWorld('ondutyempty');

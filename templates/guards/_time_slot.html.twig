@@ -26,6 +26,9 @@
         {% endif %}
     </div>
 
+    {# El reparto del profesorado de guardia: clases a cubrir y puestos rotatorios, con los minutos de cada docente. #}
+    <twig:GuardSlotComponent :timeSlot="item.timeSlot" :date="date|date('Y-m-d')" />
+
     {% if item.events is not empty %}
         <div class="px-6 py-4 border-b border-gray-100">
             <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">{{ 'guards.events_title'|trans({}, 'admin') }}</h3>

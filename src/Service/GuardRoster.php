@@ -62,16 +62,40 @@ final class GuardRoster
         return intdiv(max(0, $minutes), GuardShift::STEP) * GuardShift::STEP;
     }
 
+    /** Los minutos que le quedan libres a un docente un día en un tramo, sumando todos sus puestos. */
+    public function freeMinutes(TimeSlot $slot, \DateTimeImmutable $date, Teacher $teacher): int
+    {
+        $used = $this->shifts->minutesByTeacher($slot, $date)[$teacher->getId()->toRfc4122()] ?? 0;
+
+        return max(0, $this->slotMinutes($slot) - $used);
+    }
+
     public function isManagement(Teacher $teacher, EducationalCentre $centre): bool
     {
-        return $teacher->isAdmin() || $centre->getAdmins()->contains($teacher);
+        return $teacher->isAdmin() || self::isIn($centre->getAdmins(), $teacher);
+    }
+
+    /**
+     * Si el docente está en la colección, comparando por identificador (no por instancia).
+     *
+     * @param iterable<Teacher> $teachers
+     */
+    private static function isIn(iterable $teachers, Teacher $teacher): bool
+    {
+        foreach ($teachers as $candidate) {
+            if ($candidate->getId()->equals($teacher->getId())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Quién puede ver el historial y la gestión del tramo ese día: la dirección y quien tiene guardia en él. */
     public function canView(Teacher $actor, TimeSlot $slot, \DateTimeImmutable $date): bool
     {
         return $this->isManagement($actor, $slot->getAcademicYear()->getEducationalCentre())
-            || $slot->getGuards()->contains($actor)
+            || self::isIn($slot->getGuards(), $actor)
             || $this->shifts->teacherHasShiftOn($actor, $slot, $date);
     }
 
@@ -135,7 +159,7 @@ final class GuardRoster
                 $course[$id] ?? 0,
                 $usedMinutes,
                 max(0, $cap - $usedMinutes),
-                !$slot->getGuards()->contains($teacher),
+                !self::isIn($slot->getGuards(), $teacher),
             );
         }
 
@@ -183,7 +207,11 @@ final class GuardRoster
     {
         return $this->locked($slot, function () use ($slot, $date, $post, $teacher, $minutes, $actor, $reinforcement): GuardShift {
             $this->assertEditable($actor, $slot, $date);
-            if (!$post->isActive() || !$slot->hasGuardPost($post) || $post->getEducationalCentre() !== $slot->getAcademicYear()->getEducationalCentre()) {
+            $enabled = false;
+            foreach ($slot->getGuardPosts() as $enabledPost) {
+                $enabled = $enabled || $enabledPost->getId()->equals($post->getId());
+            }
+            if (!$post->isActive() || !$enabled || !$post->getEducationalCentre()->getId()->equals($slot->getAcademicYear()->getEducationalCentre()->getId())) {
                 throw new GuardRosterException(GuardRosterException::NOT_FOUND);
             }
 
@@ -356,7 +384,7 @@ final class GuardRoster
         $date = $coverage->getDate();
         $this->assertEditable($actor, $slot, $date);
 
-        $isGuard = $slot->getGuards()->contains($teacher);
+        $isGuard = self::isIn($slot->getGuards(), $teacher);
         $isAlreadyHere = $this->shifts->teacherHasShiftOn($teacher, $slot, $date);
         if (isset($this->absentIds($slot, $date)[$teacher->getId()->toRfc4122()])) {
             throw new GuardRosterException(GuardRosterException::NOT_AVAILABLE);
@@ -370,7 +398,7 @@ final class GuardRoster
 
         $existing = null;
         foreach ($coverage->getShifts() as $shift) {
-            if ($shift->getTeacher() === $teacher) {
+            if ($shift->getTeacher()->getId()->equals($teacher->getId())) {
                 $existing = $shift;
                 break;
             }
