@@ -185,6 +185,53 @@ class StudentReferralRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /**
+     * Todas las visitas de un alumno, de cualquier curso (para el derecho de acceso del RGPD), con el destino y quién la atendió ya cargados.
+     *
+     * @return list<StudentReferral>
+     */
+    public function findAllForStudent(Student $student): array
+    {
+        /** @var list<StudentReferral> $result */
+        $result = $this->createQueryBuilder('r')
+            ->addSelect('p', 'at')
+            ->join('r.referralPost', 'p')
+            ->leftJoin('r.attendedBy', 'at')
+            ->where('r.student = :student')
+            ->setParameter('student', $student->getId(), 'uuid')
+            ->orderBy('r.date', \SortDirection::Ascending)
+            ->addOrderBy('r.createdAt', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
+    /**
+     * Las visitas de un curso entre dos fechas (ambas incluidas), con alumno y destino ya cargados: la base del informe de ocupación.
+     *
+     * @return list<StudentReferral>
+     */
+    public function findInRange(AcademicYear $year, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        /** @var list<StudentReferral> $result */
+        $result = $this->createQueryBuilder('r')
+            ->addSelect('st', 'p')
+            ->join('r.student', 'st')
+            ->join('r.referralPost', 'p')
+            ->where('r.academicYear = :year')
+            ->andWhere('r.date >= :from')
+            ->andWhere('r.date <= :to')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('from', $from, Types::DATE_IMMUTABLE)
+            ->setParameter('to', $to, Types::DATE_IMMUTABLE)
+            ->orderBy('r.date', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
     /** Cuántas visitas tiene un destino: si es más de 0, no se puede borrar. */
     public function countByPost(GuardPost $post): int
     {

@@ -13,12 +13,14 @@ use App\Entity\Sanction;
 use App\Entity\Student;
 use App\Entity\StudentExit;
 use App\Entity\StudentPriorityPass;
+use App\Entity\StudentReferral;
 use App\Entity\Teacher;
 use App\Repository\DailyNoteRepository;
 use App\Repository\IncidentReportRepository;
 use App\Repository\SanctionRepository;
 use App\Repository\StudentExitRepository;
 use App\Repository\StudentPriorityPassRepository;
+use App\Repository\StudentReferralRepository;
 use App\Service\Pdf\StudentReportPdf;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\String\Slugger\AsciiSlugger;
@@ -44,8 +46,11 @@ final class StudentDataExporter
     private ?array $exitsMemo = null;
     /** @var list<StudentPriorityPass>|null */
     private ?array $passesMemo = null;
+    /** @var list<StudentReferral>|null */
+    private ?array $visitsMemo = null;
 
     public function __construct(
+        private readonly StudentReferralRepository $visitRepository,
         private readonly IncidentReportRepository $reportRepository,
         private readonly SanctionRepository $sanctionRepository,
         private readonly DailyNoteRepository $noteRepository,
@@ -68,7 +73,7 @@ final class StudentDataExporter
 
     private function forget(): void
     {
-        $this->reportsMemo = $this->sanctionsMemo = $this->notesMemo = $this->exitsMemo = $this->passesMemo = null;
+        $this->reportsMemo = $this->sanctionsMemo = $this->notesMemo = $this->exitsMemo = $this->passesMemo = $this->visitsMemo = null;
     }
 
     /** @return list<array{name: string, content: string}> */
@@ -132,6 +137,9 @@ final class StudentDataExporter
         foreach ($this->sanctions($student, $centre) as $sanction) {
             $add($sanction->getAcademicYear());
         }
+        foreach ($this->visits($student, $centre) as $visit) {
+            $add($visit->getAcademicYear());
+        }
 
         $years = array_values($years);
         usort($years, static fn (AcademicYear $a, AcademicYear $b): int => $a->getStartDate() <=> $b->getStartDate());
@@ -161,6 +169,7 @@ final class StudentDataExporter
                 'notas_diarias'     => array_map($this->note(...), $this->inYear($this->notes($student, $centre), $year)),
                 'salidas_del_aula'  => array_map($this->exit(...), $this->inYear($this->exits($student, $centre), $year)),
                 'pases_prioridad'   => array_map($this->pass(...), $this->inYear($this->passes($student, $centre), $year)),
+                'atencion_en_destinos_de_expulsion' => array_map($this->visit(...), $this->inYear($this->visits($student, $centre), $year)),
             ];
         }
 
@@ -185,13 +194,36 @@ final class StudentDataExporter
     }
 
     /**
-     * @template T of IncidentReport|Sanction|DailyNote|StudentExit|StudentPriorityPass
+     * @template T of IncidentReport|Sanction|DailyNote|StudentExit|StudentPriorityPass|StudentReferral
      * @param list<T> $items
      * @return list<T>
      */
     private function inYear(array $items, AcademicYear $year): array
     {
-        return array_values(array_filter($items, static fn (IncidentReport|Sanction|DailyNote|StudentExit|StudentPriorityPass $item): bool => $item->getAcademicYear() === $year));
+        return array_values(array_filter($items, static fn (IncidentReport|Sanction|DailyNote|StudentExit|StudentPriorityPass|StudentReferral $item): bool => $item->getAcademicYear() === $year));
+    }
+
+    /** @return list<StudentReferral> */
+    private function visits(Student $student, EducationalCentre $centre): array
+    {
+        return $this->visitsMemo ??= array_values(array_filter($this->visitRepository->findAllForStudent($student), static fn (StudentReferral $v): bool => $v->getAcademicYear()->getEducationalCentre() === $centre));
+    }
+
+    /** @return array<string, mixed> */
+    private function visit(StudentReferral $visit): array
+    {
+        return [
+            'fecha'               => $visit->getDate()->format('Y-m-d'),
+            'destino'             => $visit->getReferralPost()->getName(),
+            'grupo'               => $visit->getGroup()->getName(),
+            'parte'               => $visit->getIncidentReport()?->getNumber(),
+            'estado'              => $visit->getStatus()->value,
+            'llegada'             => $this->date($visit->getArrivedAt()),
+            'salida'              => $this->date($visit->getLeftAt()),
+            'tareas_realizadas'   => $visit->getTasksDone()?->value,
+            'observaciones'       => $visit->getObservations(),
+            'atendido_por'        => $visit->getAttendedBy()?->getName()->full(),
+        ];
     }
 
     /** @return list<IncidentReport> */

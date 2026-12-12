@@ -263,6 +263,49 @@ class IncidentReportReferralTest extends ControllerTestCase
         self::assertSame('Aula de convivencia', $report->sanctionedStudents[0]->destination);
     }
 
+    public function testTheRgpdExportIncludesTheVisitsOfEachYear(): void
+    {
+        $this->centre->addAdmin($this->teacher);
+        $report = $this->report();
+        $this->persist($this->visit($report, ReferralStatus::Left)->setObservations('Ha trabajado bien'));
+        $this->loginAs($this->teacher, $this->centre);
+
+        $this->client->request('GET', '/alumnado/' . $this->student->getId()->toRfc4122() . '/datos');
+
+        self::assertResponseIsSuccessful();
+        $path = tempnam(sys_get_temp_dir(), 'gestconv_test_zip_');
+        self::assertIsString($path);
+        file_put_contents($path, $this->client->getInternalResponse()->getContent());
+        $zip = new \ZipArchive();
+        self::assertTrue($zip->open($path));
+        /** @var array{cursos: list<array{atencion_en_destinos_de_expulsion: list<array<string, mixed>>}>} $json */
+        $json = json_decode((string) $zip->getFromName('datos.json'), true, flags: \JSON_THROW_ON_ERROR);
+        $zip->close();
+        unlink($path);
+
+        self::assertCount(1, $json['cursos'][0]['atencion_en_destinos_de_expulsion']);
+        $visit = $json['cursos'][0]['atencion_en_destinos_de_expulsion'][0];
+        self::assertSame('Aula de convivencia', $visit['destino']);
+        self::assertSame('left', $visit['estado']);
+        self::assertSame('Ha trabajado bien', $visit['observaciones']);
+        self::assertSame(1, $visit['parte']);
+    }
+
+    public function testTheStudentReportCarriesTheVisitsOnlyForWhoIsRelated(): void
+    {
+        $report = $this->report();
+        $this->persist($this->visit($report, ReferralStatus::Left));
+        $stranger = (new Teacher(new PersonName('Ajeno', 'Total')))->setUsername('x' . uniqid('', false));
+        $this->persist($stranger);
+        $builder = self::getContainer()->get(\App\Service\StudentConductReportBuilder::class);
+
+        $mine = $builder->build($this->teacher, $this->centre, $this->student, $this->year);
+        $theirs = $builder->build($stranger, $this->centre, $this->student, $this->year);
+
+        self::assertCount(1, $mine->referrals);
+        self::assertSame([], $theirs->referrals);
+    }
+
     /** @return array<string, mixed> */
     private function postData(): array
     {

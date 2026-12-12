@@ -136,6 +136,23 @@ class StudentAnonymizerTest extends RepositoryTestCase
         }
     }
 
+    public function testClearsTheObservationsOfTheVisitsToExpulsionDestinations(): void
+    {
+        $left = $this->student('Ana', 'García', 'NIE-1', [$this->oldGroup]);
+        $room = (new \App\Entity\GuardPost())->setEducationalCentre($this->centre)->setName('Aula de convivencia')->setAcceptsReferrals(true)->setPosition(0);
+        $this->persist($room);
+        $visit = (new \App\Entity\StudentReferral($this->oldYear, $left, $this->oldGroup, $room, new \DateTimeImmutable('2020-01-10'), \App\Entity\ReferralStatus::Left))
+            ->setObservations('Habló de su familia');
+        $this->persist($visit);
+
+        $this->anonymizer->anonymize($this->oldYear);
+
+        $this->em->clear();
+        $visit = $this->reload(\App\Entity\StudentReferral::class, $visit->getId());
+        self::assertNull($visit->getObservations());
+        self::assertSame('Left', $visit->getStatus()->name, 'lo estadístico se conserva');
+    }
+
     public function testAnonymizingTwiceDoesNothingTheSecondTime(): void
     {
         $this->student('Ana', 'García', 'NIE-1', [$this->oldGroup]);

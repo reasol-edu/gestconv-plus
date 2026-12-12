@@ -17,6 +17,7 @@ use App\Entity\SanctionTaskAttachment;
 use App\Entity\Student;
 use App\Entity\StudentExit;
 use App\Entity\StudentPriorityPass;
+use App\Entity\StudentReferral;
 use App\Repository\StudentRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -25,7 +26,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Anonimiza al alumnado de un curso ya cerrado (RGPD, limitación del plazo de conservación): el estudiante pasa a llamarse
  * «Estudiante Anonimizado xxxxxx» sin identificador, contactos ni observaciones, y se vacían los textos libres de todo lo suyo (partes,
- * observaciones, comunicaciones, sanciones, tareas, notas diarias, salidas y pases de prioridad); los adjuntos de las tareas se
+ * observaciones, comunicaciones, sanciones, tareas, notas diarias, salidas, pases de prioridad y observaciones de los destinos de expulsión); los adjuntos de las tareas se
  * borran y el enlace público de cada sanción deja de valer. Se conservan las fechas, grupos, conductas, medidas y resultados, de
  * modo que las estadísticas no cambian. Solo alcanza a quien no sigue en el centro (no tiene grupo en un curso posterior).
  *
@@ -120,6 +121,7 @@ final class StudentAnonymizer
 
         $this->update('UPDATE ' . DailyNote::class . ' e SET e.observations = NULL WHERE e.student IN (:students)', $students, null);
         $this->update('UPDATE ' . StudentExit::class . ' e SET e.observations = NULL WHERE e.student IN (:students)', $students, null);
+        $this->update('UPDATE ' . StudentReferral::class . ' e SET e.observations = NULL WHERE e.student IN (:students)', $students, null);
         $this->update('UPDATE ' . StudentPriorityPass::class . " e SET e.description = '' WHERE e.student IN (:students)", $students, null);
     }
 

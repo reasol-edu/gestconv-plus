@@ -22,6 +22,7 @@ use App\Service\IssueStatsRow;
 use App\Service\PdfHeader;
 use App\Service\PdfHeaderBuilder;
 use App\Service\PdfRenderer;
+use App\Service\ReferralStatisticsService;
 use App\Service\TenantContext;
 use App\Service\XlsxExporter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,6 +44,7 @@ class ReportsController extends AbstractController
         private readonly ExitStatisticsService $exitStatistics,
         private readonly IssueStatisticsService $issueStatistics,
         private readonly GuardStatisticsService $guardStatistics,
+        private readonly ReferralStatisticsService $referralStatistics,
         private readonly PdfRenderer $pdfRenderer,
         private readonly PdfHeaderBuilder $pdfHeaderBuilder,
         private readonly XlsxExporter $xlsxExporter,
@@ -437,6 +439,67 @@ class ReportsController extends AbstractController
         $line[] = round($total / 60, 2);
 
         return $line;
+    }
+
+    // ── Informe del alumnado expulsado ────────────────────────────────────────────────────────────
+
+    /**
+     * Ocupación de los destinos de expulsión (aula de convivencia…): quién pasó, cuántos no se presentaron, cuánto tiempo y quiénes
+     * repiten. Sin fechas se muestra el curso entero que se está viendo.
+     */
+    #[Route('/expulsados', name: 'app_reports_referral_stats', methods: ['GET'])]
+    public function referralStats(string $centreId, Request $request): Response
+    {
+        $centre = $this->requireCentre($centreId);
+        $year   = $this->tenantContext->getViewYear($centre);
+
+        [$from, $to] = $this->parseRange($request);
+        if ($year !== null && $from === null && $to === null) {
+            [$from, $to] = [$year->getStartDate(), $year->getEndDate()];
+        }
+
+        return $this->render('reports/referral_stats.html.twig', [
+            'centre' => $centre,
+            'year'   => $year,
+            'from'   => $from,
+            'to'     => $to,
+            'report' => ($year !== null && $from !== null && $to !== null) ? $this->referralStatistics->build($year, $from, $to) : null,
+        ]);
+    }
+
+    /** Una fila por día y destino (alumnos que asistieron, que no se presentaron…): apta para filtrar o hacer una tabla dinámica. */
+    #[Route('/expulsados/excel', name: 'app_reports_referral_stats_xlsx', methods: ['GET'])]
+    public function referralStatsXlsx(string $centreId, Request $request): Response
+    {
+        $centre = $this->requireCentre($centreId);
+        $year   = $this->tenantContext->getViewYear($centre);
+        [$from, $to] = $this->parseRange($request);
+
+        if ($year === null || $from === null || $to === null) {
+            throw $this->createNotFoundException();
+        }
+
+        $report = $this->referralStatistics->build($year, $from, $to);
+        $t      = fn (string $key): string => $this->translator->trans($key, [], 'admin');
+
+        $headers = [
+            $t('referral_stats.column.date'),
+            $t('referral_stats.column.post'),
+            $t('referral_stats.column.attended'),
+            $t('referral_stats.column.students'),
+            $t('referral_stats.column.no_shows'),
+        ];
+
+        $rows = array_map(
+            static fn (array $d): array => [$d['date'], $d['post'], $d['attended'], $d['students'], $d['noShows']],
+            $report->byDay,
+        );
+
+        return $this->xlsxExporter->createResponse(
+            sprintf('expulsados-%s-%s.xlsx', $from->format('Y-m-d'), $to->format('Y-m-d')),
+            $headers,
+            $rows,
+        );
     }
 
     // ── Informe de incidencias ────────────────────────────────────────────────────────────────────

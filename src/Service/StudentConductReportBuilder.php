@@ -11,11 +11,13 @@ use App\Entity\IncidentReport;
 use App\Entity\Sanction;
 use App\Entity\Student;
 use App\Entity\StudentExit;
+use App\Entity\StudentReferral;
 use App\Entity\Teacher;
 use App\Repository\DailyNoteRepository;
 use App\Repository\IncidentReportRepository;
 use App\Repository\SanctionRepository;
 use App\Repository\StudentExitRepository;
+use App\Repository\StudentReferralRepository;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -34,6 +36,7 @@ final class StudentConductReportBuilder
         private readonly SanctionRepository $sanctions,
         private readonly DailyNoteRepository $dailyNotes,
         private readonly StudentExitRepository $exits,
+        private readonly StudentReferralRepository $referrals,
         private readonly StudentContactVisibility $contactVisibility,
         private readonly FeatureToggle $features,
         private readonly ClockInterface $clock,
@@ -136,6 +139,16 @@ final class StudentConductReportBuilder
         // También cuenta haber registrado uno mismo algún parte o sanción del estudiante (sin importar el rango).
         $related = $related || $visibleReports !== [] || $visibleSanctions !== [];
 
+        // Como en la ficha del estudiante, la atención en los destinos de expulsión solo la ve quien está relacionado con él.
+        $referrals = [];
+        if ($related) {
+            $referrals = array_values(array_filter(
+                $this->referrals->findByStudent($student, $year, 500),
+                static fn (StudentReferral $v): bool => $in($v->getDate()),
+            ));
+            usort($referrals, static fn (StudentReferral $a, StudentReferral $b): int => $a->getDate() <=> $b->getDate());
+        }
+
         return new StudentConductReportData(
             student:         $student,
             year:            $year,
@@ -155,6 +168,7 @@ final class StudentConductReportBuilder
             noteTotals:      $noteTotals,
             includesExits:   $includesExits,
             exits:           $exits,
+            referrals:       $referrals,
         );
     }
 }

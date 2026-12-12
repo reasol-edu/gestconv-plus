@@ -214,6 +214,33 @@
         {% endif %}
     {% endif %}
 
+    {# ── Atención en destinos de expulsión (solo si la hubo) ─────────────── #}
+    {% if data.referrals is not empty %}
+        <p class="section-title">{{ 'student.show.referrals'|trans({}, 'admin') }}</p>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>{{ 'referral_stats.column.date'|trans({}, 'admin') }}</th>
+                    <th>{{ 'referral_stats.column.post'|trans({}, 'admin') }}</th>
+                    <th>{{ 'student_report.referral_status'|trans({}, 'admin') }}</th>
+                    <th>{{ 'student.show.referral_tasks'|trans({}, 'admin') }}</th>
+                    <th>{{ 'student_report.referral_notes'|trans({}, 'admin') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for visit in data.referrals %}
+                    <tr>
+                        <td>{{ visit.date|date('format.date'|trans) }}</td>
+                        <td>{{ visit.referralPost.name }}</td>
+                        <td>{{ ('referral.status.' ~ visit.status.value)|trans({}, 'admin') }}</td>
+                        <td>{% if visit.tasksDone is not null %}{{ ('referral.tasks.' ~ visit.tasksDone.value)|trans({}, 'admin') }}{% else %}—{% endif %}</td>
+                        <td>{{ visit.observations }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
     {% if footerHtml is defined and footerHtml %}
         <div class="prose-block">{{ footerHtml|raw }}</div>
     {% endif %}
