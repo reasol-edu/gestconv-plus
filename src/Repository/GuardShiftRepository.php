@@ -142,6 +142,51 @@ class GuardShiftRepository extends ServiceEntityRepository
     }
 
     /**
+     * Los minutos de guardia de un centro en un rango de fechas, por docente, día y puesto (`postId` null: las aulas a cubrir). Es el
+     * material del informe de guardias, que agrupa después por mes.
+     *
+     * @return list<array{teacherId: string, lastName: string, firstName: string, date: string, postId: ?string, postName: ?string, minutes: int}>
+     */
+    public function minutesByTeacherDayAndPost(AcademicYear $year, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        /** @var list<array{id: mixed, last: string, first: string, day: mixed, pid: mixed, pname: ?string, minutes: numeric-string|int|float}> $rows */
+        $rows = $this->createQueryBuilder('s')
+            ->select('t.id AS id', 't.name.lastName AS last', 't.name.firstName AS first', 'c.date AS day', 'p.id AS pid', 'p.name AS pname', 'SUM(s.minutes) AS minutes')
+            ->join('s.coverage', 'c')
+            ->join('c.timeSlot', 'ts')
+            ->join('s.teacher', 't')
+            ->leftJoin('c.guardPost', 'p')
+            ->where('ts.academicYear = :year')
+            ->andWhere('c.date >= :from')
+            ->andWhere('c.date <= :to')
+            ->groupBy('t.id', 't.name.lastName', 't.name.firstName', 'c.date', 'p.id', 'p.name')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('from', $from, Types::DATE_IMMUTABLE)
+            ->setParameter('to', $to, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+
+        $result = [];
+        foreach ($rows as $row) {
+            if (!$row['id'] instanceof Uuid) {
+                continue;
+            }
+            $day = $row['day'] instanceof \DateTimeInterface ? $row['day']->format('Y-m-d') : (is_string($row['day']) ? substr($row['day'], 0, 10) : '');
+            $result[] = [
+                'teacherId' => $row['id']->toRfc4122(),
+                'lastName'  => $row['last'],
+                'firstName' => $row['first'],
+                'date'      => $day,
+                'postId'    => $row['pid'] instanceof Uuid ? $row['pid']->toRfc4122() : null,
+                'postName'  => $row['pname'],
+                'minutes'   => (int) $row['minutes'],
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
      * Quién tiene alguna asignación un día en un tramo y no figura de guardia en él (los refuerzos).
      *
      * @return list<Teacher>

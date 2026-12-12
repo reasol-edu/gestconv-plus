@@ -15,6 +15,7 @@ use App\Repository\AbsenceRepository;
 use App\Repository\ActivityAttachmentRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\GroupTeacherRepository;
+use App\Repository\GuardCoverageRepository;
 use App\Repository\TeacherRepository;
 use App\Repository\TimeSlotRepository;
 use App\Security\Voter\AbsenceVoter;
@@ -62,6 +63,7 @@ class AbsenceController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly AbsenceRepository $absences,
         private readonly ActivityRepository $activities,
+        private readonly GuardCoverageRepository $guardCoverages,
         private readonly ActivityAttachmentRepository $attachmentRepository,
         private readonly GroupTeacherRepository $groupTeachers,
         private readonly TeacherRepository $teachers,
@@ -216,8 +218,10 @@ class AbsenceController extends AbstractController
         $this->denyAccessUnlessGranted(AbsenceVoter::VIEW, $absence);
 
         return $this->render('absence/show.html.twig', [
-            'centre'  => $centre,
-            'absence' => $absence,
+            'centre'    => $centre,
+            'absence'   => $absence,
+            // Quién cubrió la clase de cada actividad (registro de guardias), por id de actividad.
+            'coverages' => $this->guardCoverages->findByActivities(array_values($absence->getActivities()->toArray())),
         ]);
     }
 

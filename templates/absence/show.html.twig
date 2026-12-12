@@ -115,6 +115,16 @@
                             {% endfor %}
                         </div>
 
+                        {# Quién cubrió la clase (registro de guardias) #}
+                        {% set coverage = coverages[activity.id.toRfc4122] ?? null %}
+                        {% if coverage and coverage.shifts is not empty %}
+                            <p class="mb-3 flex flex-wrap items-center gap-x-1.5 text-xs text-gray-600">
+                                {{ ux_icon('heroicons:user-group', {class: 'h-3.5 w-3.5 shrink-0 text-gray-400'}) }}
+                                <span class="font-medium">{{ 'activity.covered_by'|trans({}, 'admin') }}</span>
+                                {% for shift in coverage.shifts %}<span>{{ shift.teacher.name.full }} ({{ 'guard.minutes'|trans({'%minutes%': shift.minutes}, 'admin') }}){{ not loop.last ? ',' : '' }}</span>{% endfor %}
+                            </p>
+                        {% endif %}
+
                         <div class="prose prose-sm max-w-none text-gray-700">{{ activity.description|sanitize_html('app.rich_text') }}</div>
 
                         {% if activity.attachments is not empty %}

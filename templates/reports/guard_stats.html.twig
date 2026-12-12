@@ -1,0 +1,127 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% macro duration(minutes) %}{% if minutes >= 60 %}{{ 'guard_stats.hours_minutes'|trans({'%hours%': minutes // 60, '%minutes%': minutes % 60}, 'admin') }}{% else %}{{ 'guard_stats.minutes'|trans({'%minutes%': minutes}, 'admin') }}{% endif %}{% endmacro %}
+
+{% block title %}{{ 'guard_stats.title'|trans({}, 'admin') }} · {{ centre.name }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{% import _self as fmt %}
+<div class="px-4 sm:px-6 py-8 max-w-6xl mx-auto space-y-6">
+
+    <div>
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-1 flex-wrap">
+            {% include 'components/_breadcrumb_home.html.twig' %}
+            <a href="{{ path('app_reports_index', {centreId: centre.id}) }}" class="hover:text-forest-600 transition-colors">{{ 'reports'|trans({}, 'navigation') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
+            <span aria-current="page" class="text-gray-700 font-medium">{{ 'guard_stats.title'|trans({}, 'admin') }}</span>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ 'guard_stats.title'|trans({}, 'admin') }}</h1>
+        {% if year %}
+            <p class="mt-1 text-sm text-gray-500">{{ year.name }}</p>
+        {% endif %}
+    </div>
+
+    {% if year is null %}
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            {{ 'group_stats.no_active_year'|trans({}, 'admin') }}
+        </div>
+    {% else %}
+        {% include 'reports/_range_form.html.twig' with {prefix: 'guard-stats', hasReport: report is not null, xlsxRoute: 'app_reports_guard_stats_xlsx'} %}
+
+        {% if report %}
+            {% if report.empty %}
+                <div class="rounded-xl border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-500">
+                    {{ 'guard_stats.empty'|trans({}, 'admin') }}
+                </div>
+            {% else %}
+                {# ── Resumen ── #}
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {% for tile in [
+                        {label: 'guard_stats.summary.total', value: fmt.duration(report.totalMinutes)},
+                        {label: 'guard_stats.summary.teachers', value: report.teachers|length},
+                        {label: 'guard_stats.summary.average', value: fmt.duration((report.totalMinutes / report.teachers|length)|round)},
+                    ] %}
+                        <div class="rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-xs">
+                            <p class="text-xl font-bold text-gray-900">{{ tile.value }}</p>
+                            <p class="text-xs text-gray-500">{{ tile.label|trans({}, 'admin') }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {# ── Por docente y tipo de puesto ── #}
+                <section class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+                    <h2 class="px-4 py-3 text-sm font-semibold text-gray-700 border-b border-gray-100">{{ 'guard_stats.by_kind.title'|trans({}, 'admin') }}</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                    <th scope="col" class="text-left px-4 py-3">{{ 'guard_stats.column.teacher'|trans({}, 'admin') }}</th>
+                                    {% for kind in report.kinds %}
+                                        <th scope="col" class="text-right px-4 py-3 whitespace-nowrap">{{ kind.name ?? 'guard_stats.kind.class'|trans({}, 'admin') }}</th>
+                                    {% endfor %}
+                                    <th scope="col" class="text-right px-4 py-3 whitespace-nowrap">{{ 'guard_stats.column.total'|trans({}, 'admin') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                {% for teacher in report.teachers %}
+                                    <tr class="[&>td]:px-4 [&>td]:py-2.5">
+                                        <td class="font-medium text-gray-900">{{ teacher.name }}</td>
+                                        {% for kind in report.kinds %}
+                                            <td class="text-right tabular-nums whitespace-nowrap">{{ teacher.byKind[kind.key] is defined ? fmt.duration(teacher.byKind[kind.key]) : '—' }}</td>
+                                        {% endfor %}
+                                        <td class="text-right font-semibold tabular-nums whitespace-nowrap">{{ fmt.duration(teacher.totalMinutes) }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="bg-gray-50 border-t border-gray-200">
+                                <tr class="[&>td]:px-4 [&>td]:py-2.5 font-semibold text-gray-900">
+                                    <td>{{ 'group_stats.grand_total'|trans({}, 'admin') }}</td>
+                                    {% for kind in report.kinds %}
+                                        <td class="text-right tabular-nums whitespace-nowrap">{{ fmt.duration(report.byKind[kind.key] ?? 0) }}</td>
+                                    {% endfor %}
+                                    <td class="text-right tabular-nums whitespace-nowrap">{{ fmt.duration(report.totalMinutes) }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </section>
+
+                {# ── Por docente y mes ── #}
+                <section class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+                    <h2 class="px-4 py-3 text-sm font-semibold text-gray-700 border-b border-gray-100">{{ 'guard_stats.by_month.title'|trans({}, 'admin') }}</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                    <th scope="col" class="text-left px-4 py-3">{{ 'guard_stats.column.teacher'|trans({}, 'admin') }}</th>
+                                    {% for month in report.months %}
+                                        <th scope="col" class="text-right px-4 py-3 whitespace-nowrap">{{ ('month.' ~ (month|slice(5, 2) + 0))|trans({}, 'calendar') }} {{ month|slice(0, 4) }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                {% for teacher in report.teachers %}
+                                    <tr class="[&>td]:px-4 [&>td]:py-2.5">
+                                        <td class="font-medium text-gray-900">{{ teacher.name }}</td>
+                                        {% for month in report.months %}
+                                            <td class="text-right tabular-nums whitespace-nowrap">{{ teacher.byMonth[month] is defined ? fmt.duration(teacher.byMonth[month]) : '—' }}</td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="bg-gray-50 border-t border-gray-200">
+                                <tr class="[&>td]:px-4 [&>td]:py-2.5 font-semibold text-gray-900">
+                                    <td>{{ 'group_stats.grand_total'|trans({}, 'admin') }}</td>
+                                    {% for month in report.months %}
+                                        <td class="text-right tabular-nums whitespace-nowrap">{{ fmt.duration(report.byMonth[month]) }}</td>
+                                    {% endfor %}
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </section>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

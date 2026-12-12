@@ -86,6 +86,40 @@ class GuardCoverageRepository extends ServiceEntityRepository
         return $result instanceof GuardCoverage ? $result : null;
     }
 
+    /**
+     * Las coberturas de varias actividades, con sus asignaciones: quién cubrió cada clase que dejó un docente ausente.
+     *
+     * @param list<Activity> $activities
+     * @return array<string, GuardCoverage> por id (RFC 4122) de la actividad
+     */
+    public function findByActivities(array $activities): array
+    {
+        if ($activities === []) {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('c')
+            ->leftJoin('c.shifts', 's')->addSelect('s')
+            ->leftJoin('s.teacher', 't')->addSelect('t');
+        $placeholders = [];
+        foreach ($activities as $i => $activity) {
+            $placeholders[] = ":act$i";
+            $qb->setParameter("act$i", $activity->getId(), 'uuid');
+        }
+        /** @var list<GuardCoverage> $found */
+        $found = $qb->where('c.activity IN (' . implode(', ', $placeholders) . ')')->getQuery()->getResult();
+
+        $result = [];
+        foreach ($found as $coverage) {
+            $activity = $coverage->getActivity();
+            if ($activity !== null) {
+                $result[$activity->getId()->toRfc4122()] = $coverage;
+            }
+        }
+
+        return $result;
+    }
+
     /** Cuántas coberturas (con o sin asignaciones) tiene un puesto: si es más de 0, no se puede borrar. */
     public function countByPost(GuardPost $post): int
     {

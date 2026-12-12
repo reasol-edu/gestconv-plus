@@ -15,6 +15,8 @@ use App\Service\ExitReasonStatistics;
 use App\Service\ExitStatisticsService;
 use App\Service\GroupStatisticsRow;
 use App\Service\GroupStatisticsService;
+use App\Service\GuardStatisticsReport;
+use App\Service\GuardStatisticsService;
 use App\Service\IssueStatisticsService;
 use App\Service\IssueStatsRow;
 use App\Service\PdfHeader;
@@ -40,6 +42,7 @@ class ReportsController extends AbstractController
         private readonly ConductAnalyticsService $conductAnalytics,
         private readonly ExitStatisticsService $exitStatistics,
         private readonly IssueStatisticsService $issueStatistics,
+        private readonly GuardStatisticsService $guardStatistics,
         private readonly PdfRenderer $pdfRenderer,
         private readonly PdfHeaderBuilder $pdfHeaderBuilder,
         private readonly XlsxExporter $xlsxExporter,
@@ -347,6 +350,93 @@ class ReportsController extends AbstractController
             $headers,
             $rows,
         );
+    }
+
+    // ── Informe de guardias realizadas ────────────────────────────────────────────────────────────
+
+    /**
+     * Guardias realizadas: los minutos de cada docente en las aulas que cubrió y en cada puesto rotatorio, por mes. Sin fechas
+     * se muestra el curso entero que se está viendo.
+     */
+    #[Route('/guardias', name: 'app_reports_guard_stats', methods: ['GET'])]
+    public function guardStats(string $centreId, Request $request): Response
+    {
+        $centre = $this->requireCentre($centreId);
+        $year   = $this->tenantContext->getViewYear($centre);
+
+        [$from, $to] = $this->parseRange($request);
+        if ($year !== null && $from === null && $to === null) {
+            [$from, $to] = [$year->getStartDate(), $year->getEndDate()];
+        }
+
+        return $this->render('reports/guard_stats.html.twig', [
+            'centre' => $centre,
+            'year'   => $year,
+            'from'   => $from,
+            'to'     => $to,
+            'report' => ($year !== null && $from !== null && $to !== null) ? $this->guardStatistics->build($year, $from, $to) : null,
+        ]);
+    }
+
+    /**
+     * Una hoja con una fila por docente y mes (y una de total por docente), con los minutos de cada tipo de puesto: así se puede
+     * filtrar o hacer una tabla dinámica en la hoja de cálculo.
+     */
+    #[Route('/guardias/excel', name: 'app_reports_guard_stats_xlsx', methods: ['GET'])]
+    public function guardStatsXlsx(string $centreId, Request $request): Response
+    {
+        $centre = $this->requireCentre($centreId);
+        $year   = $this->tenantContext->getViewYear($centre);
+        [$from, $to] = $this->parseRange($request);
+
+        if ($year === null || $from === null || $to === null) {
+            throw $this->createNotFoundException();
+        }
+
+        $report = $this->guardStatistics->build($year, $from, $to);
+        $t      = fn (string $key): string => $this->translator->trans($key, [], 'admin');
+
+        $headers = [$t('guard_stats.column.teacher'), $t('guard_stats.column.month')];
+        foreach ($report->kinds as $kind) {
+            $headers[] = $kind['name'] ?? $t('guard_stats.kind.class');
+        }
+        $headers[] = $t('guard_stats.column.total_minutes');
+        $headers[] = $t('guard_stats.column.total_hours');
+
+        $rows = [];
+        foreach ($report->teachers as $teacher) {
+            foreach ($report->months as $month) {
+                if (isset($teacher->byMonth[$month])) {
+                    $rows[] = $this->guardStatsRow($report, $teacher->name, $month, $teacher->byMonthKind[$month] ?? [], $teacher->byMonth[$month]);
+                }
+            }
+            $rows[] = $this->guardStatsRow($report, $teacher->name, $t('guard_stats.total'), $teacher->byKind, $teacher->totalMinutes);
+        }
+        $rows[] = $this->guardStatsRow($report, $t('group_stats.grand_total'), '', $report->byKind, $report->totalMinutes);
+
+        return $this->xlsxExporter->createResponse(
+            sprintf('guardias-%s-%s.xlsx', $from->format('Y-m-d'), $to->format('Y-m-d')),
+            $headers,
+            $rows,
+        );
+    }
+
+    /**
+     * Una fila de la hoja de guardias: docente, mes, minutos de cada tipo de puesto, total en minutos y en horas.
+     *
+     * @param array<string, int> $byKind
+     * @return list<string|int|float>
+     */
+    private function guardStatsRow(GuardStatisticsReport $report, string $name, string $month, array $byKind, int $total): array
+    {
+        $line = [$name, $month];
+        foreach ($report->kinds as $kind) {
+            $line[] = $byKind[$kind['key']] ?? 0;
+        }
+        $line[] = $total;
+        $line[] = round($total / 60, 2);
+
+        return $line;
     }
 
     // ── Informe de incidencias ────────────────────────────────────────────────────────────────────
