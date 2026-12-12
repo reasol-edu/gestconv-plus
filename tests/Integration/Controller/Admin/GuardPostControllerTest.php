@@ -6,9 +6,12 @@ namespace App\Tests\Integration\Controller\Admin;
 
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\GuardCoverage;
+use App\Entity\GuardCoverageKind;
 use App\Entity\GuardPost;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
+use App\Entity\TimeSlot;
 use App\Tests\Integration\ControllerTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -106,6 +109,55 @@ class GuardPostControllerTest extends ControllerTestCase
         self::assertResponseRedirects($this->base($centre));
         $this->em->clear();
         self::assertNull($this->em->find(GuardPost::class, $post->getId()));
+    }
+
+    public function testDeleteIsBlockedWhenThePostHasRegisteredGuards(): void
+    {
+        [$cadmin, $centre, $post] = $this->makeScenarioWithPost();
+        $year = $centre->getActiveAcademicYear();
+        self::assertNotNull($year);
+        $slot = (new TimeSlot())->setName('3ª')->setDayOfWeek(0)->setStartTime(new \DateTimeImmutable('10:15'))->setEndTime(new \DateTimeImmutable('11:10'))->setAcademicYear($year);
+        $this->persist($slot);
+        $this->persist((new GuardCoverage($slot, new \DateTimeImmutable('2026-12-14'), GuardCoverageKind::Post))->setGuardPost($post));
+        $this->loginAs($cadmin);
+
+        $id      = $post->getId()->toRfc4122();
+        $crawler = $this->client->request('GET', $this->base($centre));
+        $token   = $crawler->filter('form[action$="' . $id . '/eliminar"] [name="_token"]')->first()->attr('value');
+        $this->client->request('POST', $this->base($centre) . '/' . $id . '/eliminar', ['_token' => $token]);
+
+        $this->em->clear();
+        self::assertNotNull($this->em->find(GuardPost::class, $post->getId()));
+    }
+
+    public function testImportReplaceKeepsThePostsInUse(): void
+    {
+        [$cadmin, $centre, $post] = $this->makeScenarioWithPost();
+        $year = $centre->getActiveAcademicYear();
+        self::assertNotNull($year);
+        $slot = (new TimeSlot())->setName('3ª')->setDayOfWeek(0)->setStartTime(new \DateTimeImmutable('10:15'))->setEndTime(new \DateTimeImmutable('11:10'))->setAcademicYear($year);
+        $unused = (new GuardPost())->setEducationalCentre($centre)->setName('Patio')->setPosition(1);
+        $this->persist($slot, $unused);
+        $this->persist((new GuardCoverage($slot, new \DateTimeImmutable('2026-12-14'), GuardCoverageKind::Post))->setGuardPost($post));
+        $this->loginAs($cadmin);
+
+        $path = tempnam(sys_get_temp_dir(), 'post');
+        file_put_contents((string) $path, json_encode(['posts' => [['name' => 'Aula de convivencia']]], JSON_THROW_ON_ERROR));
+        $crawler = $this->client->request('GET', $this->base($centre) . '/import');
+        $token   = $crawler->filter('[name="_token"]')->first()->attr('value');
+        $this->client->request('POST', $this->base($centre) . '/import', ['_token' => $token, 'replace_existing' => '1'], [
+            'json' => new UploadedFile((string) $path, 'puestos.json', 'application/json', null, true),
+        ]);
+
+        $this->em->clear();
+        $names = array_map(
+            static fn (GuardPost $p): string => $p->getName(),
+            $this->em->getRepository(GuardPost::class)->findBy(['educationalCentre' => $centre->getId()], ['position' => 'ASC']),
+        );
+        self::assertContains('Biblioteca', $names);           // en uso: se conserva
+        self::assertNotContains('Patio', $names);             // sin uso: se sustituye
+        self::assertContains('Aula de convivencia', $names);
+        @unlink((string) $path);
     }
 
     public function testToggleActiveAndMove(): void

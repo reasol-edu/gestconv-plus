@@ -8,6 +8,7 @@ use App\Entity\Catalog\CatalogCategoryInterface;
 use App\Entity\Catalog\CatalogEntryInterface;
 use App\Entity\EducationalCentre;
 use App\Entity\GuardPost;
+use App\Repository\GuardCoverageRepository;
 use App\Repository\GuardPostRepository;
 use App\Service\Catalog\AbstractCatalogImporter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,6 +18,7 @@ class GuardPostImporter extends AbstractCatalogImporter
     public function __construct(
         EntityManagerInterface $em,
         private readonly GuardPostRepository $posts,
+        private readonly GuardCoverageRepository $coverages,
     ) {
         parent::__construct($em);
     }
@@ -51,6 +53,13 @@ class GuardPostImporter extends AbstractCatalogImporter
             ->setEducationalCentre($centre)
             ->setName($name)
             ->setPosition($position);
+    }
+
+    protected function canRemove(object $entity): bool
+    {
+        assert($entity instanceof GuardPost);
+
+        return $this->coverages->countByPost($entity) === 0;
     }
 
     protected function applyItemExtra(CatalogEntryInterface $item, array $itemData): void

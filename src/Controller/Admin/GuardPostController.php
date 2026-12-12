@@ -9,6 +9,7 @@ use App\Entity\Catalog\CatalogEntryInterface;
 use App\Entity\EducationalCentre;
 use App\Entity\GuardPost;
 use App\Repository\EducationalCentreRepository;
+use App\Repository\GuardCoverageRepository;
 use App\Repository\GuardPostRepository;
 use App\Service\ActivityLogService;
 use App\Service\EntityChangeTracker;
@@ -34,6 +35,7 @@ class GuardPostController extends AbstractCatalogController
         TranslatorInterface $translator,
         ActivityLogService $activityLog,
         private readonly GuardPostRepository $posts,
+        private readonly GuardCoverageRepository $coverages,
         private readonly GuardPostExporter $exporterService,
         private readonly GuardPostImporter $importerService,
         private readonly EntityChangeTracker $changeTracker,
@@ -89,6 +91,13 @@ class GuardPostController extends AbstractCatalogController
     protected function siblingsOf(CatalogEntryInterface $entity, EducationalCentre $centre): array
     {
         return $this->posts->findByCentreOrdered($centre);
+    }
+
+    protected function deletionBlocked(CatalogEntryInterface $entity): bool
+    {
+        assert($entity instanceof GuardPost);
+
+        return $this->coverages->countByPost($entity) > 0;
     }
 
     #[Route('', name: 'app_centre_guard_posts_index')]
