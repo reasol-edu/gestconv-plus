@@ -7,11 +7,15 @@ namespace App\Service;
 use App\Dto\IncidentReportFormData;
 use App\Dto\IncidentReportFormResult;
 use App\Entity\EducationalCentre;
+use App\Entity\GuardPost;
 use App\Entity\IncidentBehavior;
 use App\Entity\IncidentReport;
 use App\Entity\LocationOption;
 use App\Entity\Teacher;
+use App\Service\ReferralRoster;
 use App\Repository\GroupRepository;
+use App\Repository\GuardPostRepository;
+use App\Repository\StudentReferralRepository;
 use App\Repository\IncidentBehaviorRepository;
 use App\Repository\IncidentReportRepository;
 use App\Repository\LocationOptionRepository;
@@ -34,18 +38,68 @@ class IncidentReportFormHandler
         private readonly LocationOptionRepository $locations,
         private readonly StudentRepository $students,
         private readonly GroupRepository $groups,
+        private readonly GuardPostRepository $guardPosts,
+        private readonly StudentReferralRepository $visits,
+        private readonly ReferralRoster $roster,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
     ) {}
+
+    /**
+     * Los destinos de expulsión que ofrece el formulario, con quién los atiende hoy (para que el docente sepa a quién avisar). En la
+     * edición se mantiene el que el parte ya tenía aunque ahora esté desactivado.
+     *
+     * @return list<array{id: string, name: string, attendants: string}>
+     */
+    public function referralTargets(EducationalCentre $centre, ?GuardPost $current = null): array
+    {
+        $posts = $this->guardPosts->findActiveReferralTargets($centre);
+        if ($current !== null && !in_array($current, $posts, true)) {
+            $posts[] = $current;
+        }
+
+        $today   = $this->clock->now();
+        $targets = [];
+        foreach ($posts as $post) {
+            $names = array_map(
+                static fn (Teacher $t): string => $t->getName()->full(),
+                $this->roster->attendants($post, $today),
+            );
+            $targets[] = ['id' => $post->getId()->toRfc4122(), 'name' => $post->getName(), 'attendants' => implode(', ', array_unique($names))];
+        }
+
+        return $targets;
+    }
 
     /**
      * En el alta ($forCreation) exige alumnado seleccionado y, si no se indica
      * fecha, usa el momento actual; en edición una fecha vacía se ignora
      * (se conserva la existente).
      */
-    public function validate(IncidentReportFormData $data, EducationalCentre $centre, bool $forCreation): IncidentReportFormResult
+    public function validate(IncidentReportFormData $data, EducationalCentre $centre, bool $forCreation, ?IncidentReport $current = null): IncidentReportFormResult
     {
         $errors = [];
+
+        $referralPost = null;
+        if ($data->expelled && $data->referralPostRaw !== '') {
+            $referralPost = $this->guardPosts->findById($data->referralPostRaw);
+            // Se admite el destino que el parte ya tenía aunque se haya desactivado después; uno nuevo ha de estar activo y admitir expulsados.
+            $keeps = $referralPost !== null && $current?->getReferralPost() === $referralPost;
+            if ($referralPost === null || $referralPost->getEducationalCentre() !== $centre
+                || (!$keeps && (!$referralPost->isActive() || !$referralPost->acceptsReferrals()))
+            ) {
+                $errors['referral_post'] = $this->t('incident.error.invalid_referral_post');
+                $referralPost            = null;
+            }
+        }
+
+        // Una vez anotada la visita del alumno en el destino, el parte ya no puede retirarlo ni llevarlo a otro desde aquí: la
+        // visita y el parte dirían cosas distintas. Se corrige en la pantalla del destino.
+        if ($current !== null && $current->getReferralPost() !== null && $referralPost !== $current->getReferralPost() && !isset($errors['referral_post'])
+            && $this->visits->findByReports([$current]) !== []
+        ) {
+            $errors['referral_post'] = $this->t('incident.error.referral_already_noted');
+        }
 
         if ($forCreation && $data->studentPairs === []) {
             $errors['students'] = $this->t('incident.error.no_students');
@@ -91,7 +145,7 @@ class IncidentReportFormHandler
             }
         }
 
-        return new IncidentReportFormResult($errors, $location, $occurredAt, $selectedBehaviors);
+        return new IncidentReportFormResult($errors, $location, $occurredAt, $selectedBehaviors, $referralPost);
     }
 
     /**
@@ -108,6 +162,7 @@ class IncidentReportFormHandler
         LocationOption $location,
         \DateTimeImmutable $occurredAt,
         array $behaviors,
+        ?GuardPost $referralPost = null,
     ): array {
         $tasksCompleted = $data->tasksCompleted();
 
@@ -120,6 +175,7 @@ class IncidentReportFormHandler
             $occurredAt,
             $behaviors,
             $tasksCompleted,
+            $referralPost,
         ): array {
             /** @var array<string, int> $nextNumbers siguiente número por ID de curso académico */
             $nextNumbers = [];
@@ -164,6 +220,7 @@ class IncidentReportFormHandler
                        ->setLocation($location)
                        ->setDescription($data->description)
                        ->setExpelledFromClass($data->expelled)
+                       ->setReferralPost($referralPost)
                        ->setAssignedTasks($data->expelled ? $data->assignedTasks : null)
                        ->setTasksCompleted($tasksCompleted);
 

@@ -79,6 +79,7 @@ class BoardTodayBuilder
                 $sanction->getCalendarLabel() ?? $this->truncate(trim(strip_tags($sanction->getDetails()))),
                 $sanction->getEffectiveFrom(),
                 $sanction->getEffectiveTo(),
+                BoardTodaySanction::destinationOf($sanction),
             ),
             $this->sanctions->findActiveOn($year, $date),
         );

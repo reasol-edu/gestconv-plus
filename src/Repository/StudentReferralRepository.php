@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\AcademicYear;
 use App\Entity\GuardPost;
 use App\Entity\IncidentReport;
 use App\Entity\ReferralStatus;
 use App\Entity\Sanction;
+use App\Entity\Student;
 use App\Entity\StudentReferral;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -153,6 +155,30 @@ class StudentReferralRepository extends ServiceEntityRepository
             ->andWhere('r.date < :day')
             ->setParameter('present', ReferralStatus::Present)
             ->setParameter('day', $day, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
+    /**
+     * El historial de visitas de un alumno a los destinos, de la más reciente a la más antigua (con el destino ya cargado).
+     *
+     * @return list<StudentReferral>
+     */
+    public function findByStudent(Student $student, AcademicYear $year, int $limit = 50): array
+    {
+        /** @var list<StudentReferral> $result */
+        $result = $this->createQueryBuilder('r')
+            ->addSelect('p')
+            ->join('r.referralPost', 'p')
+            ->where('r.student = :student')
+            ->andWhere('r.academicYear = :year')
+            ->setParameter('student', $student->getId(), 'uuid')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->orderBy('r.date', \SortDirection::Descending)
+            ->addOrderBy('r.createdAt', \SortDirection::Descending)
+            ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
 

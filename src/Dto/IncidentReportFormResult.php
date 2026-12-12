@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
+use App\Entity\GuardPost;
 use App\Entity\IncidentBehavior;
 use App\Entity\LocationOption;
 
@@ -18,6 +19,7 @@ final readonly class IncidentReportFormResult
         public ?LocationOption $location,
         public ?\DateTimeImmutable $occurredAt,
         public array $behaviors,
+        public ?GuardPost $referralPost = null,
     ) {}
 
     public function isValid(): bool

@@ -103,6 +103,7 @@
         </div>
 
         {% include 'notification/_report_detail.html.twig' with { report: report } %}
+        {% include 'incident/_referral_status.html.twig' with { report: report, visit: referralVisit, isFuture: referralPending } only %}
 
     </div>
 

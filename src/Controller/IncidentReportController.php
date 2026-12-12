@@ -18,6 +18,7 @@ use App\Repository\IncidentBehaviorRepository;
 use App\Repository\IncidentReportObservationRepository;
 use App\Repository\IncidentReportRepository;
 use App\Repository\LocationOptionRepository;
+use App\Repository\StudentReferralRepository;
 use App\Repository\StudentRepository;
 use App\Repository\TeacherRepository;
 use App\Security\Voter\EducationalCentreVoter;
@@ -81,6 +82,7 @@ class IncidentReportController extends AbstractController
         private readonly IncidentReportFormHandler $formHandler,
         private readonly ObservationFormHandler $observationHandler,
         private readonly ClockInterface $clock,
+        private readonly StudentReferralRepository $referrals,
     ) {}
 
     #[Route('', name: 'app_incidents_index')]
@@ -257,6 +259,7 @@ class IncidentReportController extends AbstractController
                     $result->location,
                     $result->occurredAt,
                     $result->behaviors,
+                    $result->referralPost,
                 );
 
                 if ($createdReports === []) {
@@ -351,6 +354,7 @@ class IncidentReportController extends AbstractController
             'selectedTeacher'     => $selectedTeacher,
             'fromDailyNotes'      => $fromDailyNotes,
             'lockedStudent'       => $lockedStudent,
+            'referralTargets'     => $this->formHandler->referralTargets($centre),
         ]);
     }
 
@@ -397,8 +401,13 @@ class IncidentReportController extends AbstractController
 
         $this->denyAccessUnlessGranted(IncidentReportVoter::VIEW, $report);
 
+        $visit = $report->getReferralPost() !== null ? ($this->referrals->findByReports([$report])[$report->getId()->toRfc4122()] ?? null) : null;
+
         return $this->render('incident/show.html.twig', [
-            'centre'       => $centre,
+            'centre'          => $centre,
+            'referralVisit'   => $visit,
+            // «Se le espera» solo mientras el día del parte no ha pasado; después, una visita sin anotar es simplemente «sin anotar».
+            'referralPending' => $report->getOccurredAt()->format('Y-m-d') >= $this->clock->now()->format('Y-m-d'),
             'report'       => $report,
             'history'      => $this->communications->findByIncidentReport($report),
             'observations' => $this->observations->findByIncidentReport($report),
@@ -601,7 +610,7 @@ class IncidentReportController extends AbstractController
                 }
             }
 
-            $result   = $this->formHandler->validate($data, $centre, forCreation: false);
+            $result   = $this->formHandler->validate($data, $centre, forCreation: false, current: $report);
             $errors  += $result->errors;
             $location = $result->location ?? $location;
 
@@ -609,6 +618,7 @@ class IncidentReportController extends AbstractController
                 $wasPrescribed    = $report->isPrescribed();
                 $before           = $this->changeTracker->snapshot($report, self::LOGGED_REPORT_FIELDS);
                 $locationIdBefore = $report->getLocation()?->getId()->toRfc4122();
+                $referralBefore   = $report->getReferralPost()?->getId()->toRfc4122();
 
                 if ($result->occurredAt !== null) {
                     $report->setOccurredAt($result->occurredAt);
@@ -621,6 +631,7 @@ class IncidentReportController extends AbstractController
                 }
                 $report->setDescription($data->description)
                        ->setExpelledFromClass($data->expelled)
+                       ->setReferralPost($result->referralPost)
                        ->setAssignedTasks($data->expelled ? $data->assignedTasks : null)
                        ->setTasksCompleted($data->tasksCompleted());
 
@@ -656,6 +667,11 @@ class IncidentReportController extends AbstractController
                         $changes['locationId'] = ['before' => $locationIdBefore, 'after' => $locationIdAfter];
                     }
 
+                    $referralAfter = $report->getReferralPost()?->getId()->toRfc4122();
+                    if ($referralBefore !== $referralAfter) {
+                        $changes['referralPostId'] = ['before' => $referralBefore, 'after' => $referralAfter];
+                    }
+
                     if ($changes !== []) {
                         $this->activityLog->log('incident_report.updated', [
                             'entityId' => $report->getId()->toRfc4122(),
@@ -677,6 +693,7 @@ class IncidentReportController extends AbstractController
             'errors'              => $errors,
             'formData'            => $data->toTemplateArray(),
             'preloadedLocation'   => $this->locationOption($location),
+            'referralTargets'     => $this->formHandler->referralTargets($centre, $report->getReferralPost()),
         ]);
     }
 

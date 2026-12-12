@@ -27,6 +27,7 @@ final readonly class IncidentReportFormData
         public string $registeredByRaw,
         public string $studentGroupRaw,
         public string $prescribedAtRaw,
+        public string $referralPostRaw = '',
     ) {}
 
     /** Un formulario nuevo, sin nada escrito. */
@@ -52,6 +53,7 @@ final readonly class IncidentReportFormData
             registeredByRaw: $report->getRegisteredBy()->getId()->toRfc4122(),
             studentGroupRaw: $pair,
             prescribedAtRaw: $report->getPrescribedAt()?->format('Y-m-d') ?? '',
+            referralPostRaw: $report->getReferralPost()?->getId()->toRfc4122() ?? '',
         );
     }
 
@@ -69,6 +71,7 @@ final readonly class IncidentReportFormData
             registeredByRaw: trim($request->request->getString('registered_by')),
             studentGroupRaw: trim($request->request->getString('student_group')),
             prescribedAtRaw: trim($request->request->getString('prescribed_at')),
+            referralPostRaw: trim($request->request->getString('referral_post_id')),
         );
     }
 
@@ -93,6 +96,7 @@ final readonly class IncidentReportFormData
             'expelled'       => $this->expelled,
             'assignedTasks'  => $this->assignedTasks ?? '',
             'tasksCompleted' => $this->tasksCompletedRaw !== '' ? $this->tasksCompletedRaw : 'unknown',
+            'referralPostId' => $this->expelled ? $this->referralPostRaw : '',
         ];
     }
 }

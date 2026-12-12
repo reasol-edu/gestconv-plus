@@ -41,6 +41,9 @@
                                 {% if sanction.label is not empty %}
                                     <p class="mt-0.5 text-xs text-gray-600 dark:text-forest-200">{{ sanction.label }}</p>
                                 {% endif %}
+                                {% if sanction.destination is not null %}
+                                    <p class="mt-0.5 text-xs font-semibold text-forest-700 dark:text-forest-100">{{ 'board_sanction_destination'|trans({'%name%': sanction.destination}, 'calendar') }}</p>
+                                {% endif %}
                             </li>
                         {% endfor %}
                     </ul>

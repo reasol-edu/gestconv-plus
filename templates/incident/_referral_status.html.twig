@@ -1,0 +1,23 @@
+{# Dónde se espera al alumno expulsado y qué ha pasado allí. Solo en la ficha del parte (no en el correo, que comparte _report_detail). #}
+{% if report.referralPost is not null %}
+    <div class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4" data-testid="referral-status">
+        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1">{{ 'incident.referral.title'|trans({}, 'admin') }}</p>
+        <p class="text-sm font-medium text-gray-900">{{ report.referralPost.name }}</p>
+        <p class="text-sm text-gray-700 mt-1">
+            {% if visit is null %}
+                {{ (isFuture ? 'referral.status.expected' : 'incident.referral.not_noted')|trans({}, 'admin') }}
+            {% elseif visit.status.value == 'present' %}
+                {{ 'incident.referral.present_since'|trans({'%time%': visit.arrivedAt|date('H:i')}, 'admin') }}
+            {% elseif visit.status.value == 'left' %}
+                {{ visit.leftAt is not null
+                    ? 'incident.referral.left_at'|trans({'%time%': visit.leftAt|date('H:i')}, 'admin')
+                    : 'referral.status.left'|trans({}, 'admin') }}
+            {% else %}
+                {{ 'referral.status.no_show'|trans({}, 'admin') }}
+            {% endif %}
+        </p>
+        {% if visit is not null and visit.observations %}
+            <p class="mt-2 text-sm text-gray-700 whitespace-pre-wrap">{{ visit.observations }}</p>
+        {% endif %}
+    </div>
+{% endif %}

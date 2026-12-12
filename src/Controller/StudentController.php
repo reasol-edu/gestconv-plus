@@ -14,6 +14,7 @@ use App\Repository\DailyNoteTypeRepository;
 use App\Repository\IncidentReportRepository;
 use App\Repository\SanctionRepository;
 use App\Repository\StudentPriorityPassRepository;
+use App\Repository\StudentReferralRepository;
 use App\Repository\StudentRepository;
 use App\Security\Voter\StudentExitVoter;
 use App\Service\ActivityLogService;
@@ -62,6 +63,7 @@ class StudentController extends AbstractController
         private readonly StudentReportPdf $reportPdf,
         private readonly StudentDataExporter $dataExporter,
         private readonly AttachmentZipExporter $zipExporter,
+        private readonly StudentReferralRepository $referrals,
     ) {}
 
     #[Route('/{id}', name: 'app_students_show', methods: ['GET'])]
@@ -179,6 +181,7 @@ class StudentController extends AbstractController
             'isTutorOfStudent'   => $isTutorOfStudent,
             'isRelatedToStudent' => $isRelatedToStudent,
             'noteStats'          => $noteStats,
+            'referralVisits'     => $year !== null && $isRelatedToStudent ? $this->referrals->findByStudent($student, $year) : [],
             'academicYear'       => $year,
             'priorityPass'       => $year === null ? null : $this->priorityPasses->findOneByStudentAndYear($student, $year),
             'canManagePass'      => $year !== null

@@ -81,6 +81,7 @@ class DayDetailBuilder
                 $sanction->getStudent(),
                 $sanction->getGroup(),
                 $sanction->getCalendarLabel() ?? $this->truncate(trim(strip_tags($sanction->getDetails()))),
+                destination: BoardTodaySanction::destinationOf($sanction),
             ),
             $this->sanctions->findActiveOn($year, $date),
         );

@@ -199,6 +199,35 @@
     </div>
     {% endif %}
 
+    {# ── Atención en destinos de expulsión ─────────────────────────────────── #}
+    {% if referralVisits|default([])|length > 0 %}
+    <div class="rounded-2xl border border-gray-200 bg-white shadow-xs" data-testid="student-referrals">
+        <div class="border-b border-gray-100 px-6 py-3.5">
+            <h2 class="text-sm font-semibold text-gray-800">{{ 'student.show.referrals'|trans({}, 'admin') }}</h2>
+        </div>
+        <ul class="divide-y divide-gray-100">
+            {% for visit in referralVisits %}
+                <li class="px-6 py-3 text-sm">
+                    <p class="font-medium text-gray-900">
+                        {{ visit.date|date('format.date'|trans) }} · {{ visit.referralPost.name }}
+                        <span class="ml-1 font-normal text-gray-500">
+                            {% if visit.status.value == 'no_show' %}{{ 'referral.status.no_show'|trans({}, 'admin') }}
+                            {% elseif visit.status.value == 'present' %}{{ 'incident.referral.present_since'|trans({'%time%': visit.arrivedAt|date('H:i')}, 'admin') }}
+                            {% else %}{{ 'referral.status.left'|trans({}, 'admin') }}{% endif %}
+                        </span>
+                    </p>
+                    {% if visit.tasksDone is not null and visit.tasksDone.value != 'unknown' %}
+                        <p class="text-gray-600">{{ 'student.show.referral_tasks'|trans({}, 'admin') }}: {{ ('referral.tasks.' ~ visit.tasksDone.value)|trans({}, 'admin') }}</p>
+                    {% endif %}
+                    {% if visit.observations %}
+                        <p class="text-gray-600 whitespace-pre-wrap">{{ visit.observations }}</p>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
     {# ── Historial ─────────────────────────────────────────────────────────── #}
     {% if isRelatedToStudent %}
     <div class="rounded-2xl border border-gray-200 bg-white shadow-xs">

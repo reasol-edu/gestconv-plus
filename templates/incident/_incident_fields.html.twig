@@ -118,6 +118,40 @@
             </div>
 
             <div data-incident-expulsion-target="details" class="{{ formData.expelled ? '' : 'hidden' }} space-y-4 pt-2">
+                {% if referralTargets|default([])|length > 0 %}
+                    <fieldset>
+                        <legend class="block text-sm font-medium text-gray-700 mb-1">{{ 'incident.field.referral_post'|trans({}, 'admin') }}</legend>
+                        <p class="text-xs text-gray-500 mb-2">{{ 'incident.field.referral_post_help'|trans({}, 'admin') }}</p>
+                        <div class="space-y-2">
+                            {% if referralTargets|length > 1 %}
+                                <label class="flex min-h-11 items-center gap-3 rounded-xl border border-gray-200 px-3.5 py-2 cursor-pointer has-checked:border-forest-500 has-checked:bg-forest-50">
+                                    <input type="radio" name="referral_post_id" value="" {{ formData.referralPostId == '' ? 'checked' : '' }}
+                                           class="h-4 w-4 border-gray-300 text-forest-600 focus:ring-forest-500">
+                                    <span class="text-sm text-gray-700">{{ 'incident.field.referral_post_none'|trans({}, 'admin') }}</span>
+                                </label>
+                            {% endif %}
+                            {% for target in referralTargets %}
+                                <label class="flex min-h-11 items-center gap-3 rounded-xl border border-gray-200 px-3.5 py-2 cursor-pointer has-checked:border-forest-500 has-checked:bg-forest-50">
+                                    <input type="{{ referralTargets|length > 1 ? 'radio' : 'checkbox' }}" name="referral_post_id" value="{{ target.id }}"
+                                           {{ formData.referralPostId == target.id ? 'checked' : '' }}
+                                           class="h-4 w-4 border-gray-300 text-forest-600 focus:ring-forest-500">
+                                    <span class="min-w-0">
+                                        <span class="block text-sm font-medium text-gray-900">
+                                            {{ (referralTargets|length > 1 ? target.name : 'incident.field.referral_post_single'|trans({'%name%': target.name}, 'admin')) }}
+                                        </span>
+                                        <span class="block text-xs text-gray-500">
+                                            {{ target.attendants != '' ? 'incident.field.referral_post_attends'|trans({'%names%': target.attendants}, 'admin') : 'incident.field.referral_post_nobody'|trans({}, 'admin') }}
+                                        </span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        {% if errors.referral_post is defined %}
+                            <p class="mt-1 text-xs text-red-600">{{ errors.referral_post }}</p>
+                        {% endif %}
+                    </fieldset>
+                {% endif %}
+
                 <div>
                     <label for="assigned_tasks" class="block text-sm font-medium text-gray-700 mb-1.5">
                         {{ 'incident.field.assigned_tasks'|trans({}, 'admin') }}

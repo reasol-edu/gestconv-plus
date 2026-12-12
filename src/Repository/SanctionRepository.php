@@ -627,9 +627,11 @@ class SanctionRepository extends ServiceEntityRepository
     {
         /** @var list<Sanction> $result */
         $result = $this->createQueryBuilder('s')
-            ->addSelect('st', 'g')
+            ->addSelect('st', 'g', 'm', 'rp')
             ->join('s.student', 'st')
             ->join('s.group', 'g')
+            ->leftJoin('s.measures', 'm')
+            ->leftJoin('m.referralPost', 'rp')
             ->where('s.academicYear = :year')
             ->andWhere('s.notifiedCommunication IS NOT NULL')
             ->andWhere('s.effectiveFrom <= :date')
