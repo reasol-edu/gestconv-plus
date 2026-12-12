@@ -10,6 +10,7 @@ use App\Entity\Group;
 use App\Entity\Student;
 use App\Entity\Teacher;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
@@ -45,7 +46,9 @@ class StudentRepository extends ServiceEntityRepository
             ->andWhere('NOT EXISTS (SELECT 1 FROM ' . Student::class . ' s2 JOIN s2.groups g2 JOIN g2.course c2 JOIN c2.academicYear y2 WHERE s2.id = s.id AND y2.endDate > :end)')
             ->setParameter('year', $year->getId(), 'uuid')
             ->setParameter('prefix', self::ANONYMIZED_PREFIX . '%')
-            ->setParameter('end', $year->getEndDate())
+            // Como fecha (no como instante): con la zona horaria de la aplicación, el fin del curso a medianoche se convertiría a UTC
+            // en el día anterior y el propio curso contaría como «posterior» a sí mismo.
+            ->setParameter('end', $year->getEndDate(), Types::DATE_IMMUTABLE)
             ->getQuery()
             ->getResult();
 

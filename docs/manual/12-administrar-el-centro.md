@@ -69,6 +69,8 @@ curso, no están en ningún grupo de un curso posterior y no están ya anonimiza
   [Administración › Sistema](13-administrar-la-plataforma.md)). El registro de actividad y el de
   correos tienen su propio plazo de conservación y no se tocan.
 
+![Pantalla para anonimizar el alumnado de un curso terminado](img/centro/centro-anonimizar.png)
+
 Cada anonimización queda en el [registro de actividad](13-administrar-la-plataforma.md#registro-de-actividad).
 Antes de anonimizar, si una familia pide sus datos, se pueden
 [exportar](04-convivencia-profesorado.md#exportar-datos-de-un-estudiante).

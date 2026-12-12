@@ -436,6 +436,8 @@ Cuando una familia ejerce su **derecho de acceso** (RGPD) y pide todo lo que el 
 estudiante, los administradores del centro disponen en la cabecera de la ficha del botón **Exportar
 sus datos** (el resto del profesorado no lo ve). Descarga un fichero ZIP con:
 
+![Cabecera de la ficha del estudiante con el botón Exportar sus datos](img/alumnado/alumnado-exportar-datos.png)
+
 - `datos.json` — la ficha del estudiante (nombre, identificador, tutores legales, correos, teléfonos
   y observaciones), sus grupos y, curso a curso, todos sus **partes** (con conductas, observaciones y
   comunicaciones), **sanciones** (con medidas, tareas y comunicaciones), **notas diarias**, **salidas

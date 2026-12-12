@@ -120,6 +120,22 @@ class StudentAnonymizerTest extends RepositoryTestCase
         self::assertNull($note->getObservations());
     }
 
+    /** Con la zona horaria de la aplicación (Madrid), la fecha de fin del curso no debe correrse un día al compararla en la consulta. */
+    public function testEligibilityDoesNotDependOnTheServerTimezone(): void
+    {
+        $previous = date_default_timezone_get();
+        date_default_timezone_set('Europe/Madrid');
+        try {
+            $this->oldYear->setDates(new \DateTimeImmutable('2019-09-15'), new \DateTimeImmutable('2020-09-14'));
+            $this->flush();
+            $this->student('Ana', 'García', 'NIE-1', [$this->oldGroup]);
+
+            self::assertSame(1, $this->anonymizer->count($this->oldYear));
+        } finally {
+            date_default_timezone_set($previous);
+        }
+    }
+
     public function testAnonymizingTwiceDoesNothingTheSecondTime(): void
     {
         $this->student('Ana', 'García', 'NIE-1', [$this->oldGroup]);

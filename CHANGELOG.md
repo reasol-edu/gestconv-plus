@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Reparto de las guardias.** En Mis guardias, cada tramo tiene una tarjeta por cada clase a cubrir (la de un docente ausente con actividad, o una clase sobrevenida que se da de alta a mano) y por cada puesto rotatorio habilitado. Se asigna con un toque al profesorado de guardia, ordenado de menos a más tiempo acumulado en ese tramo y tipo de puesto (a igualdad, quien lleva más sin turno), con el recomendado primero. Los minutos se anotan de 5 en 5 y nadie suma más que la duración del tramo; se pueden repartir turnos, ajustar o quitar. Anota quien tiene guardia en el tramo el día de la guardia, en días futuros y hasta el siguiente día lectivo; la dirección, siempre, y solo ella añade refuerzos. Cada cambio queda en un historial del tramo, y la ficha de la ausencia dice quién cubrió cada actividad. Funciona bien en el móvil y la pantalla se actualiza sola.
+- **Puestos de guardia** (Centro educativo): catálogo de puestos rotatorios (Aula de convivencia, Biblioteca…) con las personas que necesita cada uno, que se habilitan tramo a tramo en Tramos horarios (con atajos para copiarlos a otros días). Los tramos exportados e importados llevan los puestos habilitados.
+- **Informe de guardias realizadas** (Informes): minutos de cada docente por tipo de puesto y por mes en un rango de fechas, con exportación a Excel.
+- Ficha rápida «Repartir y anotar las guardias».
+- **Alerta de reincidencia de partes.** Si el centro fija un número de partes y un periodo en días, se avisa (a la tutoría, a la dirección o a ambas, por correo o en el resumen diario) cuando un estudiante llega justo a ese número de partes no prescritos. Viene desactivada.
+- **Protección de datos (RGPD).** Los administradores pueden exportar todos los datos de un estudiante en el centro (ZIP con un fichero JSON, un informe en PDF por curso y los adjuntos) y anonimizar al alumnado de un curso ya terminado que no sigue en el centro, conservando las estadísticas.
+- Las copias de seguridad incluyen los correos y avisos pendientes de enviar. Al restaurar se pregunta si recuperarlos (por defecto no, para que restaurar dos veces la misma copia no duplique los mensajes); en consola, con `--with-messages`.
+
+### Fixed
+
+- Al restaurar una copia hecha con otra versión de la aplicación, los correos y avisos pendientes que había ya no se pierden.
+- La lista de cursos académicos se ve bien en el móvil: las acciones de cada curso se ajustan en varias líneas en lugar de solaparse o quedar cortadas.
+
 ## [1.42.4] - 2026-12-11
 
 ### Security

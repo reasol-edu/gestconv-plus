@@ -150,6 +150,8 @@ hasta hoy en el que se cuentan, 30 por defecto). El tercer ajuste, **Reincidenci
 *Avisos por correo*), elige quién recibe el aviso: nadie, el tutor/a de grupo, el equipo directivo
 o ambos.
 
+![Ajustes de la alerta de reincidencia en los ajustes del centro](img/centro/centro-ajustes-reincidencia.png)
+
 Al registrar un parte se cuentan los partes del estudiante en el curso, ocurridos en esos días y
 no prescritos, estén o no notificados a la familia. Si con el nuevo se llega **justo** al número
 fijado, se avisa; los partes siguientes no repiten el aviso. El correo (o la línea del

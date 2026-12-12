@@ -26,8 +26,8 @@
         {% else %}
             <ul class="divide-y divide-gray-100">
                 {% for year in years %}
-                    <li class="flex items-center gap-4 px-6 py-4">
-                        <div class="flex-1 min-w-0 flex items-center gap-3">
+                    <li class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:gap-4">
+                        <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
                             <span class="text-sm font-medium text-gray-900">{{ year.name }}</span>
                             <span class="text-xs text-gray-500">{{ 'years.dates_range'|trans({'{start}': year.startDate|date('format.date'|trans), '{end}': year.endDate|date('format.date'|trans)}, 'admin') }}</span>
                             {% if centre.activeAcademicYear and centre.activeAcademicYear.id == year.id %}
@@ -36,7 +36,7 @@
                                 </span>
                             {% endif %}
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
+                        <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
                             {# Establecer activo #}
                             {% if not centre.activeAcademicYear or centre.activeAcademicYear.id != year.id %}
                                 <form method="post"
