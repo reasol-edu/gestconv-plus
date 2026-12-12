@@ -31,6 +31,16 @@ class IncidentReportRepository extends ServiceEntityRepository
     }
 
     /**
+     * Todos los partes de un estudiante, de todos los cursos, del más antiguo al más reciente (la exportación de sus datos).
+     *
+     * @return list<IncidentReport>
+     */
+    public function findAllForStudent(Student $student): array
+    {
+        return $this->findBy(['student' => $student], ['occurredAt' => 'ASC']);
+    }
+
+    /**
      * Builds a pageable/filterable query for incident reports visible to the viewer.
      *
      * Visibility rules:

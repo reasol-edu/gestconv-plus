@@ -25,6 +25,16 @@ class StudentExitRepository extends ServiceEntityRepository
         parent::__construct($registry, StudentExit::class);
     }
 
+    /**
+     * Todas las salidas del aula de un estudiante, de todos los cursos, de la más antigua a la más reciente (la exportación de sus datos).
+     *
+     * @return list<StudentExit>
+     */
+    public function findAllForStudent(Student $student): array
+    {
+        return $this->findBy(['student' => $student], ['exitedAt' => 'ASC']);
+    }
+
     public function findById(string $id): ?StudentExit
     {
         if (!Uuid::isValid($id)) {

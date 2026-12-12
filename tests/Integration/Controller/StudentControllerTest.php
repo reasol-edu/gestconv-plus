@@ -366,6 +366,63 @@ class StudentControllerTest extends ControllerTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testExportDataDownloadsAZipForCentreAdmin(): void
+    {
+        [$teacher, $centre, $group, $student, $behavior] = $this->makeScenario();
+        $cadmin = $this->makeTeacher('student.export.cadmin');
+        $this->persist($cadmin);
+        $centre->addAdmin($cadmin);
+        $student->setTutorName1('María Tutora');
+        $this->makeReport($student, $group, $teacher, $behavior);
+        $this->makeSanction($student, $group, $teacher);
+        $this->flush();
+
+        $this->loginAs($cadmin, $centre);
+        $crawler = $this->client->request('GET', '/alumnado/' . $student->getId()->toRfc4122());
+        self::assertSame(1, $crawler->filter('a[href$="/datos"]')->count());
+
+        $this->client->request('GET', '/alumnado/' . $student->getId()->toRfc4122() . '/datos');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('application/zip', $this->client->getResponse()->headers->get('Content-Type'));
+        self::assertStringContainsString('datos-', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
+
+        // El ZIP temporal se borra al enviarlo: se lee el contenido que recibió el cliente.
+        $path = tempnam(sys_get_temp_dir(), 'gestconv_test_zip_');
+        self::assertIsString($path);
+        file_put_contents($path, $this->client->getInternalResponse()->getContent());
+        $zip = new \ZipArchive();
+        self::assertTrue($zip->open($path));
+        $names = [];
+        for ($i = 0; $i < $zip->numFiles; ++$i) {
+            $names[] = (string) $zip->getNameIndex($i);
+        }
+        self::assertContains('datos.json', $names);
+        self::assertNotEmpty(array_filter($names, static fn (string $n): bool => str_starts_with($n, 'informes/convivencia-') && str_ends_with($n, '.pdf')));
+
+        /** @var array{estudiante: array{nombre: string, tutor_legal_1: array{nombre: ?string}}, cursos: list<array{partes: list<mixed>, sanciones: list<mixed>}>} $json */
+        $json = json_decode((string) $zip->getFromName('datos.json'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame('María Tutora', $json['estudiante']['tutor_legal_1']['nombre']);
+        self::assertCount(1, $json['cursos']);
+        self::assertCount(1, $json['cursos'][0]['partes']);
+        self::assertCount(1, $json['cursos'][0]['sanciones']);
+
+        $zip->close();
+        unlink($path);
+    }
+
+    public function testExportDataDeniedForTeacherWhoIsNotAdmin(): void
+    {
+        [$teacher, $centre, , $student] = $this->makeScenario();
+
+        $this->loginAs($teacher, $centre);
+        $crawler = $this->client->request('GET', '/alumnado/' . $student->getId()->toRfc4122());
+        self::assertSame(0, $crawler->filter('a[href$="/datos"]')->count());
+
+        $this->client->request('GET', '/alumnado/' . $student->getId()->toRfc4122() . '/datos');
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testEditContactSavesFieldsAndRedirectsForGroupTutor(): void
     {
         putenv('APP_LOG=true');

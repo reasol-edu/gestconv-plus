@@ -588,6 +588,8 @@ student.show.report_pdf_hint: 'Informe de convivencia del curso, con lo que pued
 student.show.report_pdf_from: 'Desde'
 student.show.report_pdf_to: 'Hasta'
 student.show.report_pdf_download: 'Descargar informe'
+student.show.export_data: 'Exportar sus datos'
+student.show.export_data_hint: 'ZIP con todos los datos del estudiante en el centro: un fichero JSON, un informe PDF por curso y los adjuntos de sus sanciones.'
 
 # Informe de convivencia del estudiante (PDF)
 student_report.heading: 'Informe de convivencia'
@@ -2282,6 +2284,7 @@ activity_log.action.student.deleted: 'Eliminación de estudiante'
 activity_log.action.student.imported: 'Importación de estudiantes'
 activity_log.action.student.contact_updated: 'Modificación de datos de contacto'
 activity_log.action.student.report_generated: 'Informe de convivencia de un estudiante generado'
+activity_log.action.student.data_exported: 'Datos de un estudiante exportados'
 activity_log.action.teacher.created: 'Alta de docente'
 activity_log.action.teacher.updated: 'Modificación de docente'
 activity_log.action.teacher.deleted: 'Eliminación de docente'

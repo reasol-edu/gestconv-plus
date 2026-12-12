@@ -35,6 +35,16 @@ class SanctionRepository extends ServiceEntityRepository
         parent::__construct($registry, Sanction::class);
     }
 
+    /**
+     * Todas las sanciones de un estudiante, de todos los cursos, de la más antigua a la más reciente (la exportación de sus datos).
+     *
+     * @return list<Sanction>
+     */
+    public function findAllForStudent(Student $student): array
+    {
+        return $this->findBy(['student' => $student], ['createdAt' => 'ASC']);
+    }
+
     public function findById(string $id): ?Sanction
     {
         // Las asociaciones que leen la ficha, el formulario y el PDF vienen en la misma consulta

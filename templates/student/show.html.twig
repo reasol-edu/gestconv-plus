@@ -87,6 +87,16 @@
                     </button>
                 </form>
             </details>
+            {# Todos los datos del estudiante (derecho de acceso), solo para la administración. #}
+            {% if canExportData %}
+                <a href="{{ path('app_students_export_data', {id: student.id}) }}"
+                   class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700
+                          hover:bg-gray-50 transition-colors shadow-xs"
+                   title="{{ 'student.show.export_data_hint'|trans({}, 'admin') }}">
+                    {{ ux_icon('heroicons:archive-box-arrow-down', {class: 'h-4 w-4'}) }}
+                    {{ 'student.show.export_data'|trans({}, 'admin') }}
+                </a>
+            {% endif %}
         </div>
     </div>
 

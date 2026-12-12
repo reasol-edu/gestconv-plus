@@ -17,11 +17,11 @@ use App\Repository\StudentPriorityPassRepository;
 use App\Repository\StudentRepository;
 use App\Security\Voter\StudentExitVoter;
 use App\Service\ActivityLogService;
+use App\Service\AttachmentZipExporter;
 use App\Service\EntityChangeTracker;
-use App\Service\PdfHeaderBuilder;
-use App\Service\PdfRenderer;
-use App\Service\StudentConductReportBuilder;
+use App\Service\Pdf\StudentReportPdf;
 use App\Service\StudentContactVisibility;
+use App\Service\StudentDataExporter;
 use App\Service\TenantContext;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,7 +29,6 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/alumnado')]
@@ -60,9 +59,9 @@ class StudentController extends AbstractController
         private readonly ActivityLogService $activityLog,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
-        private readonly StudentConductReportBuilder $reportBuilder,
-        private readonly PdfRenderer $pdfRenderer,
-        private readonly PdfHeaderBuilder $pdfHeaderBuilder,
+        private readonly StudentReportPdf $reportPdf,
+        private readonly StudentDataExporter $dataExporter,
+        private readonly AttachmentZipExporter $zipExporter,
     ) {}
 
     #[Route('/{id}', name: 'app_students_show', methods: ['GET'])]
@@ -185,7 +184,35 @@ class StudentController extends AbstractController
             'canManagePass'      => $year !== null
                 && !$this->tenantContext->isViewingNonActiveYear($centre)
                 && $this->isGranted(StudentExitVoter::MANAGE, $centre),
+            'canExportData'      => $this->canExportData($viewer, $centre),
         ]);
+    }
+
+    /**
+     * Todos los datos del estudiante en el centro (ZIP con un JSON, un informe PDF por curso y los adjuntos), para entregárselos a
+     * quien los pida (derecho de acceso del RGPD). Solo la administración del centro.
+     */
+    #[Route('/{id}/datos', name: 'app_students_export_data', methods: ['GET'])]
+    public function exportData(string $id, #[CurrentCentre] EducationalCentre $centre): Response
+    {
+        $viewer = $this->getUser();
+        if (!$viewer instanceof Teacher || !$this->canExportData($viewer, $centre)) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $student = $this->students->findById($id);
+        if ($student === null || !$this->students->belongsToCentre($student, $centre)) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->activityLog->log('student.data_exported', ['studentId' => $student->getId()->toRfc4122()]);
+
+        return $this->zipExporter->createResponse($this->dataExporter->filename($student), $this->dataExporter->entries($student, $centre, $viewer));
+    }
+
+    private function canExportData(Teacher $viewer, EducationalCentre $centre): bool
+    {
+        return $viewer->isAdmin() || $centre->getAdmins()->contains($viewer);
     }
 
     /**
@@ -207,37 +234,10 @@ class StudentController extends AbstractController
         }
 
         [$from, $to] = $this->parseRange($request);
-        $data        = $this->reportBuilder->build($viewer, $centre, $student, $year, $from, $to);
 
         $this->activityLog->log('student.report_generated', ['studentId' => $student->getId()->toRfc4122()]);
 
-        $title = $this->translator->trans('pdf.student_report.title', [], 'admin');
-
-        // Marcadores del encabezado y del pie personalizables (Ajustes › Personalización de informes).
-        $placeholders = [
-            'title'         => $title,
-            'student_name'  => $student->getName()->full(),
-            'group_name'    => implode(', ', $data->groupNames),
-            'centre_name'   => $centre->getName(),
-            'academic_year' => $year->getName(),
-            'date_from'     => $data->from?->format('d/m/Y') ?? '',
-            'date_to'       => $data->to?->format('d/m/Y') ?? '',
-        ];
-
-        return $this->pdfRenderer->render(
-            'pdf/student_report.html.twig',
-            [
-                'centre'     => $centre,
-                'data'       => $data,
-                'viewer'     => $viewer,
-                'footerHtml' => $this->pdfHeaderBuilder->closing($centre, $placeholders),
-            ],
-            $title,
-            sprintf('informe-convivencia-%s.pdf', (new AsciiSlugger('es'))->slug($student->getName()->full())->lower()),
-            header: $this->pdfHeaderBuilder->build($centre, $placeholders),
-            centre: $centre,
-            reportType: 'student',
-        );
+        return $this->reportPdf->render($viewer, $centre, $student, $year, $from, $to);
     }
 
     #[Route('/{id}/contacto', name: 'app_students_edit_contact', methods: ['POST'])]

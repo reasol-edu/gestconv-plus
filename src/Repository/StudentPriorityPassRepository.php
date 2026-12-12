@@ -20,6 +20,16 @@ class StudentPriorityPassRepository extends ServiceEntityRepository
         parent::__construct($registry, StudentPriorityPass::class);
     }
 
+    /**
+     * Todos los pases de prioridad de un estudiante, de todos los cursos, del más antiguo al más reciente (la exportación de sus datos).
+     *
+     * @return list<StudentPriorityPass>
+     */
+    public function findAllForStudent(Student $student): array
+    {
+        return $this->findBy(['student' => $student], ['grantedAt' => 'ASC']);
+    }
+
     public function findOneByStudentAndYear(Student $student, AcademicYear $year): ?StudentPriorityPass
     {
         $result = $this->createQueryBuilder('p')

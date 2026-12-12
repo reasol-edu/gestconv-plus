@@ -27,6 +27,16 @@ class DailyNoteRepository extends ServiceEntityRepository
     }
 
     /**
+     * Todas las notas de un estudiante, de todos los cursos, de la más antigua a la más reciente (la exportación de sus datos).
+     *
+     * @return list<DailyNote>
+     */
+    public function findAllForStudent(Student $student): array
+    {
+        return $this->findBy(['student' => $student], ['occurredAt' => 'ASC']);
+    }
+
+    /**
      * Visibilidad: admin global o de centro ven todas las notas; el resto del profesorado solo
      * ve las que ha registrado o las de los grupos que tutoriza (igual que en partes de
      * convivencia, ver IncidentReportRepository::createFilteredQuery()).
