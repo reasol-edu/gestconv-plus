@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.0] - 2026-12-13
+
+### Added
+
+- **Destinos de expulsión.** Cualquier puesto de guardia (Aula de convivencia, sala de reflexión…) puede marcarse como destino del alumnado expulsado de clase; puede haber varios. Al marcar «expulsado» en el parte, el docente elige adónde va el alumno (opcional) y ve quién atiende ese destino hoy. Una medida de sanción con rango de fechas también puede llevar a un destino: al alumno se le espera allí todos los días lectivos del rango, una vez notificada la sanción.
+- **Pantalla «Alumnado expulsado»** (menú Día a día, para la dirección y el profesorado con guardia), pensada para el móvil. Quien atiende un destino ve a quién se espera, con quién lo envió y las tareas que dejó el docente, y anota **Ha llegado**, **No se ha presentado** (avisa a quien lo envió y a la tutoría), **Sale**, si hizo las tareas (se refleja en el parte) y observaciones; también puede cambiar al alumno de destino, añadir a quien llega sin que nadie lo enviara y deshacer cualquier anotación. Se actualiza sola, anota el profesorado con el destino asignado ese día (hasta el siguiente día lectivo; la dirección, siempre) y los alumnos que siguen presentes al acabar el día se cierran solos por la noche.
+- **Seguimiento en el resto de la aplicación.** La ficha del parte muestra dónde está el alumno; la ficha del alumno y su informe en PDF guardan su historial de atención; el tablón y el detalle del día indican dónde se atiende a los sancionados.
+- **Informe «Alumnado expulsado»** (Informes): visitas por destino y mes, alumnos distintos, no presentados, estancia media y quién repite, con exportación a Excel.
+- Los centros nuevos traen el Aula de convivencia como destino y dos medidas de «Atención educativa en el aula de convivencia» (de 1 a 3 días lectivos y de 4 a 30). Los puestos y las medidas se importan y exportan con su destino.
+- **Protección de datos (RGPD).** Las visitas a destinos entran en la exportación de datos de un estudiante y sus observaciones se vacían al anonimizar un curso.
+- Ficha rápida «Atender el alumnado expulsado».
+
+### Changed
+
+- Al actualizar, el puesto de guardia que se llame exactamente «Aula de convivencia» queda marcado como destino de expulsión. En los centros que ya existían, la dirección debe crear (o editar) las medidas de sanción con rango de fechas que lleven a un destino; no hace falta ninguna otra acción.
+- No se puede borrar un destino de expulsión que tenga visitas, partes o medidas asociadas, ni dejar de marcarlo mientras una medida lo use.
+
+### Fixed
+
+- Se reducen las consultas a la base de datos de varias pantallas (guardias, listado de medidas, ficha de ausencia y exportación de datos de un estudiante), que hacían una consulta por elemento.
+- Los totales del informe de guardias se comparan sin depender del orden de las filas en las pruebas.
+
 ## [1.43.0] - 2026-12-12
 
 ### Added
