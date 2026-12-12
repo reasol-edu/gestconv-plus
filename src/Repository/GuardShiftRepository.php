@@ -206,6 +206,51 @@ class GuardShiftRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /** Si el docente tiene asignado ese puesto, en cualquier tramo, ese día (quien atiende un destino de expulsión). */
+    public function teacherAttendsPostOn(Teacher $teacher, GuardPost $post, \DateTimeImmutable $date): bool
+    {
+        return (int) $this->createQueryBuilder('s')
+            ->select('COUNT(s.id)')
+            ->join('s.coverage', 'c')
+            ->where('s.teacher = :teacher')
+            ->andWhere('c.guardPost = :post')
+            ->andWhere('c.date = :date')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->setParameter('post', $post->getId(), 'uuid')
+            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
+    /**
+     * Quién tiene asignado ese puesto ese día, por tramo (para mostrar «atiende X» en el destino).
+     *
+     * @return list<Teacher>
+     */
+    public function teachersAtPostOn(GuardPost $post, \DateTimeImmutable $date): array
+    {
+        /** @var list<GuardShift> $shifts */
+        $shifts = $this->createQueryBuilder('s')
+            ->addSelect('t', 'c', 'ts')
+            ->join('s.teacher', 't')
+            ->join('s.coverage', 'c')
+            ->join('c.timeSlot', 'ts')
+            ->where('c.guardPost = :post')
+            ->andWhere('c.date = :date')
+            ->setParameter('post', $post->getId(), 'uuid')
+            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->orderBy('ts.startTime', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        $teachers = [];
+        foreach ($shifts as $shift) {
+            $teachers[$shift->getTeacher()->getId()->toRfc4122()] ??= $shift->getTeacher();
+        }
+
+        return array_values($teachers);
+    }
+
     public function teacherHasShiftOn(Teacher $teacher, TimeSlot $slot, \DateTimeImmutable $date): bool
     {
         return (int) $this->createQueryBuilder('s')

@@ -8,8 +8,10 @@ use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\Group;
 use App\Entity\GroupTeacher;
+use App\Entity\GuardPost;
 use App\Entity\IncidentReport;
 use App\Entity\Sanction;
+use App\Entity\SanctionMeasure;
 use App\Entity\SanctionTask;
 use App\Entity\Student;
 use App\Entity\Teacher;
@@ -587,6 +589,37 @@ class SanctionRepository extends ServiceEntityRepository
             ->andWhere('s.effectiveTo IS NULL OR s.effectiveTo >= :date')
             ->setParameter('year', $year->getId(), 'uuid')
             ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->orderBy('g.name', \SortDirection::Ascending)
+            ->addOrderBy('st.name.lastName', \SortDirection::Ascending)
+            ->addOrderBy('st.name.firstName', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
+    /**
+     * Las sanciones vigentes ese día (notificadas a la familia y no prescritas) con alguna medida que lleve al alumno a ese destino
+     * de expulsión: se le espera allí mientras dure el rango de fechas.
+     *
+     * @return list<Sanction>
+     */
+    public function findExpectedAtPost(GuardPost $post, \DateTimeImmutable $day): array
+    {
+        /** @var list<Sanction> $result */
+        $result = $this->createQueryBuilder('s')
+            ->addSelect('st', 'g', 'rb')
+            ->join('s.student', 'st')
+            ->join('s.group', 'g')
+            ->join('s.registeredBy', 'rb')
+            ->where('EXISTS (SELECT 1 FROM ' . SanctionMeasure::class . ' m WHERE m MEMBER OF s.measures AND m.referralPost = :post)')
+            ->andWhere('s.notifiedCommunication IS NOT NULL')
+            ->andWhere('s.prescribedAt IS NULL')
+            ->andWhere('s.effectiveFrom <= :day')
+            ->andWhere('s.effectiveTo IS NOT NULL')
+            ->andWhere('s.effectiveTo >= :day')
+            ->setParameter('post', $post->getId(), 'uuid')
+            ->setParameter('day', $day, Types::DATE_IMMUTABLE)
             ->orderBy('g.name', \SortDirection::Ascending)
             ->addOrderBy('st.name.lastName', \SortDirection::Ascending)
             ->addOrderBy('st.name.firstName', \SortDirection::Ascending)

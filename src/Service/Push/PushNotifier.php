@@ -6,6 +6,7 @@ namespace App\Service\Push;
 
 use App\Entity\PushSubscription;
 use App\Entity\StudentExit;
+use App\Entity\StudentReferral;
 use App\Entity\Teacher;
 use App\Repository\PushSubscriptionRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -41,6 +42,27 @@ final class PushNotifier
             '%student%' => $exit->getStudent()->getName()->full(),
             '%minutes%' => self::LONG_EXIT_MINUTES,
         ], $this->urls->generate('app_exits_index'), 'exit-' . $exit->getId()->toRfc4122());
+    }
+
+    /**
+     * Aviso de que un alumno al que se esperaba en un destino de expulsión no se ha presentado.
+     *
+     * @param list<Teacher> $teachers quien lo envió y la tutoría
+     */
+    public function referralNoShow(StudentReferral $visit, array $teachers): void
+    {
+        $report   = $visit->getIncidentReport();
+        $sanction = $visit->getSanction();
+        $url      = match (true) {
+            $report !== null   => $this->urls->generate('app_incidents_show', ['id' => $report->getId()->toRfc4122()]),
+            $sanction !== null => $this->urls->generate('app_sanctions_show', ['id' => $sanction->getId()->toRfc4122()]),
+            default            => $this->urls->generate('app_dashboard'),
+        };
+
+        $this->notify($teachers, 'push.referral_no_show.title', 'push.referral_no_show.body', [
+            '%student%' => $visit->getStudent()->getName()->full(),
+            '%post%'    => $visit->getReferralPost()->getName(),
+        ], $url, 'referral-' . $visit->getId()->toRfc4122());
     }
 
     public function sanctionTasks(Teacher $teacher, int $count): void

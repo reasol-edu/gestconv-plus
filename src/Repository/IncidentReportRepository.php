@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\GuardPost;
 use App\Entity\Group;
 use App\Entity\IncidentReport;
 use App\Entity\Student;
@@ -203,6 +204,36 @@ class IncidentReportRepository extends ServiceEntityRepository
         $this->restrictToViewer($qb, $centre, $viewer);
 
         return (int) $qb->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * Los partes de ese día cuyo alumno se envió a un destino de expulsión (se le espera allí), por hora del suceso.
+     *
+     * @return list<IncidentReport>
+     */
+    public function findReferredTo(GuardPost $post, \DateTimeImmutable $day): array
+    {
+        $start = $day->setTime(0, 0);
+
+        /** @var list<IncidentReport> $result */
+        $result = $this->createQueryBuilder('r')
+            ->addSelect('st', 'g', 'rb')
+            ->join('r.student', 'st')
+            ->join('r.group', 'g')
+            ->join('r.registeredBy', 'rb')
+            ->where('r.referralPost = :post')
+            ->andWhere('r.expelledFromClass = true')
+            ->andWhere('r.prescribedAt IS NULL')
+            ->andWhere('r.occurredAt >= :start')
+            ->andWhere('r.occurredAt < :end')
+            ->setParameter('post', $post->getId(), 'uuid')
+            ->setParameter('start', $start)
+            ->setParameter('end', $start->modify('+1 day'))
+            ->orderBy('r.occurredAt', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return $result;
     }
 
     /**

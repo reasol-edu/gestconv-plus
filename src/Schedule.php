@@ -6,6 +6,7 @@ namespace App;
 
 use App\Message\AutoPrescribeIncidentReportsMessage;
 use App\Message\AutoPrescribeSanctionsMessage;
+use App\Message\CloseFinishedReferralsMessage;
 use App\Message\CloseForgottenExitsMessage;
 use App\Message\CreateAutomaticBackupMessage;
 use App\Message\DeactivateExpiredDailyNotesMessage;
@@ -46,6 +47,7 @@ class Schedule implements ScheduleProviderInterface
                 RecurringMessage::cron('*/5 * * * *', new HeartbeatMessage()),
                 RecurringMessage::cron('0 1 * * *', new DeactivateExpiredDailyNotesMessage()),
                 RecurringMessage::cron('10 1 * * *', new CloseForgottenExitsMessage()),
+                RecurringMessage::cron('15 1 * * *', new CloseFinishedReferralsMessage()),
                 RecurringMessage::cron('* * * * *', new NotifyLongExitsMessage()),
                 RecurringMessage::cron('0 3 * * 0', new PurgeActivityLogMessage()),
                 RecurringMessage::cron('30 3 * * 0', new PurgeEmailNotificationLogMessage()),

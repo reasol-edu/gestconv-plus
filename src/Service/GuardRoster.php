@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\AcademicYear;
 use App\Entity\Activity;
 use App\Entity\EducationalCentre;
 use App\Entity\GuardCoverage;
@@ -479,8 +480,17 @@ final class GuardRoster
     /** Hasta el siguiente día lectivo después de la guardia (y siempre antes de ella, para planificar). */
     private function withinEditWindow(TimeSlot $slot, \DateTimeImmutable $date): bool
     {
+        return $this->isWithinEditWindow($slot->getAcademicYear(), $date);
+    }
+
+    /**
+     * El plazo en que el profesorado puede corregir lo anotado de un día: ese día, los futuros y hasta el siguiente día lectivo.
+     * Lo comparten el reparto de guardias y la atención de los destinos de expulsión.
+     */
+    public function isWithinEditWindow(AcademicYear $year, \DateTimeImmutable $date): bool
+    {
         $today = $this->clock->now()->setTime(0, 0);
-        $last  = $this->workingDays->addSchoolDays($slot->getAcademicYear(), $date->setTime(0, 0)->modify('+1 day'), 1);
+        $last  = $this->workingDays->addSchoolDays($year, $date->setTime(0, 0)->modify('+1 day'), 1);
 
         return $today <= $last;
     }

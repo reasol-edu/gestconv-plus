@@ -1,5 +1,7 @@
 push.long_exit.title: 'Salida del aula sin regreso'
 push.long_exit.body: '%student% lleva más de %minutes% minutos fuera del aula.'
+push.referral_no_show.title: 'Alumno que no se ha presentado'
+push.referral_no_show.body: '%student% no se ha presentado en «%post%», donde se le esperaba.'
 push.sanction_tasks.title: 'Tareas de sanción pendientes'
 push.sanction_tasks.body: 'Tareas de sanción por cumplimentar: %count%.'
 push.prescription.title: 'Partes próximos a prescribir'
