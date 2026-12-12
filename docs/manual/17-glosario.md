@@ -78,6 +78,9 @@ Perfil especial de centro. Sus miembros ven, modifican y eliminan todas las acti
 **Actividad de centro**
 Aviso puntual con fecha, horario y tipo (complementaria, extraescolar u otros) que se muestra en el calendario, las guardias, el panel de inicio y el modo tablón. Puede indicar lugar, departamento organizador, coordinación y grupos destinatarios. Hasta la versión 1.12 se llamaba *evento*.
 
+**Puesto de guardia**
+Puesto rotatorio que cubre el profesorado de guardia además de las aulas de los docentes ausentes (Biblioteca, Aula de convivencia…). Lo define la dirección en Centro educativo › Puestos de guardia y se habilita tramo a tramo. Ver [Repartir las guardias](08-ausencias-y-guardias.md#repartir-las-guardias).
+
 **Recurso compartido**
 Dependencia o material del centro que el profesorado puede reservar por tramos horarios (un aula de informática, el salón de actos, un carro de portátiles…). Se organiza en categorías y lo define la dirección en Centro educativo › Recursos compartidos.
 

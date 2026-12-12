@@ -1043,6 +1043,28 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 ---
 
 
+## Guardias: repartir y anotar quién cubre qué
+
+![bg right:35% fit](../manual/img/guardias/guardias-reparto-asignar.png)
+
+- Cada tramo tiene una tarjeta por **clase a cubrir** y por **puesto rotatorio**
+  (Biblioteca, Aula de convivencia…), con su estado: *Cubierto*, *Faltan X min*,
+  *Sin cubrir*.
+- **Asignar**: el profesorado de guardia sale de **menos a más tiempo
+  acumulado** (en ese tramo y tipo de puesto); el primero es el **recomendado**
+  y a igualdad pasa quien lleva más sin turno.
+- Minutos de **5 en 5**; nadie suma más que la duración del tramo. Turnos y
+  varias personas a la vez.
+- **Cubrir una clase** sobrevenida, sin ausencia registrada.
+- Se anota el día de la guardia, días futuros y hasta el **siguiente día
+  lectivo**; la dirección, siempre, y solo ella añade **refuerzos**.
+- **Historial** del tramo y **informe de guardias realizadas** (por docente,
+  puesto y mes, con Excel).
+
+
+---
+
+
 ## Tramos horarios y docentes de guardia
 
 ![bg right:35% fit](../manual/img/centro/centro-tramos.png)
@@ -1053,6 +1075,8 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
   el alta.
 - Cada tramo admite asignar varios **docentes de guardia**, mostrados en el tablero como avatares
   con iniciales; a partir de seis se resumen en una burbuja **+N**.
+- Cada tramo habilita los **puestos de guardia** del catálogo del centro (con
+  atajos para copiarlos a la misma hora de otros días).
 - El botón **Generar PDF** exporta el profesorado de guardia de toda la semana en una tabla
   apaisada, con encabezado personalizable como el resto de informes.
 
@@ -1392,6 +1416,7 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 - Para el día a día en el móvil, las **fichas de referencia rápida** resumen
   en una página cada función básica: registrar y notificar un parte,
   registrar una ausencia, cumplimentar tareas de sanción, «Mis guardias»,
+  repartir y anotar las guardias,
   editar los datos de contacto de un estudiante como tutor/a de grupo,
   para la comisión de convivencia registrar una sanción, buscar con la
   **paleta de comandos** (⌘K/Ctrl+K), y cómo **añadir la app a la pantalla

@@ -135,6 +135,8 @@ Para cada tramo horario se muestran, una detrás de otra:
   modificar sus datos (nombre, horario y día, y la propia asignación de docentes de guardia), que
   abre el editor de [tramos horarios](12-administrar-el-centro.md#tramos-horarios) con ese tramo ya
   seleccionado.
+- **Puestos y coberturas** — el reparto de quién cubre cada clase y cada puesto rotatorio, con sus
+  minutos; se explica [más abajo](#repartir-las-guardias).
 - **Actividades en este tramo** — las [actividades de centro](11-calendario-actividades-y-tablon.md#actividades-de-centro)
   que coinciden con el horario del tramo y que puedes ver; solo aparece si hay alguna.
 - **Ausencias** — el docente ausente y, si dejó una actividad registrada para ese tramo, su
@@ -156,4 +158,113 @@ archivo ZIP:
   descarga los adjuntos de **todas** las tareas de esa sanción, en carpetas separadas por materia.
 
 ![Alumnado sancionado con el desplegable de una tarea abierto](img/guardias/guardias-alumnado-sancionado.png)
+
+### Repartir las guardias: quién cubre qué {#repartir-las-guardias}
+
+Además de informar, **Mis guardias** sirve para **repartir y anotar** quién cubre cada cosa durante
+el tramo. En cada tramo, el bloque **Puestos y coberturas** reúne una tarjeta por cada:
+
+- **clase a cubrir** — la de cada docente ausente que dejó una actividad para ese tramo, y las que se
+  den de alta a mano (más abajo);
+- **puesto rotatorio** habilitado en el tramo (Biblioteca, Aula de convivencia…): los define la dirección
+  en [Puestos de guardia](12-administrar-el-centro.md#puestos-de-guardia).
+
+![Reparto de un tramo: una tarjeta por clase a cubrir y por puesto, con su estado](img/guardias/guardias-reparto-tarjetas.png)
+
+Cada tarjeta indica su estado: **Cubierto**, **Faltan X min** (hay quien la cubre solo parte del tramo)
+o **Sin cubrir**. Los puestos solo avisan si necesitan alguna persona; la dirección fija cuántas por
+puesto y, con 0, nunca avisan.
+
+#### Asignar a alguien
+
+El botón **Asignar** abre, dentro de la propia tarjeta, la lista del profesorado de guardia de ese
+tramo ese día, **de menos a más tiempo acumulado**. El primero es el **recomendado**; un toque sobre
+cualquiera lo asigna por el tiempo que falta por cubrir (todo el tramo si no hay nadie).
+
+![Panel de asignar con el profesorado de guardia ordenado y el recomendado primero](img/guardias/guardias-reparto-asignar.png)
+
+El orden y el recomendado se calculan así:
+
+1. **Menos tiempo acumulado** en ese mismo tramo semanal (por ejemplo, los lunes de 3ª hora) a lo largo
+   del curso, y **solo del mismo tipo de puesto**: las aulas a cubrir cuentan aparte de la Biblioteca,
+   que cuenta aparte del Aula de convivencia. Debajo de cada nombre se ve también el total del curso,
+   como dato.
+2. A igualdad, quien **lleva más tiempo sin turno** (o no lo ha tenido nunca): así la rotación es real.
+3. Si sigue el empate, el orden alfabético.
+
+Quien ya no tiene tiempo libre en el tramo aparece al final como **Completo**. No figuran el
+profesorado ausente ese día, ni quien tiene una ausencia con sustituto.
+
+#### Minutos y turnos
+
+Al tocar el nombre de quien está asignado se abre el ajuste de **minutos**: botones **−** y **+** de 5
+en 5 y valores rápidos (el tramo entero, 30, 25, 20, 15, 10 y 5), además de **Quitar**. Los minutos
+son siempre múltiplos de 5 y **nadie puede sumar, entre todos sus puestos, más minutos que los del
+tramo** (la duración del tramo redondeada hacia abajo a un múltiplo de 5: un tramo de 53 minutos admite
+50). Si se intenta, el aviso dice cuántos le quedan.
+
+![Ajuste rápido de los minutos de una asignación](img/guardias/guardias-reparto-minutos.png)
+
+Para **turnarse**, se reducen los minutos de la primera persona y se pulsa **Añadir otra persona**,
+que recibe lo que falta. También pueden coincidir **varias personas a la vez** en un mismo puesto.
+Lo anotado vale lo mismo como **previsto** que como **realizado**: se corrige cuando haga falta y cada
+cambio queda en el historial.
+
+![Un puesto cubierto por dos personas que se turnan](img/guardias/guardias-reparto-turnos.png)
+
+#### Cubrir una clase sobrevenida
+
+Si hay que cubrir una clase que no aparece (una baja de última hora, un docente que se va a mitad de la
+mañana), **Cubrir una clase** la da de alta con el docente ausente, los grupos, el aula y una nota,
+todo opcional. Los docentes ausentes ese día que todavía no tienen tarjeta salen como botones sobre
+ella: un toque crea su clase. Una clase dada de alta a mano se puede quitar mientras no tenga a nadie
+asignado.
+
+![Formulario para cubrir una clase sobrevenida](img/guardias/guardias-reparto-clase.png)
+
+#### Quién puede anotar y hasta cuándo
+
+- **Anotan y cambian** quienes tienen guardia en el tramo ese día, y la dirección y los administradores.
+- El profesorado puede hacerlo **el día de la guardia, los días futuros** (para planificar) **y hasta el
+  siguiente día lectivo**; después la pantalla queda en solo lectura para ellos. La dirección puede
+  modificarlo siempre.
+- Solo la **dirección** puede añadir a un docente que no tiene guardia en el tramo como **refuerzo**
+  para ese día: aparece entre los candidatos, con la etiqueta *Refuerzo*, y cuenta en su acumulado.
+- Cuando dos personas anotan a la vez, la aplicación respeta el tope de minutos de cada docente: la
+  segunda recibe el aviso en lugar de pasarse.
+- La pantalla se **actualiza sola** cada pocos segundos cuando se mira el día de hoy.
+
+#### Historial
+
+**Historial** muestra, para ese tramo y día, **quién anotó cada cosa y qué cambió** (asignaciones,
+cambios de minutos, altas y bajas de clases), con la hora. Lo ve quien tiene guardia en el tramo, la
+dirección y los administradores. Es independiente del
+[registro de actividad](13-administrar-la-plataforma.md#registro-de-actividad), que solo consulta la
+administración.
+
+![Historial de cambios de un tramo](img/guardias/guardias-reparto-historial.png)
+
+La [ficha de la ausencia](#consultar-editar-y-eliminar) muestra, bajo cada actividad, quién la cubrió
+y cuántos minutos («**Cubierta por:** Ana (30 min), Beto (25 min)»).
+
+![Ficha de una ausencia con quién cubrió cada actividad](img/guardias/guardias-ausencia-cubierta.png)
+
+### Informe de guardias realizadas {#informe-de-guardias-realizadas}
+
+Los administradores del centro disponen, en **Centro educativo › Informes**, del informe **Guardias
+realizadas**: los minutos de guardia de cada docente en un rango de fechas (por defecto, el curso
+entero), con dos tablas:
+
+- **Por docente y tipo de puesto** — las aulas que cubrió y cada puesto rotatorio, con el total;
+- **Por docente y mes**.
+
+Arriba se resumen el tiempo total anotado, los docentes con guardias y la media por docente.
+**Exportar a hoja de cálculo** descarga un Excel con una fila por docente y mes, una fila de total por
+docente y los minutos de cada tipo de puesto (más el total en minutos y en horas), pensado para filtrarlo
+o hacer una tabla dinámica.
+
+![Informe de guardias realizadas por docente, tipo de puesto y mes](img/guardias/guardias-informe.png)
+
+La ficha rápida *Repartir y anotar las guardias* (`docs/cheatsheets/ficha-repartir-guardias.pdf`) resume
+el flujo en una página, pensada para consultarla desde el móvil.
 

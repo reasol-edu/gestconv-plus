@@ -49,5 +49,6 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · GestConv+'
 </div>
 
 <div class="nota">
+  <p>Para <strong>repartir y anotar</strong> quién cubre cada clase y cada puesto (con sus minutos), mira la ficha «Repartir y anotar las guardias».</p>
   <p>Cuando hay varios ficheros que descargar juntos, un botón junto a cada bloque (ausencias del tramo, una actividad o una sanción) los agrupa en un único <code>.zip</code>.</p>
 </div>

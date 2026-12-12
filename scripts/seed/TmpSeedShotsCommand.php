@@ -17,6 +17,10 @@ use App\Entity\DailyNoteType;
 use App\Entity\EducationalCentre;
 use App\Entity\Group;
 use App\Entity\GroupTeacher;
+use App\Entity\GuardCoverage;
+use App\Entity\GuardCoverageKind;
+use App\Entity\GuardPost;
+use App\Entity\GuardShift;
 use App\Entity\IncidentBehavior;
 use App\Entity\IncidentReport;
 use App\Entity\LocationOption;
@@ -208,6 +212,23 @@ final class TmpSeedShotsCommand extends Command
             }
             $this->em->persist($slot);
             $slots[] = $slot;
+        }
+
+        // Los puestos rotatorios de guardia (los de ejemplo del centro) se habilitan en los tres tramos; la 2ª hora lleva además a Carmen y un
+        // histórico de lunes anteriores (Roberto 60 min y Carmen 30 en la Biblioteca, Rafael ninguno) para que el ranking tenga qué ordenar.
+        $posts = $this->em->getRepository(GuardPost::class)->findBy(['educationalCentre' => $centre], ['position' => 'ASC']);
+        foreach ($slots as $slot) {
+            foreach ($posts as $post) {
+                $slot->addGuardPost($post);
+            }
+        }
+        $slots[1]->addGuard($carmen);
+        if (isset($posts[1])) {
+            foreach ([['2026-09-14', $roberto, 55], ['2026-09-21', $roberto, 5], ['2026-09-28', $carmen, 30]] as [$day, $teacher, $minutes]) {
+                $coverage = (new GuardCoverage($slots[1], new \DateTimeImmutable($day), GuardCoverageKind::Post))->setGuardPost($posts[1]);
+                $this->em->persist($coverage);
+                $this->em->persist(new GuardShift($coverage, $teacher, $minutes));
+            }
         }
         $this->em->flush();
 

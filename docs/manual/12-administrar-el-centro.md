@@ -14,8 +14,8 @@ y [actividades](11-calendario-actividades-y-tablon.md#tipos-de-actividad).
 
 La sección **Centro educativo** del menú lateral es el panel de configuración del centro,
 reservado a los administradores. Sus tarjetas dan acceso a los cursos académicos, los docentes,
-el personal no docente, la oferta formativa, los estudiantes, los tramos horarios, los días no
-lectivos, los catálogos del centro, las incidencias (tipos y prioridades), los perfiles especiales,
+el personal no docente, la oferta formativa, los estudiantes, los tramos horarios, los puestos de
+guardia, los días no lectivos, los catálogos del centro, las incidencias (tipos y prioridades), los perfiles especiales,
 los ajustes y el registro de avisos por correo. Las que configuran un módulo concreto se explican
 en el capítulo de ese módulo.
 
@@ -172,6 +172,14 @@ editor muestra un tablero de cinco columnas, una por día lectivo de lunes a vie
 - Al seleccionar un tramo se abre su formulario de edición, con el campo **Docentes de
   guardia**: un buscador con autocompletado que admite varios docentes a la vez. Eliminar un
   tramo borra también su asignación de guardias, y pide confirmación porque no se puede deshacer.
+- Bajo los docentes de guardia, **Puestos de guardia habilitados** muestra los [puestos
+  rotatorios](#puestos-de-guardia) activos del centro como botones: se toca uno para habilitarlo o
+  quitarlo en ese tramo (cada cambio se guarda al momento). **Copiar a la misma hora de los demás
+  días** y **Copiar a todos los tramos** dejan en los demás tramos exactamente los puestos del
+  seleccionado.
+
+  ![Editor de un tramo con los docentes de guardia y los puestos habilitados](img/guardias/guardias-tramos-puestos.png)
+
 - El tablero muestra, bajo el nombre y el horario de cada tramo, un grupo de avatares con las
   iniciales de los docentes de guardia (nombre completo al pasar el ratón por encima). A partir
   de seis docentes en un mismo tramo, los siguientes se resumen en una burbuja **+N** en vez de
@@ -179,13 +187,37 @@ editor muestra un tablero de cinco columnas, una por día lectivo de lunes a vie
 
 Al igual que los catálogos del centro, los tramos horarios se pueden **exportar** e **importar en
 JSON** para copiar la configuración entre centros, con la opción de vaciar los tramos existentes
-antes de importar.
+antes de importar. El fichero lleva también los puestos habilitados en cada tramo (por nombre): al
+importarlo en otro curso o centro se habilitan los que existan con ese nombre.
 
 El botón **Generar PDF** descarga un informe apaisado de una sola tabla: una fila por cada
 combinación de hora de inicio y fin que exista en la semana, con una columna por día de lunes a
 viernes y el nombre completo de cada docente de guardia en una línea distinta dentro de su celda.
 El encabezado admite el mismo tipo de personalización que el resto de informes (ver
 [Personalización de informes](13-administrar-la-plataforma.md#personalizacion-de-informes)).
+
+### Puestos de guardia {#puestos-de-guardia}
+
+La tarjeta **Puestos de guardia** define los **puestos rotatorios** que el profesorado de guardia
+cubre además de las aulas de los docentes ausentes: Aula de convivencia, Biblioteca, Patio… Los
+centros nuevos traen los dos primeros; en los que ya existían se crean desde aquí. Cada puesto se
+habilita después, tramo a tramo, en [Tramos horarios](#tramos-horarios).
+
+![Catálogo de puestos de guardia del centro](img/guardias/guardias-puestos-catalogo.png)
+
+- **Nuevo puesto** — un nombre y las **personas necesarias** (1 por defecto): cuántas personas deben
+  cubrir el puesto a la vez en cada tramo en que esté habilitado. Si faltan, la tarjeta del puesto
+  avisa («Faltan 25 min»); con 0 nunca avisa.
+- **Editar**, **subir/bajar** (el orden es el de las tarjetas), **activar/desactivar** (un puesto
+  inactivo deja de ofrecerse aunque esté habilitado en algún tramo) y **eliminar**.
+- Un puesto que **ya tiene guardias registradas no se puede eliminar** (desactívalo en su lugar), ni
+  siquiera al importar vaciando el catálogo.
+- Como el resto de catálogos, se puede **exportar** e **importar en JSON**; el fichero lleva el número
+  de personas necesarias de cada puesto.
+
+La tarjeta no depende de la función Ausencias: los puestos también sirven para centros que no
+registran ausencias. Las altas, cambios y bajas quedan en el
+[registro de actividad](13-administrar-la-plataforma.md#registro-de-actividad).
 
 ### Días no lectivos
 

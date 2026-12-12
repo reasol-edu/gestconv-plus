@@ -145,6 +145,12 @@ visualizados, las ausencias con sus actividades y el alumnado sancionado del cen
 | Ver todos los tramos horarios de un día (no solo los propios) | — | — | ✓ | ✓ |
 | Descargar adjuntos de actividades y tareas de sanción mostrados en la pantalla | ✓ | — | ✓ | ✓ |
 | Modificar los datos de un tramo horario desde el botón junto a su título | — | — | ✓ | ✓ |
+| [Repartir las guardias](08-ausencias-y-guardias.md#repartir-las-guardias): asignar, cambiar minutos y dar de alta clases (en los tramos propios, el día de la guardia, los futuros y hasta el siguiente día lectivo) | ✓ | — | ✓ | ✓ |
+| Repartir las guardias de cualquier tramo y fuera de plazo | — | — | ✓ | ✓ |
+| Añadir a un docente sin guardia en el tramo como refuerzo | — | — | ✓ | ✓ |
+| Ver el historial de un tramo | ✓ (de sus tramos) | — | ✓ | ✓ |
+| Configurar los [puestos de guardia](12-administrar-el-centro.md#puestos-de-guardia) y habilitarlos por tramo | — | — | ✓ | ✓ |
+| Ver el [informe de guardias realizadas](08-ausencias-y-guardias.md#informe-de-guardias-realizadas) | — | — | ✓ | ✓ |
 
 El acceso a la sección no depende de tener guardia justo el día que se está viendo, sino de tener
 guardia en **algún** tramo horario del curso académico visualizado; eso permite navegar a otros días
@@ -156,7 +162,7 @@ corresponda ninguno, ve la pantalla vacía para ese día en lugar de los tramos 
 | Acción | Docente | Admin de centro | Admin global |
 |---|:---:|:---:|:---:|
 | Ver el panel del centro | — | ✓ | ✓ |
-| Generar los informes agregados (estadísticas por grupo, [salidas](07-salidas.md#informe-de-salidas) e [incidencias](10-incidencias.md#informe-de-incidencias)) | — | ✓ | ✓ |
+| Generar los informes agregados (estadísticas por grupo, [salidas](07-salidas.md#informe-de-salidas), [incidencias](10-incidencias.md#informe-de-incidencias) y [guardias realizadas](08-ausencias-y-guardias.md#informe-de-guardias-realizadas)) | — | ✓ | ✓ |
 | Ver la [analítica de convivencia](06-convivencia-administracion.md#analitica-de-convivencia) (gráficos de todo el centro) | — | ✓ | ✓ |
 | Ver y confirmar la [lista de inicio de curso](02-preparar-el-curso-academico.md#lista-de-comprobacion-de-inicio-de-curso), y ver su aviso en el Inicio | — | ✓ | ✓ |
 | Gestionar docentes del curso | — | ✓ | ✓ |

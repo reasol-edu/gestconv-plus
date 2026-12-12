@@ -11,7 +11,9 @@ se ejecutan desde la raíz del repositorio con `make`, no directamente desde est
   `mis-guardias.md`, `editar-contacto.md`, `registrar-sancion.md`, `instalar-app.md`,
   `busqueda-rapida.md`, `registrar-nota.md`, `autorizar-salida.md`, `quien-esta-fuera.md`,
   `reservar-recurso.md`, `registrar-incidencia.md`, `atender-incidencia.md` (para responsables de
-  incidencias), `crear-actividad.md` — una ficha [Marp](https://marp.app) por función del profesorado, con
+  incidencias), `crear-actividad.md`, `repartir-guardias.md` (asignar, anotar minutos y cubrir clases
+  sobrevenidas en las guardias; sus capturas salen de `scripts/capture-guard-roster-shots.mjs mobile`)
+  — una ficha [Marp](https://marp.app) por función del profesorado, con
   capturas móviles.
 - `tareas-alumnado.md` — ficha para el alumnado y las familias sobre cómo consultar las tareas de una
   sanción con el enlace o el código; sin capturas (clase `.sin-capturas`), pensada para entregarse
@@ -22,9 +24,9 @@ se ejecutan desde la raíz del repositorio con `make`, no directamente desde est
   generar un calendario en PDF con el generador de Utilidades.
 - `curso-nuevo.md` — ficha para el equipo directivo, con capturas de escritorio (a diferencia de
   las demás, pensadas para el móvil), usando la clase `.captura-escritorio` de `theme.css`.
-- Las 20 fichas comparten el mismo mecanismo de versión/fecha que `docs/slides/gestconv-plus.md`
+- Las 21 fichas comparten el mismo mecanismo de versión/fecha que `docs/slides/gestconv-plus.md`
   (marcadores `{{VERSION}}`/`{{PUB_DATE}}` sustituidos por `make cheatsheets`).
-- `theme.css` — tema Marp compartido por las 20 fichas (página A4 vertical, paleta de marca).
+- `theme.css` — tema Marp compartido por las 21 fichas (página A4 vertical, paleta de marca).
 - `img/` — capturas de pantalla referenciadas desde las fichas (móviles, salvo las de
   `curso-nuevo.md`).
 - `ficha-*.pdf` y `_build.md` — salidas generadas por `make cheatsheets` (ver abajo); no se editan
