@@ -37,7 +37,7 @@ final class ProcessRestoreLauncher implements RestoreLauncher
         return !in_array('proc_open', $disabled, true) && !in_array('exec', $disabled, true) && $this->phpCommand() !== null;
     }
 
-    public function launch(string $zipPath, string $by): void
+    public function launch(string $zipPath, string $by, bool $withMessages = false): void
     {
         $php = $this->phpCommand();
         if ($php === null) {
@@ -48,6 +48,9 @@ final class ProcessRestoreLauncher implements RestoreLauncher
         }
 
         $arguments = [...$php, $this->projectDir . '/bin/console', 'app:backup:restore', $zipPath, '--force', '--lock-held', '--previous-backup', '--by=' . $by, '--no-interaction'];
+        if ($withMessages) {
+            $arguments[] = '--with-messages';
+        }
         $log       = $this->stateDir . '/restore.log';
 
         $line = '\\' === \DIRECTORY_SEPARATOR

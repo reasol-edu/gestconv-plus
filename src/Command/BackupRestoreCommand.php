@@ -8,6 +8,7 @@ use App\Service\Backup\BackupException;
 use App\Service\Backup\BackupLibrary;
 use App\Service\Backup\BackupManifest;
 use App\Service\Backup\DatabaseRestore;
+use App\Service\Backup\DatabaseTables;
 use App\Service\Backup\RestoreState;
 use App\Service\Backup\BackupProblems;
 use App\Service\Backup\SchemaTouchedException;
@@ -47,6 +48,7 @@ class BackupRestoreCommand extends Command
             ->addArgument('file', InputArgument::OPTIONAL, $this->translator->trans('backup_restore.argument.file', domain: 'command'))
             ->addOption('force', null, InputOption::VALUE_NONE, $this->translator->trans('backup_restore.option.force', domain: 'command'))
             ->addOption('previous-backup', null, InputOption::VALUE_NONE, $this->translator->trans('backup_restore.option.previous_backup', domain: 'command'))
+            ->addOption('with-messages', null, InputOption::VALUE_NONE, $this->translator->trans('backup_restore.option.with_messages', domain: 'command'))
             ->addOption('unlock', null, InputOption::VALUE_NONE, $this->translator->trans('backup_restore.option.unlock', domain: 'command'))
             ->addOption('by', null, InputOption::VALUE_REQUIRED, $this->translator->trans('backup_restore.option.by', domain: 'command'))
             // Interna: la web ya tomó el bloqueo (para que el sitio se ponga en mantenimiento antes de que arranque este proceso).
@@ -89,10 +91,17 @@ class BackupRestoreCommand extends Command
             [$t('backup_restore.info.platform') => $manifest->platform],
             [$t('backup_restore.info.created') => $manifest->createdAt],
             [$t('backup_restore.info.rows') => (string) $manifest->totalRows()],
+            [$t('backup_restore.info.messages') => (string) $manifest->messageCount()],
         );
 
         if ($problems !== []) {
             return $this->fail($io, (new BackupProblems($problems))->trans($this->translator), $by, $file, $lockHeld);
+        }
+
+        $withMessages = (bool) $input->getOption('with-messages');
+        if ($withMessages && $manifest->messageCount() === 0) {
+            $io->note($t('backup_restore.no_messages'));
+            $withMessages = false;
         }
 
         if (!$lockHeld && !$input->getOption('force')) {
@@ -106,6 +115,10 @@ class BackupRestoreCommand extends Command
 
                 return Command::FAILURE;
             }
+            // Por defecto no: restaurar dos veces la misma copia reenviaría dos veces los mismos correos y avisos.
+            if (!$withMessages && $manifest->messageCount() > 0) {
+                $withMessages = $io->confirm($t('backup_restore.ask_messages', ['%count%' => $manifest->messageCount()]), false);
+            }
         }
 
         // El bloqueo lo toma quien lanza la restauración; la consola, aquí. Se libera siempre, pase lo que pase.
@@ -118,13 +131,13 @@ class BackupRestoreCommand extends Command
         try {
             $this->state->attachPid((int) getmypid());
 
-            return $this->perform($io, $manifest, $file, $by, (bool) $input->getOption('previous-backup'));
+            return $this->perform($io, $manifest, $file, $by, (bool) $input->getOption('previous-backup'), $withMessages);
         } finally {
             $this->state->release();
         }
     }
 
-    private function perform(SymfonyStyle $io, BackupManifest $manifest, string $file, string $by, bool $previousBackup): int
+    private function perform(SymfonyStyle $io, BackupManifest $manifest, string $file, string $by, bool $previousBackup, bool $withMessages): int
     {
         $t = fn (string $key, array $params = []): string => $this->translator->trans($key, $params, 'command');
 
@@ -143,25 +156,32 @@ class BackupRestoreCommand extends Command
                 $io->note($t('backup_restore.upgrading', ['%from%' => $manifest->schemaVersion ?? '—']));
             }
 
-            $this->logger->warning('Restauración de copia de seguridad iniciada.', ['by' => $by, 'file' => basename($file), 'copy_version' => $manifest->appVersion, 'rebuild_schema' => $rebuild]);
+            $this->logger->warning('Restauración de copia de seguridad iniciada.', ['by' => $by, 'file' => basename($file), 'copy_version' => $manifest->appVersion, 'rebuild_schema' => $rebuild, 'with_messages' => $withMessages]);
 
             $restored = $this->restore->restore($file, static function (string $table, int $rows) use ($io): void {
                 if ($io->isVerbose()) {
                     $io->writeln(sprintf('  %s: %d', $table, $rows));
                 }
-            });
+            }, false, $withMessages);
         } catch (SchemaTouchedException $e) {
             return $this->recover($io, $e, $previous, $by, $file);
         } catch (BackupException $e) {
             return $this->fail($io, $e->trans($this->translator), $by, $file, true);
         }
 
+        // Los mensajes pendientes se cuentan aparte: no son una tabla de datos de la copia.
+        $messages = $restored[DatabaseTables::QUEUE] ?? null;
+        unset($restored[DatabaseTables::QUEUE]);
+
         $rows = array_sum($restored);
         $this->state->markRestored();
         $this->state->writeResult(['ok' => true, 'by' => $by, 'file' => basename($file), 'tables' => count($restored), 'rows' => $rows]);
-        $this->logger->warning('Restauración de copia de seguridad terminada.', ['by' => $by, 'file' => basename($file), 'rows' => $rows]);
+        $this->logger->warning('Restauración de copia de seguridad terminada.', ['by' => $by, 'file' => basename($file), 'rows' => $rows, 'messages' => $messages]);
 
         $io->success($t('backup_restore.success', ['%tables%' => count($restored), '%rows%' => $rows]));
+        if ($messages !== null) {
+            $io->writeln($t('backup_restore.messages_restored', ['%count%' => $messages]));
+        }
 
         return Command::SUCCESS;
     }
@@ -180,7 +200,8 @@ class BackupRestoreCommand extends Command
 
         $io->warning($t('backup_restore.recovering', ['%name%' => $previous->name]));
         try {
-            $this->restore->restore($this->library->path($previous), null, true);
+            // Con los mensajes pendientes que había antes de empezar (la reconstrucción del esquema borra la cola).
+            $this->restore->restore($this->library->path($previous), null, true, true);
         } catch (BackupException $again) {
             return $this->fail($io, $e->trans($this->translator) . "\n" . $t('backup_restore.recover_failed', ['%name%' => $previous->name, '%reason%' => $again->trans($this->translator)]), $by, $file, true);
         }

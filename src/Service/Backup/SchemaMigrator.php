@@ -27,6 +27,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 class SchemaMigrator
 {
+    /**
+     * Las migraciones que trae esta versión de la aplicación, de la primera a la última. Son ficheros del código: no cambian
+     * mientras el proceso vive, así que se leen una sola vez (el listado de copias pregunta por cada copia, y cada lectura
+     * crea una fábrica de Doctrine Migrations y carga todas las migraciones).
+     *
+     * @var non-empty-list<string>|null
+     */
+    private ?array $available = null;
+
     public function __construct(
         private readonly Connection $connection,
         private readonly DatabaseTables $tables,
@@ -37,13 +46,30 @@ class SchemaMigrator
     /** Si la migración existe entre las que trae esta versión de la aplicación (una copia de una versión posterior no). */
     public function isKnown(string $version): bool
     {
-        return $this->factory()->getMigrationPlanCalculator()->getMigrations()->hasMigration(new Version($version));
+        return in_array($version, $this->available(), true);
     }
 
     /** La última migración que trae esta versión de la aplicación. */
     public function latest(): string
     {
-        return (string) $this->factory()->getMigrationPlanCalculator()->getMigrations()->getLast()->getVersion();
+        return $this->available()[array_key_last($this->available())];
+    }
+
+    /** @return non-empty-list<string> */
+    protected function loadAvailable(): array
+    {
+        $versions = [];
+        foreach ($this->factory()->getMigrationPlanCalculator()->getMigrations()->getItems() as $migration) {
+            $versions[] = (string) $migration->getVersion();
+        }
+
+        return $versions !== [] ? $versions : throw new BackupException('backup.error.no_migrations');
+    }
+
+    /** @return non-empty-list<string> */
+    private function available(): array
+    {
+        return $this->available ??= $this->loadAvailable();
     }
 
     /** Borra todas las tablas y migra desde cero hasta `$version` (incluida). */

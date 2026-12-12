@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service\Backup;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\ParameterType;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -14,6 +13,10 @@ use Symfony\Component\Translation\TranslatableMessage;
  * sustituyen los datos en una transacción. Si es de otra migración que esta aplicación conoce (una versión anterior), se
  * reconstruye antes el esquema en esa versión y se migra después hasta la última (ver SchemaMigrator; esa vía no es
  * transaccional). Una copia de una migración que la aplicación no conoce se rechaza antes de tocar nada.
+ *
+ * La cola de mensajes pendientes (correos y avisos por enviar) no es una de las tablas de datos: por defecto la cola actual no
+ * se toca (si hay que reconstruir el esquema, se aparta y se devuelve), y solo si se pide se sustituye por la que llevaba la
+ * copia. Así restaurar dos veces la misma copia no reenvía dos veces lo que ya salió.
  *
  * Las claves foráneas se difieren o se desactivan mientras dura la restauración (hay ciclos entre tablas, p. ej. el centro
  * y su curso activo) y se comprueban al terminar, así que una copia incoherente falla sin dejar datos a medias: todo va en
@@ -130,15 +133,18 @@ final class DatabaseRestore
     /**
      * @param callable(string $table, int $rows): void|null $progress
      *
-     * @param bool $rebuild reconstruir el esquema aunque la base de datos parezca estar en la versión de la copia (para
-     *                      volver a una copia después de un fallo que dejó el esquema a medias)
+     * @param bool $rebuild      reconstruir el esquema aunque la base de datos parezca estar en la versión de la copia (para
+     *                           volver a una copia después de un fallo que dejó el esquema a medias)
+     * @param bool $withMessages recuperar también los mensajes pendientes que llevaba la copia, que sustituyen a los de la cola
+     *                           actual. Si no, la cola actual se deja como está (también al reconstruir el esquema). Se ignora si
+     *                           la copia no lleva mensajes.
      *
-     * @return array<string, int> filas restauradas por tabla
+     * @return array<string, int> filas restauradas por tabla (la cola de mensajes, si se recupera, con la clave `messenger_messages`)
      *
      * @throws SchemaTouchedException si falla después de haber reconstruido el esquema (ya no está como estaba)
      * @throws BackupException        si falla antes de tocar nada, o dentro de la transacción de los datos (se deshace)
      */
-    public function restore(string $zipPath, ?callable $progress = null, bool $rebuild = false): array
+    public function restore(string $zipPath, ?callable $progress = null, bool $rebuild = false, bool $withMessages = false): array
     {
         $manifest = $this->readManifest($zipPath);
         $problems = $this->problems($manifest, $rebuild);
@@ -146,25 +152,99 @@ final class DatabaseRestore
             throw new BackupException('backup.error.problems', ['%problems%' => new BackupProblems($problems)]);
         }
 
+        $withMessages = $withMessages && $manifest->messages !== null;
+
         if (!$this->needsRebuild($manifest, $rebuild)) {
-            return $this->replaceData($zipPath, $manifest, $progress, true);
+            return $this->replaceData($zipPath, $manifest, $progress, true, $withMessages);
         }
 
         // La copia es de otro esquema: se reconstruye en esa versión, se restaura y se migra hasta la última. Desde que se
-        // borran las tablas ya no hay vuelta atrás automática.
+        // borran las tablas ya no hay vuelta atrás automática. Reconstruir borra también la cola de mensajes: si no se van a
+        // recuperar los de la copia, se aparta la actual y se devuelve al terminar.
+        $kept = $withMessages ? null : $this->setQueueAside();
         try {
-            $this->migrator->rebuildAt((string) $manifest->schemaVersion);
-            $problems = $this->tableProblems($manifest);
-            if ($problems !== []) {
-                throw new BackupException('backup.error.problems', ['%problems%' => new BackupProblems($problems)]);
+            try {
+                $this->migrator->rebuildAt((string) $manifest->schemaVersion);
+                $problems = $this->tableProblems($manifest);
+                if ($problems !== []) {
+                    throw new BackupException('backup.error.problems', ['%problems%' => new BackupProblems($problems)]);
+                }
+                $restored = $this->replaceData($zipPath, $manifest, $progress, false, $withMessages);
+                $this->migrator->migrateToLatest();
+                if ($kept !== null) {
+                    $this->putQueueBack($kept);
+                }
+            } catch (\Throwable $e) {
+                throw new SchemaTouchedException($e);
             }
-            $restored = $this->replaceData($zipPath, $manifest, $progress, false);
-            $this->migrator->migrateToLatest();
-        } catch (\Throwable $e) {
-            throw new SchemaTouchedException($e);
+        } finally {
+            if ($kept !== null) {
+                @unlink($kept['path']);
+            }
         }
 
         return $restored;
+    }
+
+    /**
+     * Guarda en un fichero temporal los mensajes pendientes de ahora, para devolverlos a la cola después de reconstruir el esquema.
+     *
+     * @return array{path: string, columns: list<string>}|null null si no hay cola o está vacía
+     */
+    private function setQueueAside(): ?array
+    {
+        if (!$this->tables->hasQueue()) {
+            return null;
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'gestconv-queue-');
+        if ($path === false) {
+            throw new BackupException('backup.error.temp_dir');
+        }
+
+        $columns = $this->tables->columns(DatabaseTables::QUEUE);
+        $handle  = fopen($path, 'wb');
+        if ($handle === false) {
+            throw new BackupException('backup.error.write_table', ['%table%' => DatabaseTables::QUEUE]);
+        }
+
+        $rows = 0;
+        try {
+            foreach ($this->connection->iterateAssociative('SELECT * FROM ' . $this->tables->quote(DatabaseTables::QUEUE) . ' ORDER BY id') as $row) {
+                $encoded = [];
+                foreach ($row as $name => $value) {
+                    $encoded[$name] = RowCodec::encode($value, $columns[$name] ?? false);
+                }
+                fwrite($handle, json_encode($encoded, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n");
+                ++$rows;
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        if ($rows === 0) {
+            @unlink($path);
+
+            return null;
+        }
+
+        return ['path' => $path, 'columns' => array_keys($columns)];
+    }
+
+    /** @param array{path: string, columns: list<string>} $kept */
+    private function putQueueBack(array $kept): void
+    {
+        $stream = fopen($kept['path'], 'rb');
+        if ($stream === false) {
+            throw new BackupException('backup.error.missing_data', ['%table%' => DatabaseTables::QUEUE]);
+        }
+
+        $this->connection->transactional(function () use ($stream, $kept): void {
+            $this->insertStream($stream, DatabaseTables::QUEUE, $kept['columns']);
+            if ($this->tables->platform() === 'postgresql') {
+                $this->resetSequences([DatabaseTables::QUEUE]);
+            }
+        });
     }
 
     /**
@@ -172,7 +252,7 @@ final class DatabaseRestore
      *
      * @return array<string, int>
      */
-    private function replaceData(string $zipPath, BackupManifest $manifest, ?callable $progress, bool $untouchedOnFailure): array
+    private function replaceData(string $zipPath, BackupManifest $manifest, ?callable $progress, bool $untouchedOnFailure, bool $withMessages): array
     {
         $zip      = $this->open($zipPath);
         $platform = $this->tables->platform();
@@ -199,8 +279,19 @@ final class DatabaseRestore
                     }
                 }
 
+                $withId = array_keys(array_filter($manifest->tables, static fn (array $info): bool => in_array('id', $info['columns'], true)));
+
+                // La cola de mensajes de la copia sustituye a la actual (no se suma: restaurar dos veces la misma copia no la duplica).
+                if ($withMessages && $manifest->messages !== null) {
+                    $restored[DatabaseTables::QUEUE] = $this->replaceQueue($zip, $manifest->messages['columns']);
+                    if ($progress !== null) {
+                        $progress(DatabaseTables::QUEUE, $restored[DatabaseTables::QUEUE]);
+                    }
+                    $withId[] = DatabaseTables::QUEUE;
+                }
+
                 if ($platform === 'postgresql') {
-                    $this->resetSequences(array_keys(array_filter($manifest->tables, static fn (array $info): bool => in_array('id', $info['columns'], true))));
+                    $this->resetSequences($withId);
                 }
 
                 $this->connection->commit();
@@ -233,6 +324,26 @@ final class DatabaseRestore
         return $zip;
     }
 
+    /**
+     * Vacía la cola de mensajes actual y carga la de la copia.
+     *
+     * @param list<string> $columns las columnas que trae la copia
+     */
+    private function replaceQueue(\ZipArchive $zip, array $columns): int
+    {
+        if (!$this->tables->hasQueue()) {
+            throw new BackupException('backup.error.no_queue_table');
+        }
+        $present = array_keys($this->tables->columns(DatabaseTables::QUEUE));
+        if (array_diff($present, $columns) !== [] || array_diff($columns, $present) !== []) {
+            throw new BackupException('backup.error.queue_columns');
+        }
+
+        $this->connection->executeStatement('DELETE FROM ' . $this->tables->quote(DatabaseTables::QUEUE));
+
+        return $this->insertTable($zip, DatabaseTables::QUEUE, $columns);
+    }
+
     /** @param list<string> $columns */
     private function insertTable(\ZipArchive $zip, string $table, array $columns): int
     {
@@ -241,6 +352,17 @@ final class DatabaseRestore
             throw new BackupException('backup.error.missing_data', ['%table%' => $table]);
         }
 
+        return $this->insertStream($stream, $table, $columns);
+    }
+
+    /**
+     * Inserta las filas de un fichero NDJSON y lo cierra.
+     *
+     * @param resource     $stream
+     * @param list<string> $columns
+     */
+    private function insertStream($stream, string $table, array $columns): int
+    {
         // En SQLite todo se envía como texto, que es como Doctrine envía los ids (un texto con los 16 bytes del UUID, aunque la
         // columna se declare BLOB): si se enviaran como BLOB no coincidirían en las búsquedas. Los binarios (adjuntos) se leen igual.
         $lobAllowed = $this->tables->platform() !== 'sqlite';
@@ -262,7 +384,7 @@ final class DatabaseRestore
 
                 $values = $types = [];
                 foreach ($columns as $column) {
-                    [$value, $type] = $this->decode($row[$column] ?? null, $binary[$column] ?? false);
+                    [$value, $type] = RowCodec::decode($row[$column] ?? null, $binary[$column] ?? false);
                     $values[] = $value;
                     $types[]  = $type;
                 }
@@ -275,26 +397,6 @@ final class DatabaseRestore
         }
 
         return $count;
-    }
-
-    /** @return array{0: mixed, 1: ParameterType} */
-    private function decode(mixed $value, bool $binaryColumn): array
-    {
-        if (is_array($value) && isset($value['$b64'])) {
-            $bytes = is_string($value['$b64']) ? base64_decode($value['$b64'], true) : false;
-            if ($bytes === false) {
-                throw new BackupException('backup.error.bad_binary');
-            }
-
-            return [$bytes, $binaryColumn ? ParameterType::LARGE_OBJECT : ParameterType::STRING];
-        }
-
-        return match (true) {
-            $value === null => [null, ParameterType::NULL],
-            is_bool($value) => [$value, ParameterType::BOOLEAN],
-            is_int($value)  => [$value, ParameterType::INTEGER],
-            default         => [$value, $binaryColumn ? ParameterType::LARGE_OBJECT : ParameterType::STRING],
-        };
     }
 
     private function beforeRestore(string $platform): void

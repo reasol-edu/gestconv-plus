@@ -59,11 +59,12 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
         parent::tearDown();
     }
 
-    public function testTheBackupLooksInsideTheDatabaseAndSkipsTransientTables(): void
+    public function testTheBackupLooksInsideTheDatabaseAndKeepsTheMessageQueueApart(): void
     {
         $this->world();
         // La tabla de la cola de mensajes ya existe en el esquema de pruebas.
-        $this->db->executeStatement("INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) VALUES ('correo pendiente', '[]', 'default', '2026-01-01 00:00:00', '2026-01-01 00:00:00')");
+        $this->emptyQueue();
+        $this->queue('correo pendiente');
 
         $path     = $this->zipPath();
         $manifest = $this->backup->create($path);
@@ -74,16 +75,96 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
         self::assertSame(1, $manifest->tables['academic_year']['rows']);
         self::assertSame(1, $manifest->tables['group_tutor']['rows'], 'Las tablas de unión sin entidad también entran.');
         self::assertSame(1, $manifest->tables['setting_file']['rows']);
-        self::assertArrayNotHasKey('messenger_messages', $manifest->tables, 'Restaurar la cola reenviaría correos ya enviados.');
-        self::assertContains('messenger_messages', $manifest->excluded);
+        self::assertArrayNotHasKey('messenger_messages', $manifest->tables, 'La cola no es una tabla de datos: va aparte, porque restaurarla reenviaría correos ya enviados.');
+        self::assertSame(['doctrine_migration_versions'], $manifest->excluded);
+        self::assertSame(1, $manifest->messageCount());
         self::assertSame(1, $manifest->tables['teacher']['rows']);
 
         $zip = new \ZipArchive();
         self::assertTrue($zip->open($path));
         self::assertNotFalse($zip->locateName('manifest.json'));
         self::assertNotFalse($zip->locateName('data/academic_year.ndjson'));
-        self::assertFalse($zip->locateName('data/messenger_messages.ndjson'));
+        self::assertNotFalse($zip->locateName('data/messenger_messages.ndjson'));
         $zip->close();
+
+        // El manifiesto del .zip lo dice igual al leerlo.
+        self::assertSame(1, $this->restore->readManifest($path)->messageCount());
+    }
+
+    public function testARestoreLeavesTheCurrentQueueAloneUnlessTheMessagesAreRequested(): void
+    {
+        $this->world();
+        $this->emptyQueue();
+        $this->queue('de la copia');
+        $zip = $this->zipPath();
+        $this->backup->create($zip);
+
+        // Después de la copia salió ese correo y se puso en cola otro.
+        $this->emptyQueue();
+        $this->queue('posterior');
+
+        $restored = $this->restore->restore($zip);
+        self::assertSame(['posterior'], $this->queueBodies(), 'Por defecto la cola actual se deja como está.');
+        self::assertArrayNotHasKey('messenger_messages', $restored);
+
+        $restored = $this->restore->restore($zip, null, false, true);
+        self::assertSame(['de la copia'], $this->queueBodies(), 'Con los mensajes, los de la copia sustituyen a los de ahora.');
+        self::assertSame(1, $restored['messenger_messages']);
+
+        // Restaurar otra vez la misma copia con los mensajes no los duplica…
+        $this->restore->restore($zip, null, false, true);
+        self::assertSame(['de la copia'], $this->queueBodies());
+
+        // …y la cola sigue siendo utilizable (en PostgreSQL, la secuencia está detrás del mayor id).
+        $this->queue('nuevo');
+        self::assertSame(['de la copia', 'nuevo'], $this->queueBodies());
+    }
+
+    public function testACopyWithoutMessagesIgnoresTheRequestToRestoreThem(): void
+    {
+        $this->world();
+        $this->emptyQueue();
+        $this->queue('de la copia');
+        $zip = $this->zipPath();
+        $this->backup->create($zip);
+
+        // Una copia hecha con una versión que no guardaba la cola: sin `messages` en el manifiesto ni fichero.
+        $old = $this->withoutMessages($zip);
+        self::assertSame(0, $this->restore->readManifest($old)->messageCount());
+
+        $this->emptyQueue();
+        $this->queue('actual');
+        $restored = $this->restore->restore($old, null, false, true);
+
+        self::assertSame(['actual'], $this->queueBodies());
+        self::assertArrayNotHasKey('messenger_messages', $restored);
+    }
+
+    public function testRebuildingTheSchemaKeepsTheCurrentQueueOrReplacesItWithTheCopysOne(): void
+    {
+        /** @var SchemaMigrator $migrator */
+        $migrator = self::getContainer()->get(SchemaMigrator::class);
+
+        $migrator->rebuildAt('DoctrineMigrations\Version20260101000084');
+        $this->queue('de la copia antigua');
+        $path = $this->zipPath();
+        $this->backup->create($path);
+
+        // La base de datos pasa a la última migración, con otros mensajes en cola.
+        $migrator->migrateToLatest();
+        $this->emptyQueue();
+        $this->queue('actual 1');
+        $this->queue('actual 2');
+
+        // Sin pedir los mensajes: reconstruir el esquema borra la tabla, pero la cola de ahora vuelve a ella.
+        self::assertTrue($this->restore->needsRebuild($this->restore->readManifest($path)));
+        $this->restore->restore($path);
+        self::assertSame($migrator->latest(), $this->db->fetchOne('SELECT MAX(version) FROM doctrine_migration_versions'));
+        self::assertSame(['actual 1', 'actual 2'], $this->queueBodies());
+
+        // Pidiéndolos: la cola es la de la copia.
+        $this->restore->restore($path, null, false, true);
+        self::assertSame(['de la copia antigua'], $this->queueBodies());
     }
 
     public function testARestoreBringsEverythingBackIncludingBinariesAndRawByteIds(): void
@@ -278,6 +359,44 @@ class DatabaseBackupRestoreTest extends RepositoryTestCase
     // ── helpers ───────────────────────────────────────────────────────────────
 
     /** Un id para insertar a mano: binario en MySQL (BINARY(16)) y texto en las demás. */
+    private function emptyQueue(): void
+    {
+        $this->db->executeStatement('DELETE FROM messenger_messages');
+    }
+
+    private function queue(string $body): void
+    {
+        $this->db->executeStatement(
+            "INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) VALUES (?, '[]', 'default', '2026-01-01 00:00:00', '2026-01-01 00:00:00')",
+            [$body],
+        );
+    }
+
+    /** @return list<string> */
+    private function queueBodies(): array
+    {
+        return array_map('strval', $this->db->fetchFirstColumn('SELECT body FROM messenger_messages ORDER BY id'));
+    }
+
+    /** Una copia de `$from` como la harían las versiones que no guardaban la cola de mensajes. */
+    private function withoutMessages(string $from): string
+    {
+        $to = $this->tmpFile();
+        copy($from, $to);
+
+        $zip = new \ZipArchive();
+        $zip->open($to);
+        $manifest = json_decode((string) $zip->getFromName('manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($manifest);
+        unset($manifest['messages']);
+        $manifest['excluded'] = ['messenger_messages', 'doctrine_migration_versions'];
+        $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
+        $zip->deleteName('data/messenger_messages.ndjson');
+        $zip->close();
+
+        return $to;
+    }
+
     private function newId(): string
     {
         return $this->db->getDatabasePlatform() instanceof AbstractMySQLPlatform ? Uuid::v7()->toBinary() : Uuid::v7()->toRfc4122();

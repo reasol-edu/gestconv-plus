@@ -12,11 +12,12 @@ interface RestoreLauncher
 
     /**
      * Lanza `app:backup:restore` sobre la copia y vuelve enseguida. Quien llama ya ha tomado el bloqueo: el proceso hijo lo
-     * hereda (`--lock-held`) y lo libera al terminar.
+     * hereda (`--lock-held`) y lo libera al terminar. Con `$withMessages` (`--with-messages`) recupera también los mensajes
+     * pendientes que llevaba la copia.
      *
      * @throws BackupException si el proceso no se pudo lanzar
      */
-    public function launch(string $zipPath, string $by): void;
+    public function launch(string $zipPath, string $by, bool $withMessages = false): void;
 
     /** La orden de consola equivalente, para mostrarla cuando no se puede lanzar desde la web. */
     public function consoleCommand(string $zipPath): string;

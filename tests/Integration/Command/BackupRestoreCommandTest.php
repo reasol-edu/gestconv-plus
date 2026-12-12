@@ -77,6 +77,76 @@ class BackupRestoreCommandTest extends RepositoryTestCase
         self::assertSame('ana', $result['by']);
     }
 
+    private function emptyQueue(): void
+    {
+        $this->db->executeStatement('DELETE FROM messenger_messages');
+    }
+
+    private function queue(string $body): void
+    {
+        $this->db->executeStatement(
+            "INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) VALUES (?, '[]', 'default', '2026-01-01 00:00:00', '2026-01-01 00:00:00')",
+            [$body],
+        );
+    }
+
+    /** @return list<string> */
+    private function queueBodies(): array
+    {
+        return array_map('strval', $this->db->fetchFirstColumn('SELECT body FROM messenger_messages ORDER BY id'));
+    }
+
+    /** Una copia con un mensaje pendiente ('de la copia') y, después, otro distinto en la cola ('posterior'). */
+    private function copyWithAPendingMessage(): string
+    {
+        $this->emptyQueue();
+        $this->queue('de la copia');
+        $path = $this->library->path($this->library->save());
+        $this->emptyQueue();
+        $this->queue('posterior');
+
+        return $path;
+    }
+
+    public function testThePendingMessagesOfTheCopyAreOnlyRestoredIfRequested(): void
+    {
+        $path = $this->copyWithAPendingMessage();
+
+        $tester = $this->restoreWith(['file' => $path, '--force' => true]);
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame(['posterior'], $this->queueBodies(), 'Por defecto la cola actual se queda como está.');
+        self::assertStringNotContainsString('Mensajes pendientes recuperados', $tester->getDisplay());
+
+        $tester = $this->restoreWith(['file' => $path, '--force' => true, '--with-messages' => true]);
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame(['de la copia'], $this->queueBodies());
+        self::assertStringContainsString('Mensajes pendientes recuperados: 1', $tester->getDisplay());
+
+        // La misma copia otra vez: no se duplican.
+        $this->restoreWith(['file' => $path, '--force' => true, '--with-messages' => true]);
+        self::assertSame(['de la copia'], $this->queueBodies());
+    }
+
+    public function testInteractivelyItAsksWhetherToRestoreThePendingMessages(): void
+    {
+        $path = $this->copyWithAPendingMessage();
+
+        // Confirma la restauración y no quiere los mensajes.
+        $tester = new CommandTester((new Application(self::$kernel))->find('app:backup:restore'));
+        $tester->setInputs(['yes', 'no']);
+        $tester->execute(['file' => $path], ['interactive' => true]);
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertStringContainsString('¿Recuperarlo y sustituir los de ahora?', $tester->getDisplay());
+        self::assertSame(['posterior'], $this->queueBodies());
+
+        // Confirma la restauración y los quiere.
+        $tester = new CommandTester((new Application(self::$kernel))->find('app:backup:restore'));
+        $tester->setInputs(['yes', 'yes']);
+        $tester->execute(['file' => $path], ['interactive' => true]);
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame(['de la copia'], $this->queueBodies());
+    }
+
     public function testWithoutForceAndWithoutInteractionItRefuses(): void
     {
         $path = $this->oneCopyAndOneMoreCentre();
@@ -192,12 +262,15 @@ class BackupRestoreCommandTest extends RepositoryTestCase
         $zip->addFromString('data/setting_definition.ndjson', "{esto no es json\n");
         $zip->close();
         $this->state->acquire('ana', 'copia.zip');
+        $this->emptyQueue();
+        $this->queue('pendiente de antes');
 
         $tester = $this->restoreWith(['file' => $path, '--force' => true, '--lock-held' => true, '--by' => 'ana']);
 
         self::assertSame(1, $tester->getStatusCode());
         self::assertStringContainsString('recuperado', preg_replace('/\s+/', ' ', $tester->getDisplay()) ?? '');
         self::assertSame(['IES Antiguo', 'IES Nuevo'], $this->db->fetchFirstColumn('SELECT name FROM educational_centre ORDER BY code'), 'Vuelven los datos de antes.');
+        self::assertSame(['pendiente de antes'], $this->queueBodies(), 'Y los mensajes que estaban por enviar: reconstruir el esquema no los pierde.');
         self::assertFalse($this->state->isRunning());
         self::assertFalse($this->state->lastResult()['ok'] ?? true);
         self::assertNull($this->state->restoredAt());

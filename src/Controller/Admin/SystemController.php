@@ -43,6 +43,10 @@ class SystemController extends AbstractController
     /** La palabra que hay que escribir para confirmar una restauración. */
     public const string CONFIRM_WORD = 'RESTAURAR';
 
+    /** Qué hacer con los mensajes pendientes que lleva la copia: no recuperarlos (por defecto) o recuperarlos. */
+    public const string MESSAGES_SKIP    = 'skip';
+    public const string MESSAGES_INCLUDE = 'include';
+
     public function __construct(
         private readonly DatabaseBackup $backup,
         private readonly BackupLibrary $library,
@@ -224,6 +228,8 @@ class SystemController extends AbstractController
         return $this->render('admin/system/restore.html.twig', [
             'copy'         => $stored,
             'manifest'     => $stored->manifest,
+            'messages'     => $stored->manifest?->messageCount() ?? 0,
+            'messages_choice' => $request->request->getString('messages') === self::MESSAGES_INCLUDE ? self::MESSAGES_INCLUDE : self::MESSAGES_SKIP,
             'upgrade'      => $stored->manifest !== null && $this->restore->needsRebuild($stored->manifest),
             'confirm_word' => self::CONFIRM_WORD,
             'error'        => $error,
@@ -256,8 +262,11 @@ class SystemController extends AbstractController
             return $t('system.restore.error.running');
         }
 
+        // Solo se pregunta (y solo cuenta) si la copia lleva mensajes pendientes; sin elegir, no se recuperan.
+        $withMessages = ($copy->manifest?->messageCount() ?? 0) > 0 && $request->request->getString('messages') === self::MESSAGES_INCLUDE;
+
         try {
-            $this->launcher->launch($this->library->path($copy), $user->getUserIdentifier());
+            $this->launcher->launch($this->library->path($copy), $user->getUserIdentifier(), $withMessages);
         } catch (BackupException $e) {
             // Si el proceso no arrancó, nadie liberaría el bloqueo y el sitio se quedaría en 503.
             $this->restoreState->release();
@@ -265,7 +274,7 @@ class SystemController extends AbstractController
             return $this->translator->trans('system.restore.error.launch', ['%reason%' => $e->trans($this->translator)], 'admin');
         }
 
-        $this->logger->warning('Restauración de copia de seguridad solicitada desde la web.', ['by' => $user->getUserIdentifier(), 'file' => $copy->name, 'ip' => $request->getClientIp()]);
+        $this->logger->warning('Restauración de copia de seguridad solicitada desde la web.', ['by' => $user->getUserIdentifier(), 'file' => $copy->name, 'ip' => $request->getClientIp(), 'with_messages' => $withMessages]);
 
         return null;
     }

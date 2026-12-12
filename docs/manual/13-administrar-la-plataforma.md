@@ -851,9 +851,10 @@ plantillas PDF de los informes, también están en la base de datos.
 fichero `gestconv-copia-AAAAMMDD-HHMM.zip` con **todos los datos** de la plataforma, sin parar la
 aplicación y sin importar qué base de datos use el servidor: es igual en SQLite, PostgreSQL y
 MySQL/MariaDB, y no necesita `pg_dump` ni `mysqldump`. Dentro hay un `manifest.json` (versión de la
-aplicación, plataforma, fecha y filas de cada tabla) y un fichero por tabla. Quedan fuera la cola de
-correos pendientes y el registro interno de migraciones. Cada descarga se anota en el
-[registro de actividad](#registro-de-actividad).
+aplicación, plataforma, fecha y filas de cada tabla) y un fichero por tabla. Los correos y avisos que
+estuvieran **pendientes de enviar** (la cola) van en un fichero aparte: al restaurar se decide si se
+recuperan o no (ver [Restaurar desde la web](#restaurar-desde-la-web)). Queda fuera el registro interno
+de migraciones. Cada descarga se anota en el [registro de actividad](#registro-de-actividad).
 
 ![Página «Copia de seguridad y versión»: versión instalada, botones para descargar o guardar la copia, fecha de la última copia y estado de las copias automáticas](img/admin/admin-copia-seguridad.png)
 
@@ -939,6 +940,20 @@ usuario **no figura en la copia**, la pantalla lo avisa: al terminar entrarás c
 
 ![Pantalla «Restaurar una copia de seguridad»: datos de la copia, el aviso de que se sustituyen todos los datos y los campos de contraseña y palabra de confirmación](img/admin/admin-restaurar-copia.png)
 
+**Mensajes pendientes de la copia.** Si cuando se hizo la copia había correos o avisos por enviar, la
+pantalla de revisión pregunta si quieres **recuperarlos**:
+
+- **No recuperarlos** (lo que viene marcado): la cola de ahora se queda como está. Es lo más seguro,
+  sobre todo si ya restauraste esa misma copia antes, porque los mensajes que ya salieron no se
+  enviarían otra vez.
+- **Recuperarlos**: los mensajes de la copia **sustituyen** a los pendientes de ahora y se envían en
+  cuanto termina la restauración. Restaurar dos veces la misma copia no los duplica en la cola, pero si
+  ya habían salido (después de hacer la copia o de una restauración anterior), quienes los recibieron
+  los recibirán repetidos.
+
+Si la copia no llevaba mensajes pendientes (o es de una versión que no guardaba la cola), la pregunta
+no aparece.
+
 Al confirmar:
 
 1. La aplicación se pone en **mantenimiento para todo el mundo**, también para quien restaura: durante
@@ -980,7 +995,9 @@ php bin/console app:backup:restore /ruta/copia.zip
 ```
 
 Muestra de qué versión y de cuándo es la copia y pide confirmación (`--force` para no pedirla, necesario
-en tareas sin interacción; `--previous-backup` guarda antes una copia de los datos actuales). Como en la
+en tareas sin interacción; `--previous-backup` guarda antes una copia de los datos actuales). Si la copia
+lleva mensajes pendientes, pregunta también si quieres recuperarlos (por defecto, no); en tareas sin
+interacción se recuperan solo con `--with-messages`. Como en la
 web, pone la aplicación en mantenimiento mientras dura, la hace en una sola transacción y cierra las
 sesiones al terminar. Antes de tocar nada comprueba que:
 
@@ -1018,11 +1035,12 @@ sola a los datos de antes con la copia previa; si tampoco eso funciona, el resul
 restauración dice qué copia previa hay que restaurar a mano (`php bin/console app:backup:restore <copia>`).
 Una copia de una versión **posterior** a la instalada no se puede restaurar: actualiza antes la aplicación.
 
-!!! warning "La cola de correos no se conserva"
-    Como se borran y se recrean **todas** las tablas, también se vacía la cola de Messenger: los correos y
-    avisos que estuvieran pendientes de enviar (y los mensajes fallidos) **se pierden**. Una copia no guarda la
-    cola a propósito, para no reenviar lo que ya se envió. Si te importa, restaura fuera del horario en que se
-    envían avisos, y revisa los mensajes fallidos en [Estado del sistema](#estado-del-sistema) antes de empezar.
+!!! note "La cola de correos se conserva"
+    Como se borran y se recrean **todas** las tablas, la aplicación aparta la cola de Messenger (los
+    correos y avisos pendientes de enviar y los mensajes fallidos) y la devuelve al terminar, así que no se
+    pierde nada. Si eliges **recuperar los mensajes de la copia**, la cola de ahora se sustituye por la de la
+    copia. Si la restauración falla y se vuelve a los datos de antes, la cola de antes también vuelve. Las
+    copias hechas con versiones que no guardaban la cola no la traen: con ellas solo se conserva la de ahora.
 
 **Si la aplicación se queda en «Restaurando…» sin que haya nada en marcha** (el proceso murió, se apagó
 el servidor), el bloqueo se da por abandonado solo cuando su proceso ya no existe o tras unas horas; para

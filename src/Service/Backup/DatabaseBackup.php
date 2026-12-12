@@ -14,7 +14,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Copia de seguridad portable de toda la base de datos: un .zip con `manifest.json` y, por cada tabla, un fichero NDJSON
  * (una fila por línea) en `data/`. No depende de pg_dump ni de mysqldump y es igual en SQLite, PostgreSQL y MySQL; solo se
  * puede restaurar en la misma plataforma y con las mismas migraciones (ver DatabaseRestore). Los adjuntos y las plantillas
- * PDF viven en la base de datos, así que van incluidos.
+ * PDF viven en la base de datos, así que van incluidos. La cola de mensajes pendientes (correos y avisos por enviar) también
+ * se guarda, en `data/messenger_messages.ndjson` y aparte de las tablas: al restaurar se decide si se recupera o no.
  *
  * Las filas se leen dentro de una única transacción con instantánea, para que la copia sea coherente aunque se use la
  * aplicación mientras se genera, y se escriben a ficheros temporales (nunca se cargan tablas enteras en memoria).
@@ -49,7 +50,7 @@ final class DatabaseBackup
         }
 
         try {
-            $info = $this->dumpTables($tmp);
+            [$info, $messages] = $this->dumpTables($tmp);
 
             $manifest = new BackupManifest(
                 BackupManifest::FORMAT,
@@ -58,7 +59,9 @@ final class DatabaseBackup
                 $this->tables->platform(),
                 $this->clock->now()->format(\DATE_ATOM),
                 $info,
-                DatabaseTables::EXCLUDED,
+                // La cola va aparte de las tablas (se restaura solo si quien restaura lo pide); si no hay tabla, no se guarda.
+                $messages === null ? DatabaseTables::EXCLUDED : [DatabaseTables::VERSIONS],
+                $messages,
             );
 
             $this->zip($zipPath, $manifest, $tmp);
@@ -72,10 +75,14 @@ final class DatabaseBackup
         }
     }
 
-    /** @return array<string, array{rows: int, columns: list<string>}> */
+    /**
+     * @return array{0: array<string, array{rows: int, columns: list<string>}>, 1: array{rows: int, columns: list<string>}|null}
+     *         las tablas y, aparte, la cola de mensajes pendientes (null si la base de datos no tiene esa tabla)
+     */
     private function dumpTables(string $dir): array
     {
-        $info = [];
+        $info     = [];
+        $messages = null;
 
         $this->connection->beginTransaction();
         try {
@@ -84,31 +91,40 @@ final class DatabaseBackup
             }
 
             foreach ($this->tables->names() as $table) {
-                $columns = $this->tables->columns($table);
-                $handle  = fopen($dir . '/' . $table . '.ndjson', 'wb');
-                if ($handle === false) {
-                    throw new BackupException('backup.error.write_table', ['%table%' => $table]);
-                }
-
-                $rows = 0;
-                foreach ($this->rows($table) as $row) {
-                    $encoded = [];
-                    foreach ($row as $name => $value) {
-                        $encoded[$name] = $this->encode($value, $columns[$name] ?? false);
-                    }
-                    fwrite($handle, json_encode($encoded, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n");
-                    ++$rows;
-                }
-                fclose($handle);
-
-                $info[$table] = ['rows' => $rows, 'columns' => array_keys($columns)];
+                $info[$table] = $this->dumpTable($dir, $table);
+            }
+            if ($this->tables->hasQueue()) {
+                $messages = $this->dumpTable($dir, DatabaseTables::QUEUE);
             }
         } finally {
             // Solo se ha leído: se cierra la transacción sin más.
             $this->connection->rollBack();
         }
 
-        return $info;
+        return [$info, $messages];
+    }
+
+    /** @return array{rows: int, columns: list<string>} */
+    private function dumpTable(string $dir, string $table): array
+    {
+        $columns = $this->tables->columns($table);
+        $handle  = fopen($dir . '/' . $table . '.ndjson', 'wb');
+        if ($handle === false) {
+            throw new BackupException('backup.error.write_table', ['%table%' => $table]);
+        }
+
+        $rows = 0;
+        foreach ($this->rows($table) as $row) {
+            $encoded = [];
+            foreach ($row as $name => $value) {
+                $encoded[$name] = RowCodec::encode($value, $columns[$name] ?? false);
+            }
+            fwrite($handle, json_encode($encoded, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n");
+            ++$rows;
+        }
+        fclose($handle);
+
+        return ['rows' => $rows, 'columns' => array_keys($columns)];
     }
 
     /**
@@ -209,24 +225,6 @@ final class DatabaseBackup
         }
     }
 
-    /**
-     * Los binarios, y cualquier texto que no sea UTF-8 válido (los ids de SQLite son 16 bytes en bruto), van en base64 dentro
-     * de `{"$b64": …}`; lo demás, tal cual.
-     */
-    private function encode(mixed $value, bool $binaryColumn): mixed
-    {
-        if (is_resource($value)) {
-            $value = stream_get_contents($value);
-        }
-        if ($value === null || is_int($value) || is_float($value) || is_bool($value)) {
-            return $value;
-        }
-
-        $value = is_scalar($value) || $value instanceof \Stringable ? (string) $value : throw new BackupException('backup.error.unsupported_value');
-
-        return ($binaryColumn || !mb_check_encoding($value, 'UTF-8')) ? ['$b64' => base64_encode($value)] : $value;
-    }
-
     private function zip(string $zipPath, BackupManifest $manifest, string $dir): void
     {
         $zip = new \ZipArchive();
@@ -235,7 +233,11 @@ final class DatabaseBackup
         }
 
         $zip->addFromString('manifest.json', json_encode($manifest->toArray(), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-        foreach (array_keys($manifest->tables) as $table) {
+        $tables = array_keys($manifest->tables);
+        if ($manifest->messages !== null) {
+            $tables[] = DatabaseTables::QUEUE;
+        }
+        foreach ($tables as $table) {
             $zip->addFile($dir . '/' . $table . '.ndjson', 'data/' . $table . '.ndjson');
             $zip->setCompressionName('data/' . $table . '.ndjson', \ZipArchive::CM_DEFLATE);
         }

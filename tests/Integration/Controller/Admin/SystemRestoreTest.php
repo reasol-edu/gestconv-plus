@@ -210,6 +210,71 @@ class SystemRestoreTest extends ControllerTestCase
         unset($admin);
     }
 
+    public function testItOnlyAsksAboutThePendingMessagesIfTheCopyHasAny(): void
+    {
+        $this->loginAsAdminWithPassword();
+        $this->emptyQueue();
+
+        $without = $this->aCopy();
+        $this->client->request('GET', '/admin/sistema/copias/' . $without . '/restaurar');
+        self::assertSelectorNotExists('input[name="messages"]');
+
+        $this->queue('correo pendiente');
+        $with    = $this->library()->save('gestconv-con-mensajes')->name;
+        $crawler = $this->client->request('GET', '/admin/sistema/copias/' . $with . '/restaurar');
+
+        self::assertSelectorTextContains('fieldset', 'Mensajes pendientes de la copia');
+        self::assertSelectorTextContains('fieldset', 'La copia llevaba un correo o aviso');
+        self::assertCount(2, $crawler->filter('input[type="radio"][name="messages"]'));
+        self::assertSame('skip', $crawler->filter('input[name="messages"][checked]')->attr('value'), 'Por defecto no se recuperan.');
+    }
+
+    public function testThePendingMessagesAreRestoredOnlyIfTheAdminChoosesSo(): void
+    {
+        $this->loginAsAdminWithPassword();
+        $this->emptyQueue();
+        $this->queue('correo pendiente');
+        $name = $this->aCopy();
+
+        $this->client->request('POST', '/admin/sistema/copias/' . $name . '/restaurar', $this->confirmForm($name));
+        self::assertResponseRedirects('/admin/sistema');
+        self::assertFalse(RecordingRestoreLauncher::$launched[0]['messages'], 'Sin elegir nada, no se recuperan.');
+        $this->state()->release();
+
+        $this->client->request('POST', '/admin/sistema/copias/' . $name . '/restaurar', $this->confirmForm($name) + ['messages' => 'include']);
+        self::assertResponseRedirects('/admin/sistema');
+        self::assertTrue(RecordingRestoreLauncher::$launched[1]['messages']);
+        $this->state()->release();
+
+        $this->client->request('POST', '/admin/sistema/copias/' . $name . '/restaurar', $this->confirmForm($name) + ['messages' => 'skip']);
+        self::assertFalse(RecordingRestoreLauncher::$launched[2]['messages']);
+    }
+
+    public function testAskingForTheMessagesOfACopyThatHasNoneIsIgnored(): void
+    {
+        $this->loginAsAdminWithPassword();
+        $this->emptyQueue();
+        $name = $this->aCopy();
+
+        $this->client->request('POST', '/admin/sistema/copias/' . $name . '/restaurar', $this->confirmForm($name) + ['messages' => 'include']);
+
+        self::assertResponseRedirects('/admin/sistema');
+        self::assertFalse(RecordingRestoreLauncher::$launched[0]['messages']);
+    }
+
+    private function emptyQueue(): void
+    {
+        $this->em->getConnection()->executeStatement('DELETE FROM messenger_messages');
+    }
+
+    private function queue(string $body): void
+    {
+        $this->em->getConnection()->executeStatement(
+            "INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) VALUES (?, '[]', 'default', '2026-01-01 00:00:00', '2026-01-01 00:00:00')",
+            [$body],
+        );
+    }
+
     public function testItWarnsWhenTheCurrentUserIsNotInTheCopy(): void
     {
         $name = $this->aCopy();   // la copia se hace antes de que exista este administrador

@@ -14,7 +14,7 @@ use App\Service\Backup\RestoreLauncher;
  */
 final class RecordingRestoreLauncher implements RestoreLauncher
 {
-    /** @var list<array{zip: string, by: string}> */
+    /** @var list<array{zip: string, by: string, messages: bool}> */
     public static array $launched = [];
 
     public static bool $available = true;
@@ -32,12 +32,12 @@ final class RecordingRestoreLauncher implements RestoreLauncher
         return self::$available;
     }
 
-    public function launch(string $zipPath, string $by): void
+    public function launch(string $zipPath, string $by, bool $withMessages = false): void
     {
         if (self::$failWith !== null) {
             throw new BackupException('backup.error.launch', ['%reason%' => self::$failWith]);
         }
-        self::$launched[] = ['zip' => $zipPath, 'by' => $by];
+        self::$launched[] = ['zip' => $zipPath, 'by' => $by, 'messages' => $withMessages];
     }
 
     public function consoleCommand(string $zipPath): string

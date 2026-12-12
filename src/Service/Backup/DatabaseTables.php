@@ -17,15 +17,27 @@ use Doctrine\DBAL\Types\BlobType;
  */
 final class DatabaseTables
 {
+    /** La cola de mensajes pendientes (correos y avisos por enviar). */
+    public const string QUEUE = 'messenger_messages';
+
+    /** La tabla de versiones de las migraciones: la restauración la comprueba, no la sustituye. */
+    public const string VERSIONS = 'doctrine_migration_versions';
+
     /**
-     * Tablas que se dejan fuera a propósito: la cola de mensajes (restaurarla reenviaría correos y avisos ya enviados) y
-     * la propia tabla de versiones de las migraciones (la restauración la comprueba, no la sustituye).
+     * Tablas que no forman parte de los datos de la copia. La cola de mensajes va aparte (ver DatabaseBackup y
+     * DatabaseRestore): restaurarla reenviaría correos y avisos que ya salieron, así que quien restaura decide si se incluye.
      */
-    public const array EXCLUDED = ['messenger_messages', 'doctrine_migration_versions'];
+    public const array EXCLUDED = [self::QUEUE, self::VERSIONS];
 
     public function __construct(
         private readonly Connection $connection,
     ) {}
+
+    /** Si la base de datos tiene la tabla de la cola de mensajes. */
+    public function hasQueue(): bool
+    {
+        return $this->connection->createSchemaManager()->tablesExist([self::QUEUE]);
+    }
 
     /** @return 'sqlite'|'postgresql'|'mysql' */
     public function platform(): string
