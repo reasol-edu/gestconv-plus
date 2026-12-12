@@ -151,6 +151,9 @@ visualizados, las ausencias con sus actividades y el alumnado sancionado del cen
 | Ver el historial de un tramo | ✓ (de sus tramos) | — | ✓ | ✓ |
 | Configurar los [puestos de guardia](12-administrar-el-centro.md#puestos-de-guardia) y habilitarlos por tramo | — | — | ✓ | ✓ |
 | Ver el [informe de guardias realizadas](08-ausencias-y-guardias.md#informe-de-guardias-realizadas) | — | — | ✓ | ✓ |
+| Ver la pantalla de [alumnado expulsado](08-ausencias-y-guardias.md#alumnado-expulsado) y anotar llegadas, salidas y tareas (solo de los destinos que tiene asignados ese día, el día y el siguiente lectivo) | ✓ | — | ✓ | ✓ |
+| Ver y anotar en cualquier destino de expulsión y fuera de plazo | — | — | ✓ | ✓ |
+| Ver el [informe de alumnado expulsado](08-ausencias-y-guardias.md#informe-de-alumnado-expulsado) | — | — | ✓ | ✓ |
 
 El acceso a la sección no depende de tener guardia justo el día que se está viendo, sino de tener
 guardia en **algún** tramo horario del curso académico visualizado; eso permite navegar a otros días

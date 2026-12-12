@@ -71,8 +71,13 @@ especiales amplían esa visibilidad (ver [Permisos de un vistazo](15-permisos-de
 6. **Descripción de lo acontecido** — campo de texto obligatorio, con formato. Describe los
    hechos con detalle.
 7. **Expulsión del aula** — elige **Sí** si el estudiante fue expulsado (por defecto está marcado
-   **No**). Aparecerán dos campos adicionales: *Tareas encargadas durante la expulsión* y
-   *¿Realizó las tareas?* (No se sabe / Sí / No).
+   **No**). Aparecerán *Tareas encargadas durante la expulsión* y *¿Realizó las tareas?* (No se
+   sabe / Sí / No) y, si el centro tiene [destinos de expulsión](08-ausencias-y-guardias.md#alumnado-expulsado),
+   **Adónde va el alumno**: una casilla si hay un solo destino, o una opción por cada uno (más *Sin
+   destino concreto*) si hay varios, con quién lo atiende hoy. Es opcional; si eliges uno, quien lo
+   atiende sabrá que lo esperan y verá las tareas que dejes.
+
+![Bloque de expulsión del formulario del parte, con los destinos a elegir](img/expulsiones/parte-destino.png)
 8. Pulsa **Guardar parte**. Una pantalla de confirmación muestra los partes creados (uno por
    estudiante) con accesos directos para **notificar a la familia**, **crear otro parte** o
    **volver al listado**.
@@ -135,6 +140,14 @@ comunica a la familia, solo un administrador puede seguir editando sus datos; qu
 conserva la posibilidad de gestionar sus observaciones, pero no de modificar el resto de campos.
 
 ![Formulario de edición con número de parte](img/partes/parte-editar.png)
+
+Si el parte tiene un destino de expulsión, el detalle muestra **dónde está el alumno** (*Se le
+espera*, *Está allí desde las 09:02*, *Ha salido a las…* o *No se ha presentado*) y las observaciones
+de quien lo atiende, para que el docente que lo expulsó no tenga que preguntarlo. Cuando el alumno ya
+consta en el destino, el parte no deja quitar la expulsión ni cambiar el destino: se corrige en la
+[pantalla del destino](08-ausencias-y-guardias.md#alumnado-expulsado).
+
+![Detalle de un parte con el destino de expulsión y su estado](img/expulsiones/parte-estado.png)
 
 Los administradores pueden además **reasignar el docente y el estudiante** de un parte ya
 registrado, y son los únicos que pueden **eliminarlo** definitivamente (una acción irreversible).
@@ -375,6 +388,8 @@ estudiante. Su contenido depende de la relación del docente con ese estudiante:
 
 ![Ficha del estudiante con su historial de convivencia](img/alumnado/alumnado-ficha.png)
 
+![Tarjeta de atención en destinos de expulsión de la ficha del estudiante](img/expulsiones/alumno-atencion.png)
+
 - **Datos básicos** — nombre y grupo. Siempre visibles.
 - **Accesos directos** para registrar un nuevo parte o una nueva nota con el estudiante ya
   seleccionado (y una nueva sanción, si se tienen permisos). Siempre visibles.
@@ -385,6 +400,10 @@ estudiante. Su contenido depende de la relación del docente con ese estudiante:
   Visible para cualquier docente que vea la ficha.
 - **Salidas autorizadas** — el historial de salidas del aula del estudiante, con el tiempo que
   estuvo fuera en cada una. Siempre visible.
+- **Atención en destinos de expulsión** — las veces que el estudiante ha pasado por el aula de
+  convivencia u otro [destino](08-ausencias-y-guardias.md#alumnado-expulsado) este curso, con su
+  estado, si hizo las tareas y las observaciones de quien lo atendió. Solo aparece si hay alguna y,
+  como el historial, solo la ven quienes están relacionados con el estudiante.
 - **Contadores** — partes registrados (indicando cuántos incluyen conductas graves y cuántos han
   prescrito) y sanciones vigentes hoy.
 - **Datos de contacto** — tutores legales, teléfonos y observaciones. Solo visibles para los
@@ -417,7 +436,9 @@ las fechas vacías, todo el curso. Contiene, de más antiguo a más reciente:
 - un **resumen** (partes, graves, prescritos, sanciones y sanciones vigentes);
 - los **partes** con su descripción completa, conductas y estado de notificación, y las **sanciones**
   con sus medidas, vigencia y estado;
-- las **notas del día** y las **salidas del aula**, mientras esas secciones estén activadas en el centro.
+- las **notas del día** y las **salidas del aula**, mientras esas secciones estén activadas en el centro;
+- la **atención en destinos de expulsión** (fecha, destino, estado, tareas y observaciones), si el
+  estudiante ha pasado por alguno y estás relacionado con él.
 
 **El informe nunca incluye más de lo que la ficha te enseña a ti**: cada docente obtiene solo los partes
 y sanciones que puede ver, y si no tienes relación con el estudiante el informe lo advierte en lugar de
@@ -441,7 +462,7 @@ sus datos** (el resto del profesorado no lo ve). Descarga un fichero ZIP con:
 - `datos.json` — la ficha del estudiante (nombre, identificador, tutores legales, correos, teléfonos
   y observaciones), sus grupos y, curso a curso, todos sus **partes** (con conductas, observaciones y
   comunicaciones), **sanciones** (con medidas, tareas y comunicaciones), **notas diarias**, **salidas
-  del aula** y **pases de prioridad**;
+  del aula**, **pases de prioridad** y **atención en destinos de expulsión**;
 - `informes/` — un informe de convivencia en PDF (el mismo de arriba) de cada curso del centro en que
   ha estado;
 - `adjuntos/` — los ficheros que se subieron a las tareas de sus sanciones.

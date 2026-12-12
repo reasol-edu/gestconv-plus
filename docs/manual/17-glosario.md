@@ -81,6 +81,9 @@ Aviso puntual con fecha, horario y tipo (complementaria, extraescolar u otros) q
 **Puesto de guardia**
 Puesto rotatorio que cubre el profesorado de guardia además de las aulas de los docentes ausentes (Biblioteca, Aula de convivencia…). Lo define la dirección en Centro educativo › Puestos de guardia y se habilita tramo a tramo. Ver [Repartir las guardias](08-ausencias-y-guardias.md#repartir-las-guardias).
 
+**Destino de expulsión**
+Puesto de guardia marcado como lugar al que va el alumnado expulsado de clase (Aula de convivencia, sala de reflexión…). Se elige en el parte o en la medida de una sanción con rango de fechas, y quien lo atiende anota las llegadas y salidas en la pantalla *Alumnado expulsado*. Ver [Alumnado expulsado](08-ausencias-y-guardias.md#alumnado-expulsado).
+
 **Recurso compartido**
 Dependencia o material del centro que el profesorado puede reservar por tramos horarios (un aula de informática, el salón de actos, un carro de portátiles…). Se organiza en categorías y lo define la dirección en Centro educativo › Recursos compartidos.
 

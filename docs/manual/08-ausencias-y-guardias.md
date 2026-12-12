@@ -268,3 +268,82 @@ o hacer una tabla dinámica.
 La ficha rápida *Repartir y anotar las guardias* (`docs/cheatsheets/ficha-repartir-guardias.pdf`) resume
 el flujo en una página, pensada para consultarla desde el móvil.
 
+
+## Alumnado expulsado {#alumnado-expulsado}
+
+Cuando se expulsa a un estudiante de clase, ¿adónde va y quién lo sabe? La sección **Alumnado
+expulsado** responde a las dos preguntas: el docente que expulsa indica en el parte el **destino**
+(el aula de convivencia, una sala de reflexión…), y quien atiende ese destino ve en su móvil a quién
+se espera, anota si ha llegado y deja constancia de cómo ha ido. Un destino no es más que un
+[puesto de guardia](12-administrar-el-centro.md#puestos-de-guardia) marcado como **destino de
+expulsión**, así que el profesorado que lo atiende es el que tiene asignado ese puesto en el
+[reparto de las guardias](#repartir-las-guardias); no hay que gestionar nada nuevo.
+
+Hay dos maneras de que se espere a un alumno en un destino:
+
+- **Un parte con expulsión y destino**: se le espera ese día.
+- **Una sanción cuya medida lleva a un destino**: se le espera todos los días lectivos del rango de
+  fechas de la sanción, desde que se ha notificado a la familia. Se configura en la
+  [medida disciplinaria](06-convivencia-administracion.md#medidas-disciplinarias) (campo *Destino de
+  expulsión*) y los centros nuevos ya traen dos medidas de «Atención educativa en el aula de
+  convivencia».
+
+Nadie tiene que dar de alta nada: la lista de esperados se calcula sola a partir de los partes y las
+sanciones, y una visita solo se registra cuando quien atiende el destino actúa.
+
+### La pantalla del destino
+
+**Alumnado expulsado**, en el menú lateral, la ven la dirección y el profesorado con guardia. Muestra
+**un destino por pestaña** (la dirección los ve todos; el resto, solo los que tiene asignados ese
+día) y permite pasar de un día a otro con las flechas. Para cada alumno hay una tarjeta con su grupo,
+quién lo expulsó y a qué hora, y las **tareas que dejó el docente**, y debajo los botones:
+
+![Pantalla de un destino de expulsión con los alumnos esperados, uno presente y uno que no se ha presentado](img/expulsiones/expulsiones-pantalla.png)
+
+- **Ha llegado** — anota la hora de llegada. Si ya constaba como ausente, **Ha llegado ahora** lo corrige.
+- **No se ha presentado** — avisa al docente que lo expulsó y a la tutoría del grupo con una notificación
+  en la aplicación (no se envía correo).
+- **Sale** — cuando el alumno se va (a su aula, a casa…). **Deshacer** devuelve la tarjeta a su estado
+  anterior.
+- **Tareas y notas** — marca si ha hecho las tareas (*Sí / No / Sin dato*; lo que marques se refleja en el
+  parte) y deja observaciones sobre cómo ha ido.
+- **Cambiar de destino** — lo manda a otro destino de expulsión (el parte pasa a decir el nuevo).
+- **Añadir alumno** — para quien llega sin que nadie lo haya enviado: se busca por nombre y se anota.
+
+![Tarjeta con el panel de tareas y observaciones abierto](img/expulsiones/expulsiones-tareas.png)
+
+La pantalla está pensada para el **móvil**: los botones son grandes y se **actualiza sola cada 15
+segundos** cuando se mira el día de hoy, de modo que dos personas pueden atender el mismo destino sin
+pisarse (si lo hacen a la vez, solo se registra una visita).
+
+!!! note "Quién puede anotar y hasta cuándo"
+    Anotan quienes tienen asignado el destino ese día en las guardias y la dirección. El profesorado puede
+    corregir **ese día y el siguiente día lectivo**; después la pantalla queda en solo lectura y solo la
+    dirección puede cambiarla. Los alumnos que siguen «presentes» al acabar el día se cierran solos esa
+    noche, sin inventar una hora de salida.
+
+### Desde el parte
+
+En el [formulario del parte](04-convivencia-profesorado.md#registrar-un-nuevo-parte), al marcar que el
+alumno fue expulsado aparece **Adónde va el alumno** con los destinos activos del centro y, bajo cada
+uno, quién lo atiende hoy. Es opcional y el flujo de siempre no cambia. Después, la ficha del parte
+dice dónde está el alumno (*Se le espera*, *Está allí desde las 09:02*, *Ha salido*, *No se ha
+presentado*) y la ficha del alumno guarda su historial de atención en los destinos. Una vez que el
+alumno consta en un destino, el parte ya no permite quitar la expulsión ni cambiar el destino: se
+corrige en la pantalla del destino.
+
+### Informe de alumnado expulsado {#informe-de-alumnado-expulsado}
+
+Los administradores del centro disponen, en **Centro educativo › Informes**, del informe **Alumnado
+expulsado**: la ocupación de los destinos en un rango de fechas (por defecto, el curso entero), con las
+visitas anotadas, los alumnos distintos, cuántos no se presentaron (con su porcentaje) y la estancia
+media; una tabla **por destino** (con el máximo de alumnos en un día), otra **por destino y mes** y la
+lista del alumnado que más pasa por ellos. **Exportar a hoja de cálculo** descarga un Excel con una
+fila por día y destino.
+
+![Informe de alumnado expulsado por destino y mes](img/expulsiones/informe-expulsados.png)
+
+El informe solo cuenta lo que quien atiende ha anotado: un alumno esperado y no anotado no figura.
+
+La ficha rápida *Atender el alumnado expulsado* (`docs/cheatsheets/ficha-atender-expulsados.pdf`)
+resume el flujo en una página, pensada para consultarla desde el móvil.

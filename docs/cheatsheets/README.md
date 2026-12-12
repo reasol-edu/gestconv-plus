@@ -12,7 +12,9 @@ se ejecutan desde la raíz del repositorio con `make`, no directamente desde est
   `busqueda-rapida.md`, `registrar-nota.md`, `autorizar-salida.md`, `quien-esta-fuera.md`,
   `reservar-recurso.md`, `registrar-incidencia.md`, `atender-incidencia.md` (para responsables de
   incidencias), `crear-actividad.md`, `repartir-guardias.md` (asignar, anotar minutos y cubrir clases
-  sobrevenidas en las guardias; sus capturas salen de `scripts/capture-guard-roster-shots.mjs mobile`)
+  sobrevenidas en las guardias; sus capturas salen de `scripts/capture-guard-roster-shots.mjs mobile`),
+  `atender-expulsados.md` (la pantalla de los destinos de expulsión; sus capturas salen de
+  `scripts/capture-referrals-shots.mjs`, con la siembra `scripts/seed/seed-referrals.php`)
   — una ficha [Marp](https://marp.app) por función del profesorado, con
   capturas móviles.
 - `tareas-alumnado.md` — ficha para el alumnado y las familias sobre cómo consultar las tareas de una

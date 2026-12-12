@@ -24,6 +24,18 @@ categorías igual que las conductas. Son las medidas que la comisión de convive
 
 ![Administración de medidas disciplinarias](img/centro/centro-medidas.png)
 
+Una medida **con rango de fechas** puede tener además un **Destino de expulsión**: uno de los
+[puestos de guardia](12-administrar-el-centro.md#puestos-de-guardia) marcados como destino. Al
+sancionar a un estudiante con esa medida, se le **espera en ese destino todos los días lectivos del
+rango** (una vez notificada la sanción a la familia) y aparece en la pantalla de [alumnado
+expulsado](08-ausencias-y-guardias.md#alumnado-expulsado) de quien lo atiende. Los centros nuevos traen
+dos medidas de «Atención educativa en el aula de convivencia» (de 1 a 3 días lectivos, contraria a la
+convivencia; de 4 a 30, gravemente perjudicial); en los que ya existían, la dirección las crea o
+edita las suyas y elige el destino. Un destino que alguna medida usa no se puede borrar ni dejar de
+marcar como destino.
+
+![Ficha de una medida disciplinaria con su destino de expulsión](img/expulsiones/centro-medida-destino.png)
+
 ## Métodos de comunicación
 
 En **Centro educativo › Métodos de comunicación** se configura la lista —plana, sin categorías—

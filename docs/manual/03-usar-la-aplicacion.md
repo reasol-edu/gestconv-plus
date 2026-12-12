@@ -13,7 +13,7 @@ puede usar (un grupo sin ninguna entrada visible no aparece):
 
 - **Inicio**, suelto arriba.
 - **Día a día** — lo que se usa en mitad de la clase, también desde el móvil: **Salidas**,
-  **Guardias**, **Ausencias**, **Reservas**, **Incidencias** y **Calendario**.
+  **Guardias**, **Alumnado expulsado**, **Ausencias**, **Reservas**, **Incidencias** y **Calendario**.
 - **Convivencia** — **Partes**, **Notas**, **Sanciones**, **Tareas de sanción**,
   **Notificaciones** y **Mi tutoría**. Es el recorrido completo de un incidente: se registra, se
   sanciona si procede, se cumplen las tareas y se informa a la familia.
@@ -39,6 +39,8 @@ son tarjetas con una línea de ayuda y se reparten en tantas columnas como caben
 - **Autorizar salida** — todo el profesorado; para [dejar salir a un estudiante del
   aula](07-salidas.md).
 - **Guardias** — quien tiene guardia en algún tramo del curso, o la administración del centro.
+- **Alumnado expulsado** — los mismos que Guardias: la pantalla de los [destinos de
+  expulsión](08-ausencias-y-guardias.md#alumnado-expulsado).
 - **Registrar ausencia** — todo el profesorado.
 
 **Convivencia**

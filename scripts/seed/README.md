@@ -17,6 +17,12 @@ Material **temporal** para regenerar las capturas del manual, de las fichas y de
   Mantenimiento y Rafael para Informática, que son del curso activo) y ocho incidencias en todos los estados, con
   observaciones, historial, un adjunto con miniatura, una asociada a una reserva y una vencida. Se ejecuta **después** de
   `tmp:seed-shots` (usa sus reservas) y se copia a `src/Command/` igual que aquel. Lo usa `capture-issues-shots.mjs`.
+- `seed-referrals.php` — script (no comando; se ejecuta con `php scripts/seed/seed-referrals.php` y las mismas
+  variables de entorno que la aplicación) que siembra los destinos de expulsión: «Aula de convivencia» y «Aula de
+  reflexión», el aula asignada a `roberto.guerrero` en la 2ª hora de «hoy», cinco partes con destino (una llegada y
+  una ausencia ya anotadas), una sanción de tres días a la sala y dos semanas de visitas anteriores. Se ejecuta
+  **después** de `tmp:seed-shots`. Lo usa `capture-referrals-shots.mjs` (manual y ficha
+  `atender-expulsados.md`), que necesita `SHOTS_REPORT_ID`, `SHOTS_STUDENT_ID` y `SHOTS_CENTRE_ID`.
 - `router-clock.php` + `index-clock.php` — router del servidor PHP integrado con el reloj de la aplicación fijado
   (`Clock::set(MockClock)`, variable `SHOTS_NOW`), para que «hoy» sea un día lectivo aunque se capture en fin de
   semana. Usar con `php -S ... -t public scripts/seed/router-clock.php`.

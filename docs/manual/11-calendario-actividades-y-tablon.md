@@ -199,7 +199,9 @@ Muestra la fecha del día junto con un reloj que se actualiza cada segundo, y tr
 
 - **Alumnado sancionado** (mitad izquierda): las sanciones vigentes hoy, con el nombre del
   estudiante, su grupo, el periodo de la sanción y la descripción para calendario y tablón (o el
-  detalle recortado si aquella está en blanco).
+  detalle recortado si aquella está en blanco). Si una medida de la sanción lleva al alumno a un
+  [destino de expulsión](08-ausencias-y-guardias.md#alumnado-expulsado), se añade «Atendido en: Aula
+  de convivencia»; lo mismo en el detalle del día del calendario.
 - **Profesorado ausente** (mitad derecha), por tramos horarios. Cada tramo muestra el profesorado
   de guardia y los docentes ausentes con su grupo, su materia y su aula. Un docente ausente que
   dejó tareas aparece en los tramos donde las dejó (el icono de información abre la descripción de

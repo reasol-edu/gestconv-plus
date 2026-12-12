@@ -61,7 +61,7 @@ curso, no están en ningún grupo de un curso posterior y no están ya anonimiza
   el identificador, los tutores legales, correos, teléfonos y las observaciones de la ficha; los
   textos libres de todo lo suyo (descripciones y observaciones de partes, comunicaciones, detalles y
   observaciones de sanciones, descripciones de tareas, observaciones de notas diarias y de salidas del
-  aula, descripción de pases de prioridad); los ficheros adjuntos a las tareas de sus sanciones y el
+  aula, observaciones de las visitas a destinos de expulsión, descripción de pases de prioridad); los ficheros adjuntos a las tareas de sus sanciones y el
   enlace público de cada sanción.
 - **Se conserva**: fechas, grupos, conductas, medidas, resultados y demás datos sin texto libre.
 - **No se puede deshacer.** Para ejecutarla hay que **escribir el nombre del curso** y marcar que se
@@ -210,12 +210,22 @@ habilita después, tramo a tramo, en [Tramos horarios](#tramos-horarios).
 - **Nuevo puesto** — un nombre y las **personas necesarias** (1 por defecto): cuántas personas deben
   cubrir el puesto a la vez en cada tramo en que esté habilitado. Si faltan, la tarjeta del puesto
   avisa («Faltan 25 min»); con 0 nunca avisa.
+- **Destino de expulsión** — en la ficha del puesto, marca si puede **recibir alumnado expulsado**
+  (aula de convivencia, sala de reflexión…). Los centros nuevos traen el *Aula de convivencia* ya
+  marcada; en los existentes, si el puesto se llama exactamente así, se marcó al actualizar. Un puesto
+  marcado y activo se ofrece en el parte y tiene su pantalla en [Alumnado
+  expulsado](08-ausencias-y-guardias.md#alumnado-expulsado). No se puede dejar de marcar mientras una
+  [medida disciplinaria](06-convivencia-administracion.md#medidas-disciplinarias) lo use.
 - **Editar**, **subir/bajar** (el orden es el de las tarjetas), **activar/desactivar** (un puesto
   inactivo deja de ofrecerse aunque esté habilitado en algún tramo) y **eliminar**.
 - Un puesto que **ya tiene guardias registradas no se puede eliminar** (desactívalo en su lugar), ni
-  siquiera al importar vaciando el catálogo.
+  siquiera al importar vaciando el catálogo. Lo mismo ocurre con un destino de expulsión que ya tiene
+  visitas, partes o medidas de sanción asociadas.
 - Como el resto de catálogos, se puede **exportar** e **importar en JSON**; el fichero lleva el número
-  de personas necesarias de cada puesto.
+  de personas necesarias de cada puesto y si es destino de expulsión (las medidas de sanción llevan su
+  destino por nombre).
+
+![Ficha de un puesto de guardia con la opción de destino de expulsión](img/expulsiones/centro-puestos-destino.png)
 
 La tarjeta no depende de la función Ausencias: los puestos también sirven para centros que no
 registran ausencias. Las altas, cambios y bajas quedan en el

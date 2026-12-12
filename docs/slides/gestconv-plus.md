@@ -1065,6 +1065,28 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 ---
 
 
+## Alumnado expulsado: dónde está y quién lo atiende
+
+![bg right:35% fit](../manual/img/expulsiones/expulsiones-pantalla.png)
+
+- Un **destino de expulsión** es un puesto de guardia marcado como tal (aula de
+  convivencia, sala de reflexión…): puede haber **varios**.
+- Al expulsar, el **parte** pregunta *Adónde va el alumno* y avisa de quién lo
+  atiende hoy; una **medida de sanción** con fechas también puede llevar a un
+  destino durante todo el rango.
+- Quien atiende el destino (el que tiene el puesto en las guardias) ve en el móvil
+  a **quién se espera**, con las tareas que dejó el docente: **Ha llegado**, **No
+  se ha presentado** (avisa a quien lo envió y a la tutoría), **Sale**, tareas
+  hechas y observaciones.
+- El docente ve **dónde está el alumno** en el propio parte; la ficha del alumno
+  guarda su historial y el tablón indica dónde se atiende a los sancionados.
+- **Informe de ocupación** por destino y mes, con Excel; las visitas entran en la
+  exportación RGPD y se anonimizan con el resto.
+
+
+---
+
+
 ## Tramos horarios y docentes de guardia
 
 ![bg right:35% fit](../manual/img/centro/centro-tramos.png)
@@ -1416,7 +1438,7 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 - Para el día a día en el móvil, las **fichas de referencia rápida** resumen
   en una página cada función básica: registrar y notificar un parte,
   registrar una ausencia, cumplimentar tareas de sanción, «Mis guardias»,
-  repartir y anotar las guardias,
+  repartir y anotar las guardias, atender el alumnado expulsado,
   editar los datos de contacto de un estudiante como tutor/a de grupo,
   para la comisión de convivencia registrar una sanción, buscar con la
   **paleta de comandos** (⌘K/Ctrl+K), y cómo **añadir la app a la pantalla
