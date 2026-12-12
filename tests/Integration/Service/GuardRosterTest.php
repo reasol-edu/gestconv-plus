@@ -273,7 +273,9 @@ class GuardRosterTest extends RepositoryTestCase
         self::assertSame(0, $this->coverages()->countByPost($this->room));
 
         $this->expectException(\Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException::class);
-        $this->em->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
+        if ($this->em->getConnection()->getDatabasePlatform() instanceof \Doctrine\DBAL\Platforms\SQLitePlatform) {
+            $this->em->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
+        }
         $this->em->remove($this->library);
         $this->flush();
     }
