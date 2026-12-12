@@ -22,6 +22,7 @@ final class EmailDigestSections
         'report_auto_prescribed'        => 'reports',
         'report_sanctioned'             => 'reports',
         'report_sanctionable_committee' => 'reports',
+        'repeat_reports'                => 'reports',
         'sanction_notified'             => 'sanctions',
         'sanction_prescribed'           => 'sanctions',
         'sanction_auto_prescribed'      => 'sanctions',

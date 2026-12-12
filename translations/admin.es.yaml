@@ -1940,6 +1940,7 @@ email_notification_log.event.sanction_prescription_warning: 'Aviso de prescripci
 email_notification_log.event.sanction_task_assigned: 'Tarea de sanción asignada'
 email_notification_log.event.sanction_task_reminder: 'Recordatorio de tarea de sanción pendiente'
 email_notification_log.event.daily_note_threshold: 'Nota que implica registro de parte'
+email_notification_log.event.repeat_reports: 'Reincidencia de partes'
 email_notification_log.event.booking_requested: 'Reserva pendiente de validar'
 email_notification_log.event.booking_approved: 'Reserva aprobada'
 email_notification_log.event.booking_rejected: 'Reserva rechazada'

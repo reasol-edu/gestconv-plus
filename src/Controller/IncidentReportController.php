@@ -28,6 +28,7 @@ use App\Service\EntityChangeTracker;
 use App\Service\IncidentEmailNotifier;
 use App\Service\IncidentReportFormHandler;
 use App\Service\ObservationFormHandler;
+use App\Service\ReportRepetitionAlert;
 use App\Service\Pdf\IncidentReportPdf;
 use App\Service\QuickStudentSelection;
 use App\Service\StudentConductContext;
@@ -72,6 +73,7 @@ class IncidentReportController extends AbstractController
         private readonly StudentConductContext $studentContext,
         private readonly QuickStudentSelection $quickSelection,
         private readonly IncidentEmailNotifier $notifier,
+        private readonly ReportRepetitionAlert $repetitionAlert,
         private readonly TranslatorInterface $translator,
         private readonly ActivityLogService $activityLog,
         private readonly EntityChangeTracker $changeTracker,
@@ -265,6 +267,7 @@ class IncidentReportController extends AbstractController
 
                 foreach ($createdReports as $createdReport) {
                     $this->notifier->reportCreated($createdReport, $user);
+                    $this->repetitionAlert->check($createdReport);
 
                     $this->activityLog->log('incident_report.created', [
                         'entityId'  => $createdReport->getId()->toRfc4122(),

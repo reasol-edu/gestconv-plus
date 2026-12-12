@@ -204,6 +204,22 @@ settings.key.notifications_email_daily_note_threshold.choice.group_tutor: 'Al tu
 settings.key.notifications_email_daily_note_threshold.choice.admin: 'Al equipo directivo'
 settings.key.notifications_email_daily_note_threshold.choice.both: 'A ambos'
 
+settings.key.notifications_repeat_reports_threshold.label: 'Partes que indican reincidencia'
+settings.key.notifications_repeat_reports_threshold.description: 'Número de partes no prescritos de un estudiante, dentro de los días que indica el ajuste siguiente, a partir del cual se avisa de que es reincidente. El aviso salta una sola vez, al registrar el parte que llega a ese número. Un valor de 0 desactiva la alerta.'
+
+settings.key.notifications_repeat_reports_days.label: 'Días de la alerta de reincidencia'
+settings.key.notifications_repeat_reports_days.description: 'Periodo, en días hasta hoy, en el que se cuentan los partes para la alerta de reincidencia.'
+
+settings.key.notifications_email_repeat_reports.label: 'Reincidencia de partes'
+settings.key.notifications_email_repeat_reports.description: 'Determina quién recibe un aviso cuando un estudiante llega al número de partes que indica reincidencia (véase «Partes que indican reincidencia»).'
+settings.key.notifications_email_repeat_reports.choice.none: 'A nadie'
+settings.key.notifications_email_repeat_reports.choice.group_tutor: 'Al tutor/a de grupo'
+settings.key.notifications_email_repeat_reports.choice.admin: 'Al equipo directivo'
+settings.key.notifications_email_repeat_reports.choice.both: 'A ambos'
+
+settings.key.notifications_receive_repeat_reports.label: 'Reincidencia de partes'
+settings.key.notifications_receive_repeat_reports.description: 'Si se recibe el aviso de que un estudiante ha llegado al número de partes que el centro considera reincidencia (sea por correo o como línea del resumen diario). Desactivado, no llega aunque el centro lo envíe. Cada nivel puede fijarlo para los inferiores: la plataforma para todos los centros y el centro para todo su profesorado.'
+
 settings.key.notifications_email_subject_prefix.label: 'Prefijo del asunto de los correos'
 settings.key.notifications_email_subject_prefix.description: 'Texto que se antepone al asunto de todos los avisos por correo sobre partes, sanciones, tareas de sanción y notas diarias. Vacío por defecto (sin prefijo).'
 

@@ -439,18 +439,7 @@ final class IncidentEmailNotifier
             return;
         }
 
-        /** @var array<string, Teacher> $recipients */
-        $recipients = [];
-        if ($choice === 'group_tutor' || $choice === 'both') {
-            foreach ($group->getTutors() as $tutor) {
-                $recipients[$tutor->getId()->toRfc4122()] = $tutor;
-            }
-        }
-        if ($choice === 'admin' || $choice === 'both') {
-            foreach ($centre->getAdmins() as $admin) {
-                $recipients[$admin->getId()->toRfc4122()] = $admin;
-            }
-        }
+        $recipients = $this->tutorsAndAdmins($choice, $group, $centre);
         if ($recipients === []) {
             return;
         }
@@ -464,13 +453,82 @@ final class IncidentEmailNotifier
             '%count%'   => $type->getOccurrencesForReport(),
         ];
 
-        foreach (array_values($recipients) as $teacher) {
+        foreach ($recipients as $teacher) {
             $this->delivery->dispatch($centre, $teacher, 'daily_note_threshold', $params, 'email/daily_note_threshold.html.twig', [
                 'student'    => $student,
                 'studentUrl' => $url,
                 'notes'      => $notes,
             ]);
         }
+    }
+
+    /**
+     * Avisa (según «notifications.email_repeat_reports») de que un estudiante ha llegado al número de partes que el centro
+     * considera reincidencia; `$reports` son los partes que cuentan, del más reciente al más antiguo.
+     *
+     * @param list<IncidentReport> $reports
+     */
+    public function reportRepetition(Student $student, Group $group, array $reports, int $days): void
+    {
+        $centre = $this->centreForGroup($group);
+        $choice = $this->choiceFor('notifications.email_repeat_reports', $centre);
+        if ($choice === 'none' || $reports === []) {
+            return;
+        }
+
+        $recipients = $this->tutorsAndAdmins($choice, $group, $centre);
+        if ($recipients === []) {
+            return;
+        }
+
+        $url = $this->urlGenerator->generate('app_students_show', ['id' => $student->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL);
+
+        $params = [
+            '%student%' => $this->fullName($student),
+            '%group%'   => $group->getName(),
+            '%count%'   => count($reports),
+            '%days%'    => $days,
+        ];
+
+        $links = [];
+        foreach ($reports as $report) {
+            $links[] = [
+                'report' => $report,
+                'url'    => $this->urlGenerator->generate('app_incidents_show', ['id' => $report->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL),
+            ];
+        }
+
+        foreach ($recipients as $teacher) {
+            $this->delivery->dispatch($centre, $teacher, 'repeat_reports', $params, 'email/repeat_reports.html.twig', [
+                'student'    => $student,
+                'studentUrl' => $url,
+                'reports'    => $links,
+            ]);
+        }
+    }
+
+    /**
+     * Quién recibe un aviso con las opciones «nadie / tutoría / dirección / ambos»: los tutores del grupo, los administradores del
+     * centro o los dos.
+     *
+     * @return list<Teacher>
+     */
+    private function tutorsAndAdmins(string $choice, Group $group, EducationalCentre $centre): array
+    {
+        /** @var array<string, Teacher> $recipients */
+        $recipients = [];
+        if ($choice === 'group_tutor' || $choice === 'both') {
+            foreach ($group->getTutors() as $tutor) {
+                $recipients[$tutor->getId()->toRfc4122()] = $tutor;
+            }
+        }
+        if ($choice === 'admin' || $choice === 'both') {
+            foreach ($centre->getAdmins() as $admin) {
+                $recipients[$admin->getId()->toRfc4122()] = $admin;
+            }
+        }
+
+        return array_values($recipients);
     }
 
     /**

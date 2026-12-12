@@ -196,6 +196,32 @@ class IncidentReportRepository extends ServiceEntityRepository
     }
 
     /**
+     * Los partes no prescritos de un estudiante en un curso académico ocurridos desde la fecha dada (los que cuentan para
+     * la alerta de reincidencia), del más reciente al más antiguo.
+     *
+     * @return list<IncidentReport>
+     */
+    public function findActiveForStudentSince(Student $student, AcademicYear $year, \DateTimeImmutable $since): array
+    {
+        /** @var list<IncidentReport> $result */
+        $result = $this->createQueryBuilder('r')
+            ->join('r.group', 'g')
+            ->join('g.course', 'c')
+            ->where('r.student = :student')
+            ->andWhere('c.academicYear = :year')
+            ->andWhere('r.prescribedAt IS NULL')
+            ->andWhere('r.occurredAt >= :since')
+            ->orderBy('r.occurredAt', \SortDirection::Descending)
+            ->setParameter('student', $student->getId(), 'uuid')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('since', $since)
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
+    /**
      * Count of reports the viewer can see that are still un-notified, not prescribed, and whose
      * occurrence date is at or before the given cutoff — i.e. close enough to the centre's
      * auto-prescription deadline to warrant an "próximos a prescribir" warning. $cutoff is

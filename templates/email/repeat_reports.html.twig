@@ -1,0 +1,28 @@
+{% extends 'email/_layout.html.twig' %}
+
+{% block content %}
+<p style="margin: 0 0 16px;">
+    {{ 'emails.greeting'|trans({'%name%': teacher.name.firstName}, 'emails') }}
+</p>
+<p style="margin: 0 0 16px;">
+    {{ (transPrefix ~ '.intro')|trans(params, 'emails') }}
+</p>
+<p style="margin: 0 0 8px;">
+    <a href="{{ studentUrl }}" style="color: #576490; font-weight: 600; text-decoration: none;">
+        {{ params['%student%'] }}
+    </a>
+</p>
+<ul style="margin: 0 0 24px; padding-left: 0; list-style: none; color: #374151; font-size: 13px;">
+    {% for item in reports %}
+    <li style="margin: 0 0 12px; padding: 12px 16px; background-color: #f9fafb; border-left: 3px solid #677dae;">
+        <div style="color: #576490; font-weight: 600;">
+            <a href="{{ item.url }}" style="color: #576490; text-decoration: none;">
+                {{ (transPrefix ~ '.report')|trans({'%number%': item.report.number}, 'emails') }}
+            </a>
+            &middot; {{ item.report.occurredAt|date('format.datetime'|trans) }}
+        </div>
+        <div style="color: #6b7280; margin-top: 4px;">{{ item.report.description }}</div>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}

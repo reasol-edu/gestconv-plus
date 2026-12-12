@@ -141,6 +141,22 @@ Un parte prescrito sale de las notificaciones pendientes (cola, campana, resumen
 notificación en bloque) y deja de contarse como «sin notificar» en **Mi tutoría**; en el listado
 de partes se sigue viendo, atenuado.
 
+## Alerta de reincidencia de partes
+
+Para que la tutoría o la dirección se enteren cuando un estudiante acumula partes en poco tiempo,
+el centro fija dos ajustes: **Partes que indican reincidencia** (el número de partes; 0 desactiva
+la alerta, que es lo que viene por defecto) y **Días de la alerta de reincidencia** (el periodo
+hasta hoy en el que se cuentan, 30 por defecto). El tercer ajuste, **Reincidencia de partes** (en
+*Avisos por correo*), elige quién recibe el aviso: nadie, el tutor/a de grupo, el equipo directivo
+o ambos.
+
+Al registrar un parte se cuentan los partes del estudiante en el curso, ocurridos en esos días y
+no prescritos, estén o no notificados a la familia. Si con el nuevo se llega **justo** al número
+fijado, se avisa; los partes siguientes no repiten el aviso. El correo (o la línea del
+[resumen diario](#resumen-diario)) lleva el enlace a la ficha del estudiante y la lista de los
+partes que cuentan, cada uno con su enlace. Cada docente puede dejar de recibir este aviso en su
+perfil con el ajuste **Reincidencia de partes**, como el resto de avisos.
+
 ## Aviso de prescripción próxima
 
 Otra tarea programada diaria, independiente de la anterior, avisa con antelación de los partes a

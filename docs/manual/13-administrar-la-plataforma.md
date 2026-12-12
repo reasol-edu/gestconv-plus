@@ -316,6 +316,8 @@ antelación de las actividades y el tema de colores del modo tablón. Se describ
 | Aviso de prescripción próxima de partes | Global, centro, docente | Entero (días) | 0-365 | 7 |
 | Días para la prescripción automática de sanciones | Global, centro | Entero (días) | 0-365 | 0 (no prescriben) |
 | Aviso de prescripción próxima de sanciones | Global, centro, docente | Entero (días) | 0-365 | 7 |
+| Partes que indican reincidencia | Global, centro | Entero (partes) | 0-50 | 0 (desactivada) |
+| Días de la alerta de reincidencia | Global, centro | Entero (días) | 1-365 | 30 |
 | Registrar los avisos por correo | Global, centro | Booleano | — | Activado |
 | Retención de los registros | Global | Entero (días) | 0-3650 | 90 |
 
@@ -362,6 +364,7 @@ que no está asociado a ningún centro. Un valor de 0 desactiva esta eliminació
 | Sanción prescrita (automática o marcada por un administrador) | A nadie / Al docente que la registró / Al tutor/a de grupo / A ambos | A nadie |
 | Parte sancionable (comisión de convivencia) | A nadie / A la comisión de convivencia | A nadie |
 | Nota que implica registro de parte | A nadie / Al tutor/a de grupo / Al equipo directivo / A ambos | A nadie |
+| Reincidencia de partes | A nadie / Al tutor/a de grupo / Al equipo directivo / A ambos | A nadie |
 | Enviar parte adjunto al correo | Sí / No | No |
 | Enviar sanción adjunta al correo | Sí / No | No |
 | Tareas de sanción asignadas | Sí / No | Sí |
@@ -378,7 +381,9 @@ ajuste independiente, y el aviso a la comisión de convivencia solo se envía cu
 notificado a la familia y todavía puede ser sancionado. El aviso de **nota que implica registro de
 parte** se envía la primera vez que un estudiante alcanza o supera el umbral de un tipo de
 [nota diaria](04-convivencia-profesorado.md#notas) activa; si se sigue por encima del umbral con notas
-nuevas no se repite, y el correo incluye el detalle completo de las notas activas de ese tipo. Los
+nuevas no se repite, y el correo incluye el detalle completo de las notas activas de ese tipo. El
+aviso de **reincidencia de partes** se explica en
+[Alerta de reincidencia](06-convivencia-administracion.md#alerta-de-reincidencia-de-partes). Los
 dos ajustes de adjuntar PDF al correo adjuntan el PDF del parte o de la sanción a los correos
 anteriores. Estos ajustes deciden **a quién** se envía cada aviso y se fijan a nivel global o de
 centro; que cada persona **reciba o no** un aviso concreto se configura aparte, en
@@ -412,11 +417,11 @@ booleano anterior.
 
 Cada **tipo de aviso por correo** tiene un interruptor **Sí / No** (activado por defecto) que decide
 si el aviso llega a una persona, ya sea como correo o como línea del
-[resumen diario](06-convivencia-administracion.md#resumen-diario). Son 26 ajustes, uno por tipo, con los
+[resumen diario](06-convivencia-administracion.md#resumen-diario). Son 27 ajustes, uno por tipo, con los
 mismos nombres que en el registro de correos: parte registrado, notificado, modificado, eliminado,
 prescrito (a mano y automático), incorporado a una sanción y sancionable (comisión de convivencia);
 sanción notificada, prescrita (a mano y automática); tarea de sanción asignada y su recordatorio;
-nota que implica registro de parte; aviso de parte o sanción próximos a prescribir; reserva pendiente
+nota que implica registro de parte; reincidencia de partes; aviso de parte o sanción próximos a prescribir; reserva pendiente
 de validar, aprobada y rechazada; e incidencias: nueva, cambio de estado, prioridad asignada, nueva
 observación, cambios en los datos, incidencia asignada a ti y recordatorio de las vencidas.
 

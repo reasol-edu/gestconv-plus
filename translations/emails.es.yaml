@@ -75,6 +75,10 @@ emails.issue.cta_list: 'Ver las incidencias'
 emails.daily_note_threshold.subject: 'Nota que implica registro de parte: %student%'
 emails.daily_note_threshold.intro: '%student% (grupo %group%) ha alcanzado o superado las %count% ocurrencias activas del tipo de nota «%type%», que deben dar lugar a un parte de convivencia. Estas son las notas activas de ese tipo:'
 
+emails.repeat_reports.subject: 'Reincidencia de partes: %student%'
+emails.repeat_reports.intro: '%student% (grupo %group%) suma %count% partes de convivencia en los últimos %days% días. Estos son los partes que cuentan:'
+emails.repeat_reports.report: 'Parte nº %number%'
+
 # ── Resumen diario ──────────────────────────────────────────────────────────────
 emails.daily_digest.subject: '{1} Resumen diario: una novedad en %centre%|]1,Inf[ Resumen diario: %count% novedades en %centre%'
 emails.daily_digest.intro: '{1} Esta es la novedad de GestConv+ en %centre% desde el último resumen:|]1,Inf[ Estas son las %count% novedades de GestConv+ en %centre% desde el último resumen:'
@@ -115,6 +119,7 @@ emails.digest.line.issue_changed: '%actor% ha modificado la incidencia #%number%
 emails.digest.line.issue_overdue: '{1} Tienes 1 incidencia abierta vencida.|]1,Inf[ Tienes %count% incidencias abiertas vencidas.'
 emails.digest.line.booking_rejected: '{1} %resolver% ha rechazado tu reserva de «%resource%».|]1,Inf[ %resolver% ha rechazado tus %count% reservas de «%resource%».'
 emails.digest.line.daily_note_threshold: '%student% (grupo %group%) ha alcanzado las %count% ocurrencias activas de «%type%»: debe registrarse un parte de convivencia.'
+emails.digest.line.repeat_reports: '%student% (grupo %group%) suma %count% partes de convivencia en los últimos %days% días.'
 
 emails.password_reset.subject: 'Restablece tu contraseña'
 emails.password_reset.intro: 'Hemos recibido una solicitud para restablecer la contraseña de tu cuenta. Haz clic en el botón para establecer una nueva. El enlace es válido durante 1 hora.'
