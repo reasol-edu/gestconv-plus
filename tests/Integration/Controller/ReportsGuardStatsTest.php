@@ -64,8 +64,9 @@ class ReportsGuardStatsTest extends ControllerTestCase
 
         self::assertSame(150, $report->totalMinutes);
         self::assertSame(['2026-10', '2026-11'], $report->months);
-        self::assertSame(['class' => 95, $this->library->getId()->toRfc4122() => 55], $report->byKind);
-        self::assertSame(['2026-10' => 110, '2026-11' => 40], $report->byMonth);
+        // Los totales son diccionarios: el orden en que la base de datos devuelve las filas agrupadas no está definido.
+        self::assertEquals(['class' => 95, $this->library->getId()->toRfc4122() => 55], $report->byKind);
+        self::assertEquals(['2026-10' => 110, '2026-11' => 40], $report->byMonth);
         self::assertSame([GuardStatisticsReport::CLASS_KEY, $this->library->getId()->toRfc4122()], array_column($report->kinds, 'key'));
         self::assertSame('Biblioteca', $report->kinds[1]['name']);
 
@@ -73,7 +74,7 @@ class ReportsGuardStatsTest extends ControllerTestCase
         self::assertSame(['Álvarez, Ana', 'Blanco, Beto'], array_map(static fn ($t) => $t->name, $report->teachers));
         $ana = $report->teachers[0];
         self::assertSame(125, $ana->totalMinutes);
-        self::assertSame(['2026-10' => 85, '2026-11' => 40], $ana->byMonth);
+        self::assertEquals(['2026-10' => 85, '2026-11' => 40], $ana->byMonth);
         self::assertSame([GuardStatisticsReport::CLASS_KEY => 40], $ana->byMonthKind['2026-11']);
     }
 
