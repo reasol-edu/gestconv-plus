@@ -1,3 +1,6 @@
 posts:
-    - 'Aula de convivencia'
-    - 'Biblioteca'
+    # accepts_referrals: el puesto puede recibir alumnado expulsado de clase (destino de partes y sanciones)
+    - name: 'Aula de convivencia'
+      accepts_referrals: true
+    - name: 'Biblioteca'
+      accepts_referrals: false

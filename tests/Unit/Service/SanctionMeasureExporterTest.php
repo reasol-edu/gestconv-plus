@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service;
 
 use App\Entity\EducationalCentre;
+use App\Entity\GuardPost;
 use App\Entity\SanctionMeasure;
 use App\Entity\SanctionMeasureCategory;
 use App\Repository\SanctionMeasureCategoryRepository;
@@ -74,6 +75,21 @@ class SanctionMeasureExporterTest extends TestCase
         self::assertSame('Expulsión de 3 días', $m['name']);
         self::assertTrue($m['has_date_range']);
         self::assertFalse($m['active']);
+    }
+
+    public function testExportIncludesTheReferralPostByNameOnlyWhenTheMeasureHasOne(): void
+    {
+        $category = $this->makeCategory('Expulsión');
+        $room     = (new GuardPost())->setEducationalCentre($this->centre)->setName('Aula de convivencia')->setAcceptsReferrals(true);
+        $withPost = $this->makeMeasure('Atención en el aula', $category, true, true)->setReferralPost($room);
+        $plain    = $this->makeMeasure('Amonestación', $category, false, true);
+        $this->categoryRepo->method('findByCentreOrdered')->willReturn([$category]);
+        $this->measureRepo->method('findByCategoryOrdered')->willReturn([$withPost, $plain]);
+
+        $measures = $this->exporter->export($this->centre)['categories'][0]['measures'];
+
+        self::assertSame('Aula de convivencia', $measures[0]['referral_post']);
+        self::assertArrayNotHasKey('referral_post', $measures[1]);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

@@ -33,4 +33,20 @@ class GuardPostSeederTest extends RepositoryTestCase
         }
         self::assertCount(0, $repo->findByCentreOrdered($other));
     }
+
+    public function testOnlyTheCoexistenceRoomIsSeededAsAReferralDestination(): void
+    {
+        /** @var GuardPostSeeder $seeder */
+        $seeder = self::getContainer()->get(GuardPostSeeder::class);
+        /** @var GuardPostRepository $repo */
+        $repo   = self::getContainer()->get(GuardPostRepository::class);
+        $centre = (new EducationalCentre())->setCode('41200952')->setName('IES')->setCity('Sevilla');
+        $this->persist($centre);
+
+        $seeder->seedForCentre($centre);
+        $this->flush();
+
+        $targets = $repo->findActiveReferralTargets($centre);
+        self::assertSame(['Aula de convivencia'], array_map(static fn ($p): string => $p->getName(), $targets));
+    }
 }

@@ -138,6 +138,12 @@
                                                     {{ 'sanction.badge.has_date_range'|trans({}, 'admin') }}
                                                 </span>
                                             {% endif %}
+                                            {% if measure.referralPost is not null %}
+                                                <span class="ml-2 inline-flex items-center rounded-full bg-sky-100 text-sky-700 px-2 py-0.5 text-xs font-medium">
+                                                    {{ ux_icon('heroicons:arrow-right-on-rectangle', {class: 'h-3 w-3 mr-1'}) }}
+                                                    {{ 'sanction_measure.badge.referral_post'|trans({'%post%': measure.referralPost.name}, 'admin') }}
+                                                </span>
+                                            {% endif %}
                                         </td>
                                         <td class="px-4 py-3 w-28">
                                             <form method="post" action="{{ path('app_centre_sanction_measures_toggle_active', {centreId: centre.id, id: measure.id}) }}">

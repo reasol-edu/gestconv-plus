@@ -7,8 +7,10 @@ namespace App\Controller\Admin;
 use App\Controller\Admin\Catalog\AbstractCatalogController;
 use App\Entity\Catalog\CatalogEntryInterface;
 use App\Entity\EducationalCentre;
+use App\Entity\GuardPost;
 use App\Entity\SanctionMeasure;
 use App\Repository\EducationalCentreRepository;
+use App\Repository\GuardPostRepository;
 use App\Repository\SanctionMeasureCategoryRepository;
 use App\Repository\SanctionMeasureRepository;
 use App\Service\ActivityLogService;
@@ -35,6 +37,7 @@ class SanctionMeasureController extends AbstractCatalogController
         ActivityLogService $activityLog,
         private readonly SanctionMeasureCategoryRepository $categories,
         private readonly SanctionMeasureRepository $measures,
+        private readonly GuardPostRepository $posts,
         private readonly SanctionMeasureExporter $exporterService,
         private readonly SanctionMeasureImporter $importerService,
         private readonly EntityChangeTracker $changeTracker,
@@ -194,14 +197,30 @@ class SanctionMeasureController extends AbstractCatalogController
             if ($name !== '' && $category !== null && $category->getEducationalCentre() === $centre) {
                 $before           = $this->changeTracker->snapshot($measure, self::LOGGED_FIELDS);
                 $categoryIdBefore = $measure->getCategory()->getId()->toRfc4122();
+                $referralBefore   = $measure->getReferralPost()?->getId()->toRfc4122();
+
+                // El destino debe ser un puesto activo del centro que admita expulsados; el que ya tenía se conserva aunque se desactive
+                // mientras no se cambie (la medida sigue siendo válida), y solo aplica a medidas con fechas.
+                $referralPost = $this->posts->findById($request->request->getString('referral_post_id'));
+                if ($referralPost !== null
+                    && ($referralPost->getEducationalCentre() !== $centre || !$referralPost->acceptsReferrals()
+                        || (!$referralPost->isActive() && $referralPost->getId()->toRfc4122() !== $referralBefore))) {
+                    $referralPost = null;
+                }
 
                 $measure->setName($name)
                     ->setCategory($category)
                     ->setHasDateRange($hasDateRange)
+                    ->setReferralPost($referralPost)
                     ->setActive($active);
                 $this->em->flush();
 
                 $changes = $this->changeTracker->diff($before, $measure, self::LOGGED_FIELDS);
+
+                $referralAfter = $measure->getReferralPost()?->getId()->toRfc4122();
+                if ($referralBefore !== $referralAfter) {
+                    $changes['referralPostId'] = ['before' => $referralBefore, 'after' => $referralAfter];
+                }
 
                 $categoryIdAfter = $measure->getCategory()->getId()->toRfc4122();
                 if ($categoryIdBefore !== $categoryIdAfter) {
@@ -227,7 +246,26 @@ class SanctionMeasureController extends AbstractCatalogController
             'centre'     => $centre,
             'measure'    => $measure,
             'categories' => $categories,
+            // El destino actual se conserva aunque se haya desactivado, para no perderlo al guardar sin querer.
+            'referralTargets' => $this->referralTargetsFor($centre, $measure),
         ]);
+    }
+
+    /** @return list<GuardPost> */
+    private function referralTargetsFor(EducationalCentre $centre, SanctionMeasure $measure): array
+    {
+        $targets = $this->posts->findActiveReferralTargets($centre);
+        $current = $measure->getReferralPost();
+        if ($current === null) {
+            return $targets;
+        }
+        foreach ($targets as $target) {
+            if ($target->getId()->equals($current->getId())) {
+                return $targets;
+            }
+        }
+
+        return [...$targets, $current];
     }
 
     #[Route('/{id}/eliminar', name: 'app_centre_sanction_measures_delete', methods: ['POST'])]

@@ -50,6 +50,11 @@ class SanctionMeasureExporter extends AbstractCatalogExporter
     {
         assert($item instanceof SanctionMeasure);
 
-        return ['has_date_range' => $item->hasDateRange()];
+        $extra = ['has_date_range' => $item->hasDateRange()];
+        if ($item->getReferralPost() !== null) {
+            $extra['referral_post'] = $item->getReferralPost()->getName();
+        }
+
+        return $extra;
     }
 }

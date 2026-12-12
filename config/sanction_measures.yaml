@@ -11,6 +11,10 @@ categories:
         has_date_range: false
       - name: 'Suspensión del derecho de asistencia a determinadas clases (1 a 3 días lectivos)'
         has_date_range: true
+      # referral_post: el destino de expulsión (puesto de guardia, por nombre) en que se espera al alumno durante esas fechas
+      - name: 'Atención educativa en el aula de convivencia (1 a 3 días lectivos)'
+        has_date_range: true
+        referral_post: 'Aula de convivencia'
 
   - name: 'Correcciones para conductas gravemente perjudiciales para la convivencia'
     measures:
@@ -18,6 +22,9 @@ categories:
         has_date_range: false
       - name: 'Suspensión del derecho de asistencia a determinadas clases o a todas ellas (4 a 30 días)'
         has_date_range: true
+      - name: 'Atención educativa en el aula de convivencia (4 a 30 días lectivos)'
+        has_date_range: true
+        referral_post: 'Aula de convivencia'
       - name: 'Suspensión del derecho de asistencia al centro educativo (hasta 30 días lectivos)'
         has_date_range: true
       - name: 'Cambio de grupo con carácter permanente'

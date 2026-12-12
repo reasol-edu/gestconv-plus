@@ -34,6 +34,27 @@
             </div>
 
             <div>
+                <p class="block text-sm font-medium text-gray-700 mb-2">{{ 'guard_post.field.referrals'|trans({}, 'admin') }}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <twig:Form:RadioCard
+                        name="accepts_referrals"
+                        value="1"
+                        label="{{ 'guard_post.field.referrals_on_label'|trans({}, 'admin') }}"
+                        help="{{ 'guard_post.field.referrals_on'|trans({}, 'admin') }}"
+                        :checked="post.acceptsReferrals"
+                    />
+                    <twig:Form:RadioCard
+                        name="accepts_referrals"
+                        value="0"
+                        label="{{ 'guard_post.field.referrals_off_label'|trans({}, 'admin') }}"
+                        help="{{ 'guard_post.field.referrals_off'|trans({}, 'admin') }}"
+                        :checked="not post.acceptsReferrals"
+                        tone="gray"
+                    />
+                </div>
+            </div>
+
+            <div>
                 <p class="block text-sm font-medium text-gray-700 mb-2">{{ 'guard_post.field.active'|trans({}, 'admin') }}</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <twig:Form:RadioCard

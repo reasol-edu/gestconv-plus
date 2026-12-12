@@ -42,6 +42,10 @@ class GuardPost implements CatalogEntryInterface
     #[ORM\Column(options: ['default' => 1])]
     private int $peopleNeeded = 1;
 
+    /** Si el puesto puede recibir alumnado expulsado de clase (aula de convivencia, aula de reflexión…): destino de partes y sanciones. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $acceptsReferrals = false;
+
     public function getId(): Uuid
     {
         return $this->id;
@@ -103,6 +107,18 @@ class GuardPost implements CatalogEntryInterface
     public function setPeopleNeeded(int $peopleNeeded): static
     {
         $this->peopleNeeded = max(0, min(self::MAX_PEOPLE, $peopleNeeded));
+
+        return $this;
+    }
+
+    public function acceptsReferrals(): bool
+    {
+        return $this->acceptsReferrals;
+    }
+
+    public function setAcceptsReferrals(bool $acceptsReferrals): static
+    {
+        $this->acceptsReferrals = $acceptsReferrals;
 
         return $this;
     }

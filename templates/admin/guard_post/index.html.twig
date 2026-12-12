@@ -65,7 +65,15 @@
                                         {% endif %}
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 text-gray-800">{{ post.name }}</td>
+                                <td class="px-4 py-3 text-gray-800">
+                                    {{ post.name }}
+                                    {% if post.acceptsReferrals %}
+                                        <span class="ml-2 inline-flex items-center rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-xs font-medium">
+                                            {{ ux_icon('heroicons:arrow-right-on-rectangle', {class: 'h-3 w-3 mr-1'}) }}
+                                            {{ 'guard_post.badge.referrals'|trans({}, 'admin') }}
+                                        </span>
+                                    {% endif %}
+                                </td>
                                 <td class="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{{ 'guard_post.people_needed'|trans({'%count%': post.peopleNeeded}, 'admin') }}</td>
                                 <td class="px-4 py-3 w-28">
                                     <form method="post" action="{{ path('app_centre_guard_posts_toggle_active', {centreId: centre.id, id: post.id}) }}">
@@ -121,6 +129,11 @@
                     <input type="number" id="new-post-people" name="people_needed" min="0" max="20" value="1" inputmode="numeric"
                            class="block w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm text-gray-900
                                   focus:border-forest-500 focus:outline-none focus:ring-3 focus:ring-forest-500/20 transition-colors">
+                </div>
+                <div class="flex items-center gap-2 pb-2">
+                    <input type="checkbox" name="accepts_referrals" value="1" id="new-post-referrals"
+                           class="h-4 w-4 rounded border-gray-300 text-forest-600 focus:ring-forest-500">
+                    <label for="new-post-referrals" class="text-xs text-gray-600 cursor-pointer">{{ 'guard_post.field.referrals_short'|trans({}, 'admin') }}</label>
                 </div>
                 <div class="shrink-0">
                     <button type="submit"

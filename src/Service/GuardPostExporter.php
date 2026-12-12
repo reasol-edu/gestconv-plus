@@ -39,6 +39,9 @@ class GuardPostExporter extends AbstractCatalogExporter
     {
         assert($item instanceof GuardPost);
 
-        return ['people_needed' => $item->getPeopleNeeded()];
+        return [
+            'people_needed'     => $item->getPeopleNeeded(),
+            'accepts_referrals' => $item->acceptsReferrals(),
+        ];
     }
 }

@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Controller\Admin;
 
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\GuardPost;
 use App\Entity\PersonName;
 use App\Entity\SanctionMeasure;
 use App\Entity\SanctionMeasureCategory;
@@ -162,7 +163,103 @@ class SanctionMeasureControllerTest extends ControllerTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    // ── destino de expulsión ─────────────────────────────────────────────────
+
+    public function testEditSetsTheReferralPostOfAMeasureWithDates(): void
+    {
+        [$cadmin, $centre, , $measure] = $this->makeScenarioWithMeasure();
+        $room = $this->makePost($centre, 'Aula de convivencia', referrals: true);
+        $this->loginAs($cadmin);
+
+        $this->editMeasure($centre, $measure, ['has_date_range' => '1', 'referral_post_id' => $room->getId()->toRfc4122()]);
+
+        $this->em->clear();
+        $reloaded = $this->em->find(SanctionMeasure::class, $measure->getId());
+        self::assertSame($room->getId()->toRfc4122(), $reloaded?->getReferralPost()?->getId()->toRfc4122());
+    }
+
+    public function testTheDestinationIsDroppedWhenTheMeasureNoLongerHasDates(): void
+    {
+        [$cadmin, $centre, , $measure] = $this->makeScenarioWithMeasure();
+        $room = $this->makePost($centre, 'Aula de convivencia', referrals: true);
+        $this->loginAs($cadmin);
+        $this->editMeasure($centre, $measure, ['has_date_range' => '1', 'referral_post_id' => $room->getId()->toRfc4122()]);
+
+        $this->editMeasure($centre, $measure, ['referral_post_id' => $room->getId()->toRfc4122()]);
+
+        $this->em->clear();
+        self::assertNull($this->em->find(SanctionMeasure::class, $measure->getId())?->getReferralPost());
+    }
+
+    public function testAPostThatIsNotADestinationOrBelongsToAnotherCentreIsIgnored(): void
+    {
+        [$cadmin, $centre, , $measure] = $this->makeScenarioWithMeasure();
+        $other                          = (new EducationalCentre())->setCode('42' . substr(md5(uniqid('', true)), 0, 6))->setName('IES Otro')->setCity('Cádiz');
+        $this->persist($other);
+        $library                        = $this->makePost($centre, 'Biblioteca', referrals: false);
+        $foreign                        = $this->makePost($other, 'Aula ajena', referrals: true);
+        $this->loginAs($cadmin);
+
+        $this->editMeasure($centre, $measure, ['has_date_range' => '1', 'referral_post_id' => $library->getId()->toRfc4122()]);
+        $this->em->clear();
+        self::assertNull($this->em->find(SanctionMeasure::class, $measure->getId())?->getReferralPost());
+
+        $this->editMeasure($centre, $measure, ['has_date_range' => '1', 'referral_post_id' => $foreign->getId()->toRfc4122()]);
+        $this->em->clear();
+        self::assertNull($this->em->find(SanctionMeasure::class, $measure->getId())?->getReferralPost());
+    }
+
+    public function testTheEditFormOffersOnlyActiveDestinationsAndKeepsTheCurrentOne(): void
+    {
+        [$cadmin, $centre, , $measure] = $this->makeScenarioWithMeasure();
+        $this->makePost($centre, 'Aula de convivencia', referrals: true);
+        $inactive = $this->makePost($centre, 'Aula cerrada', referrals: true, active: false);
+        $this->makePost($centre, 'Biblioteca', referrals: false);
+        $measure->setHasDateRange(true)->setReferralPost($inactive);
+        $this->persist($measure);
+        $this->loginAs($cadmin);
+
+        $crawler = $this->client->request('GET', '/centro/' . $centre->getId()->toRfc4122() . '/sanciones/medidas/' . $measure->getId()->toRfc4122() . '/editar');
+
+        $options = $crawler->filter('select[name="referral_post_id"] option')->each(static fn ($o): string => trim($o->text()));
+        self::assertContains('Aula de convivencia', $options);
+        self::assertContains('Aula cerrada', $options, 'el destino actual se conserva aunque esté desactivado');
+        self::assertNotContains('Biblioteca', $options);
+    }
+
+    public function testTheIndexShowsTheDestinationOfAMeasure(): void
+    {
+        [$cadmin, $centre, , $measure] = $this->makeScenarioWithMeasure();
+        $room = $this->makePost($centre, 'Aula de convivencia', referrals: true);
+        $measure->setHasDateRange(true)->setReferralPost($room);
+        $this->persist($measure);
+        $this->loginAs($cadmin);
+
+        $crawler = $this->client->request('GET', '/centro/' . $centre->getId()->toRfc4122() . '/sanciones/medidas');
+
+        self::assertStringContainsString('Destino: Aula de convivencia', $crawler->text());
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    private function makePost(EducationalCentre $centre, string $name, bool $referrals, bool $active = true): GuardPost
+    {
+        $post = (new GuardPost())->setEducationalCentre($centre)->setName($name)->setAcceptsReferrals($referrals)->setActive($active);
+        $this->persist($post);
+
+        return $post;
+    }
+
+    /** @param array<string, string> $fields */
+    private function editMeasure(EducationalCentre $centre, SanctionMeasure $measure, array $fields): void
+    {
+        $url   = '/centro/' . $centre->getId()->toRfc4122() . '/sanciones/medidas/' . $measure->getId()->toRfc4122() . '/editar';
+        $token = $this->client->request('GET', $url)->filter('input[name="_token"]')->first()->attr('value');
+
+        $this->client->request('POST', $url, [
+            '_token' => $token, 'name' => $measure->getName(), 'category_id' => $measure->getCategory()->getId()->toRfc4122(), 'active' => '1',
+        ] + $fields);
+    }
 
     /** @return array{0: Teacher, 1: EducationalCentre} */
     private function makeScenario(): array

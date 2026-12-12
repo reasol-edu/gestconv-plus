@@ -6,8 +6,10 @@ namespace App\Tests\Integration\Service;
 
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\SanctionMeasure;
 use App\Repository\SanctionMeasureCategoryRepository;
 use App\Repository\SanctionMeasureRepository;
+use App\Service\GuardPostSeeder;
 use App\Service\SanctionMeasureSeeder;
 use App\Tests\Integration\RepositoryTestCase;
 
@@ -45,7 +47,7 @@ class SanctionMeasureSeederTest extends RepositoryTestCase
         self::assertCount(3, $this->categoryRepo->findByCentreOrdered($centre));
     }
 
-    public function testSeedCreates15Measures(): void
+    public function testSeedCreates17Measures(): void
     {
         $centre = $this->makeCentre('41200002');
         $this->persist($centre);
@@ -53,7 +55,42 @@ class SanctionMeasureSeederTest extends RepositoryTestCase
         $this->seeder->seedForCentre($centre);
         $this->flush();
 
-        self::assertCount(15, $this->repo->findByCentreOrdered($centre));
+        self::assertCount(17, $this->repo->findByCentreOrdered($centre));
+    }
+
+    public function testTheCoexistenceRoomMeasuresPointToTheSeededReferralPost(): void
+    {
+        $centre = $this->makeCentre('41200012');
+        $this->persist($centre);
+        /** @var GuardPostSeeder $postSeeder */
+        $postSeeder = self::getContainer()->get(GuardPostSeeder::class);
+        $postSeeder->seedForCentre($centre);
+
+        $this->seeder->seedForCentre($centre);
+        $this->flush();
+
+        $withDestination = array_values(array_filter(
+            $this->repo->findByCentreOrdered($centre),
+            static fn (SanctionMeasure $m): bool => $m->getReferralPost() !== null,
+        ));
+        self::assertCount(2, $withDestination);
+        foreach ($withDestination as $measure) {
+            self::assertTrue($measure->hasDateRange(), 'solo las medidas con fechas esperan al alumno en un destino');
+            self::assertSame('Aula de convivencia', $measure->getReferralPost()?->getName());
+        }
+    }
+
+    public function testWithoutThePostsTheMeasuresAreSeededWithoutDestination(): void
+    {
+        $centre = $this->makeCentre('41200013');
+        $this->persist($centre);
+
+        $this->seeder->seedForCentre($centre);
+        $this->flush();
+
+        foreach ($this->repo->findByCentreOrdered($centre) as $measure) {
+            self::assertNull($measure->getReferralPost());
+        }
     }
 
     public function testAllMeasuresAreActiveByDefault(): void
@@ -69,7 +106,7 @@ class SanctionMeasureSeederTest extends RepositoryTestCase
         }
     }
 
-    public function testExactlyThreeMeasuresHaveDateRange(): void
+    public function testExactlyFiveMeasuresHaveDateRange(): void
     {
         $centre = $this->makeCentre('41200004');
         $this->persist($centre);
@@ -81,7 +118,7 @@ class SanctionMeasureSeederTest extends RepositoryTestCase
             $this->repo->findByCentreOrdered($centre),
             static fn(\App\Entity\SanctionMeasure $m): bool => $m->hasDateRange()
         );
-        self::assertCount(3, $withDateRange);
+        self::assertCount(5, $withDateRange);
     }
 
     public function testFirstCategoryContainsConductasContrarias(): void
@@ -165,8 +202,8 @@ class SanctionMeasureSeederTest extends RepositoryTestCase
         $this->seeder->seedForCentre($centreB);
         $this->flush();
 
-        self::assertCount(15, $this->repo->findByCentreOrdered($centreA));
-        self::assertCount(15, $this->repo->findByCentreOrdered($centreB));
+        self::assertCount(17, $this->repo->findByCentreOrdered($centreA));
+        self::assertCount(17, $this->repo->findByCentreOrdered($centreB));
         self::assertCount(3, $this->categoryRepo->findByCentreOrdered($centreA));
         self::assertCount(3, $this->categoryRepo->findByCentreOrdered($centreB));
     }

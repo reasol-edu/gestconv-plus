@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service;
 
 use App\Entity\EducationalCentre;
+use App\Entity\GuardPost;
 use App\Entity\SanctionMeasure;
 use App\Entity\SanctionMeasureCategory;
+use App\Repository\GuardPostRepository;
 use App\Repository\SanctionMeasureCategoryRepository;
 use App\Repository\SanctionMeasureRepository;
 use App\Service\SanctionMeasureImporter;
@@ -23,6 +25,9 @@ class SanctionMeasureImporterTest extends TestCase
     private EntityManagerInterface&MockObject $em;
     private SanctionMeasureCategoryRepository&Stub $categoryRepo;
     private SanctionMeasureRepository&Stub $measureRepo;
+    private GuardPostRepository&Stub $postRepo;
+    /** @var list<object> */
+    private array $persisted = [];
     private SanctionMeasureImporter $importer;
     private EducationalCentre $centre;
 
@@ -32,7 +37,12 @@ class SanctionMeasureImporterTest extends TestCase
         $this->categoryRepo = $this->createStub(SanctionMeasureCategoryRepository::class);
         $this->measureRepo  = $this->createStub(SanctionMeasureRepository::class);
 
-        $this->importer = new SanctionMeasureImporter($this->em, $this->categoryRepo, $this->measureRepo);
+        $this->postRepo = $this->createStub(GuardPostRepository::class);
+        $this->em->method('persist')->willReturnCallback(function (object $entity): void {
+            $this->persisted[] = $entity;
+        });
+
+        $this->importer = new SanctionMeasureImporter($this->em, $this->categoryRepo, $this->measureRepo, $this->postRepo);
 
         $this->centre = new EducationalCentre();
         $this->setId($this->centre);
@@ -112,6 +122,42 @@ class SanctionMeasureImporterTest extends TestCase
         self::assertFalse($measure->isActive());
     }
 
+    public function testImportLinksTheReferralPostByNameWhenItAcceptsReferrals(): void
+    {
+        $room = (new GuardPost())->setEducationalCentre($this->centre)->setName('Aula de convivencia')->setAcceptsReferrals(true);
+        $this->postRepo->method('findOneByCentreAndName')->willReturn($room);
+        $this->setUpEmptyRepositories();
+
+        $measure = $this->importOneMeasure(['name' => 'Atención en el aula', 'has_date_range' => true, 'referral_post' => 'Aula de convivencia']);
+
+        self::assertSame($room, $measure->getReferralPost());
+    }
+
+    public function testImportLeavesTheMeasureWithoutDestinationWhenThePostIsMissingOrNoLongerAcceptsReferrals(): void
+    {
+        $library = (new GuardPost())->setEducationalCentre($this->centre)->setName('Biblioteca')->setAcceptsReferrals(false);
+        $this->postRepo->method('findOneByCentreAndName')->willReturnOnConsecutiveCalls(null, $library);
+        $this->setUpEmptyRepositories();
+
+        self::assertNull($this->importOneMeasure(['name' => 'A', 'has_date_range' => true, 'referral_post' => 'No existe'])->getReferralPost());
+        self::assertNull($this->importOneMeasure(['name' => 'B', 'has_date_range' => true, 'referral_post' => 'Biblioteca'])->getReferralPost());
+    }
+
+    public function testImportWithoutTheReferralKeyKeepsTheExistingDestination(): void
+    {
+        $room     = (new GuardPost())->setEducationalCentre($this->centre)->setName('Aula de convivencia')->setAcceptsReferrals(true);
+        $category = $this->makeCategory('Expulsión');
+        $measure  = $this->makeMeasure('Atención', $category, true, true)->setReferralPost($room);
+        $this->categoryRepo->method('findByCentreOrdered')->willReturn([$category]);
+        $this->categoryRepo->method('countByCentre')->willReturn(1);
+        $this->measureRepo->method('findByCategoryOrdered')->willReturn([$measure]);
+        $this->measureRepo->method('countByCategory')->willReturn(1);
+
+        $this->importer->import(['categories' => [['name' => 'Expulsión', 'measures' => [['name' => 'Atención', 'has_date_range' => true]]]]], $this->centre);
+
+        self::assertSame($room, $measure->getReferralPost());
+    }
+
     public function testReplaceExistingRemovesCurrentCategoriesBeforeImport(): void
     {
         $existing = $this->makeCategory('Antigua');
@@ -133,6 +179,22 @@ class SanctionMeasureImporterTest extends TestCase
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /**
+     * Importa una medida nueva (en una categoría nueva) y devuelve la que se ha creado.
+     *
+     * @param array<string, mixed> $measureData
+     */
+    private function importOneMeasure(array $measureData): SanctionMeasure
+    {
+        $this->persisted = [];
+        $this->importer->import(['categories' => [['name' => 'Categoría', 'measures' => [$measureData]]]], $this->centre);
+
+        $measures = array_values(array_filter($this->persisted, static fn (object $e): bool => $e instanceof SanctionMeasure));
+        self::assertCount(1, $measures);
+
+        return $measures[0];
+    }
 
     private function setUpEmptyRepositories(): void
     {

@@ -10,6 +10,8 @@ use App\Entity\GuardCoverage;
 use App\Entity\GuardCoverageKind;
 use App\Entity\GuardPost;
 use App\Entity\PersonName;
+use App\Entity\SanctionMeasure;
+use App\Entity\SanctionMeasureCategory;
 use App\Entity\Teacher;
 use App\Entity\TimeSlot;
 use App\Tests\Integration\ControllerTestCase;
@@ -57,6 +59,109 @@ class GuardPostControllerTest extends ControllerTestCase
         self::assertSame(['Biblioteca', 'Patio'], array_map(static fn (GuardPost $p): string => $p->getName(), $posts));
         self::assertSame(3, $posts[1]->getPeopleNeeded());
         self::assertSame(1, $posts[0]->getPeopleNeeded());
+    }
+
+    public function testCreateCanMarkThePostAsAReferralDestination(): void
+    {
+        [$cadmin, $centre] = $this->makeScenario();
+        $this->loginAs($cadmin);
+        $crawler = $this->client->request('GET', $this->base($centre));
+        $token   = $crawler->filter('form[action$="puestos-guardia/nuevo"] [name="_token"]')->first()->attr('value');
+
+        $this->client->request('POST', $this->base($centre) . '/nuevo', ['_token' => $token, 'name' => 'Aula de reflexión', 'accepts_referrals' => '1']);
+        $this->client->request('POST', $this->base($centre) . '/nuevo', ['_token' => $token, 'name' => 'Patio']);
+
+        $this->em->clear();
+        $posts = $this->em->getRepository(GuardPost::class)->findBy(['educationalCentre' => $centre->getId()], ['position' => 'ASC']);
+        self::assertSame([true, false], array_map(static fn (GuardPost $p): bool => $p->acceptsReferrals(), $posts));
+    }
+
+    public function testEditTogglesTheReferralFlagAndTheListShowsIt(): void
+    {
+        [$cadmin, $centre, $post] = $this->makeScenarioWithPost();
+        $this->loginAs($cadmin);
+        $url     = $this->base($centre) . '/' . $post->getId()->toRfc4122() . '/editar';
+        $crawler = $this->client->request('GET', $url);
+        self::assertSame(2, $crawler->filter('input[name="accepts_referrals"]')->count(), 'dos tarjetas de opción');
+        $token = $crawler->filter('[name="_token"]')->first()->attr('value');
+
+        $this->client->request('POST', $url, ['_token' => $token, 'name' => 'Biblioteca', 'people_needed' => '1', 'active' => '1', 'accepts_referrals' => '1']);
+
+        $this->em->clear();
+        self::assertTrue($this->em->find(GuardPost::class, $post->getId())?->acceptsReferrals());
+        $this->client->request('GET', $this->base($centre));
+        self::assertStringContainsString('Destino de expulsión', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testEditWithoutTheReferralFieldKeepsTheFlag(): void
+    {
+        [$cadmin, $centre, $post] = $this->makeScenarioWithPost();
+        $post->setAcceptsReferrals(true);
+        $this->persist($post);
+        $this->loginAs($cadmin);
+        $url   = $this->base($centre) . '/' . $post->getId()->toRfc4122() . '/editar';
+        $token = $this->client->request('GET', $url)->filter('[name="_token"]')->first()->attr('value');
+
+        $this->client->request('POST', $url, ['_token' => $token, 'name' => 'Biblioteca', 'active' => '1']);
+
+        $this->em->clear();
+        self::assertTrue($this->em->find(GuardPost::class, $post->getId())?->acceptsReferrals());
+    }
+
+    public function testAPostCannotStopBeingADestinationWhileAMeasureUsesIt(): void
+    {
+        [$cadmin, $centre, $post] = $this->makeScenarioWithPost();
+        $post->setAcceptsReferrals(true);
+        $category = (new SanctionMeasureCategory())->setEducationalCentre($centre)->setName('Sanciones')->setPosition(0);
+        $this->persist($post, $category);
+        $this->persist((new SanctionMeasure())->setEducationalCentre($centre)->setCategory($category)->setName('Atención en el aula')->setHasDateRange(true)->setReferralPost($post));
+        $this->loginAs($cadmin);
+        $url   = $this->base($centre) . '/' . $post->getId()->toRfc4122() . '/editar';
+        $token = $this->client->request('GET', $url)->filter('[name="_token"]')->first()->attr('value');
+
+        $this->client->request('POST', $url, ['_token' => $token, 'name' => 'Biblioteca', 'active' => '1', 'accepts_referrals' => '0']);
+        $crawler = $this->client->followRedirect();
+
+        self::assertStringContainsString('hay medidas de sanción que apuntan a él', $crawler->text());
+        $this->em->clear();
+        self::assertTrue($this->em->find(GuardPost::class, $post->getId())?->acceptsReferrals());
+    }
+
+    public function testDeleteIsBlockedWhenAMeasureUsesThePostAsDestination(): void
+    {
+        [$cadmin, $centre, $post] = $this->makeScenarioWithPost();
+        $post->setAcceptsReferrals(true);
+        $category = (new SanctionMeasureCategory())->setEducationalCentre($centre)->setName('Sanciones')->setPosition(0);
+        $this->persist($post, $category);
+        $this->persist((new SanctionMeasure())->setEducationalCentre($centre)->setCategory($category)->setName('Atención en el aula')->setHasDateRange(true)->setReferralPost($post));
+        $this->loginAs($cadmin);
+
+        $id      = $post->getId()->toRfc4122();
+        $crawler = $this->client->request('GET', $this->base($centre));
+        $token   = $crawler->filter('form[action$="' . $id . '/eliminar"] [name="_token"]')->first()->attr('value');
+        $this->client->request('POST', $this->base($centre) . '/' . $id . '/eliminar', ['_token' => $token]);
+
+        $this->em->clear();
+        self::assertNotNull($this->em->find(GuardPost::class, $post->getId()));
+    }
+
+    public function testImportWithoutTheReferralKeyKeepsTheFlagAndWithItSetsIt(): void
+    {
+        [$cadmin, $centre, $post] = $this->makeScenarioWithPost();
+        $post->setAcceptsReferrals(true);
+        $this->persist($post);
+        $this->loginAs($cadmin);
+
+        $this->importPosts($centre, ['posts' => [['name' => 'Biblioteca']]]);
+        $this->em->clear();
+        self::assertTrue($this->em->find(GuardPost::class, $post->getId())?->acceptsReferrals(), 'un fichero antiguo no toca la marca');
+
+        $this->importPosts($centre, ['posts' => [['name' => 'Biblioteca', 'accepts_referrals' => false]]]);
+        $this->em->clear();
+        self::assertFalse($this->em->find(GuardPost::class, $post->getId())?->acceptsReferrals());
+
+        $this->client->request('GET', $this->base($centre) . '/export');
+        self::assertStringContainsString('"accepts_referrals": false', (string) $this->client->getResponse()->getContent());
     }
 
     public function testCreateWithInvalidCsrfIsDenied(): void
@@ -214,6 +319,19 @@ class GuardPostControllerTest extends ControllerTestCase
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    /** @param array<string, mixed> $data */
+    private function importPosts(EducationalCentre $centre, array $data): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'post');
+        file_put_contents((string) $path, json_encode($data, JSON_THROW_ON_ERROR));
+        $crawler = $this->client->request('GET', $this->base($centre) . '/import');
+        $token   = $crawler->filter('[name="_token"]')->first()->attr('value');
+        $this->client->request('POST', $this->base($centre) . '/import', ['_token' => $token], [
+            'json' => new UploadedFile((string) $path, 'puestos.json', 'application/json', null, true),
+        ]);
+        @unlink((string) $path);
+    }
 
     private function base(EducationalCentre $centre): string
     {

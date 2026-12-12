@@ -48,12 +48,13 @@ final class CentreProvisioner
         $this->em->persist($academicYear);
 
         $this->behaviorSeeder->seedForCentre($centre);
+        // Los puestos de guardia, antes que las medidas: algunas apuntan a un puesto como destino de expulsión.
+        $this->guardPostSeeder->seedForCentre($centre);
         $this->sanctionMeasureSeeder->seedForCentre($centre);
         $this->communicationMethodSeeder->seedForCentre($centre);
         $this->locationOptionSeeder->seedForCentre($centre);
         $this->dailyNoteTypeSeeder->seedForCentre($centre);
         $this->exitReasonSeeder->seedForCentre($centre);
-        $this->guardPostSeeder->seedForCentre($centre);
         $this->schoolEventTypeSeeder->seedForCentre($centre);
         $this->issuePrioritySeeder->seedForCentre($centre);
 

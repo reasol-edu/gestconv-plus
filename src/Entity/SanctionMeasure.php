@@ -32,6 +32,11 @@ class SanctionMeasure implements CatalogEntryInterface
     #[ORM\Column(options: ['default' => false])]
     private bool $hasDateRange = false;
 
+    /** Solo en las medidas con fechas: el destino en que se espera al alumno sancionado durante ese rango de días. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'RESTRICT')]
+    private ?GuardPost $referralPost = null;
+
     #[ORM\Column(options: ['default' => 0])]
     private int $position = 0;
 
@@ -87,6 +92,22 @@ class SanctionMeasure implements CatalogEntryInterface
     public function setHasDateRange(bool $hasDateRange): static
     {
         $this->hasDateRange = $hasDateRange;
+        if (!$hasDateRange) {
+            $this->referralPost = null;
+        }
+
+        return $this;
+    }
+
+    public function getReferralPost(): ?GuardPost
+    {
+        return $this->referralPost;
+    }
+
+    /** Solo tiene sentido en una medida con fechas (se espera al alumno durante un rango de días): en otro caso se ignora. */
+    public function setReferralPost(?GuardPost $referralPost): static
+    {
+        $this->referralPost = $this->hasDateRange ? $referralPost : null;
 
         return $this;
     }

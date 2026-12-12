@@ -9,6 +9,7 @@ use App\Entity\Catalog\CatalogEntryInterface;
 use App\Entity\EducationalCentre;
 use App\Entity\SanctionMeasure;
 use App\Entity\SanctionMeasureCategory;
+use App\Repository\GuardPostRepository;
 use App\Repository\SanctionMeasureCategoryRepository;
 use App\Repository\SanctionMeasureRepository;
 use App\Service\Catalog\AbstractCatalogImporter;
@@ -20,6 +21,7 @@ class SanctionMeasureImporter extends AbstractCatalogImporter
         EntityManagerInterface $em,
         private readonly SanctionMeasureCategoryRepository $categories,
         private readonly SanctionMeasureRepository $measures,
+        private readonly GuardPostRepository $posts,
     ) {
         parent::__construct($em);
     }
@@ -86,5 +88,15 @@ class SanctionMeasureImporter extends AbstractCatalogImporter
         assert($item instanceof SanctionMeasure);
 
         $item->setHasDateRange((bool) ($itemData['has_date_range'] ?? false));
+
+        // El destino va por nombre: si el fichero no lo trae no se toca el que ya tuviera la medida; si el puesto no existe en el
+        // centro (o ya no admite expulsados), la medida se queda sin destino. Conviene importar antes los puestos de guardia.
+        if (array_key_exists('referral_post', $itemData)) {
+            $name = $itemData['referral_post'];
+            $post = is_string($name) && trim($name) !== ''
+                ? $this->posts->findOneByCentreAndName($item->getEducationalCentre(), $name)
+                : null;
+            $item->setReferralPost($post !== null && $post->acceptsReferrals() ? $post : null);
+        }
     }
 }

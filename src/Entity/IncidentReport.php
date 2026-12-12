@@ -65,6 +65,11 @@ class IncidentReport
     #[ORM\Column(options: ['default' => false])]
     private bool $expelledFromClass = false;
 
+    /** A qué destino de expulsión (aula de convivencia…) se envió al alumno; solo con `expelledFromClass`. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'RESTRICT')]
+    private ?GuardPost $referralPost = null;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $assignedTasks = null;
 
@@ -251,6 +256,22 @@ class IncidentReport
     public function setExpelledFromClass(bool $expelledFromClass): static
     {
         $this->expelledFromClass = $expelledFromClass;
+        if (!$expelledFromClass) {
+            $this->referralPost = null;
+        }
+
+        return $this;
+    }
+
+    public function getReferralPost(): ?GuardPost
+    {
+        return $this->referralPost;
+    }
+
+    /** Solo con el alumno expulsado de clase: en otro caso se ignora. */
+    public function setReferralPost(?GuardPost $referralPost): static
+    {
+        $this->referralPost = $this->expelledFromClass ? $referralPost : null;
 
         return $this;
     }

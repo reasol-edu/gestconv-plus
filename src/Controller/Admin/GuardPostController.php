@@ -27,7 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class GuardPostController extends AbstractCatalogController
 {
     /** @var list<string> */
-    private const LOGGED_FIELDS = ['name', 'active', 'peopleNeeded'];
+    private const LOGGED_FIELDS = ['name', 'active', 'peopleNeeded', 'acceptsReferrals'];
 
     public function __construct(
         EntityManagerInterface $em,
@@ -97,7 +97,7 @@ class GuardPostController extends AbstractCatalogController
     {
         assert($entity instanceof GuardPost);
 
-        return $this->coverages->countByPost($entity) > 0;
+        return $this->coverages->countByPost($entity) > 0 || $this->posts->isUsedAsReferralTarget($entity);
     }
 
     #[Route('', name: 'app_centre_guard_posts_index')]
@@ -140,6 +140,7 @@ class GuardPostController extends AbstractCatalogController
             ->setEducationalCentre($centre)
             ->setName($name)
             ->setPeopleNeeded($request->request->has('people_needed') ? $request->request->getInt('people_needed') : 1)
+            ->setAcceptsReferrals($request->request->getBoolean('accepts_referrals'))
             ->setPosition($this->posts->countByCentre($centre))
             ->setActive(true);
 
@@ -169,13 +170,25 @@ class GuardPostController extends AbstractCatalogController
         if ($request->isMethod('POST')) {
             $this->checkCsrf($request, 'edit_guard_post_' . $id);
 
-            $name   = trim($request->request->getString('name'));
-            $active = $request->request->getBoolean('active');
+            $name             = trim($request->request->getString('name'));
+            $active           = $request->request->getBoolean('active');
+            $acceptsReferrals = $request->request->has('accepts_referrals')
+                ? $request->request->getBoolean('accepts_referrals')
+                : $post->acceptsReferrals();
 
             if ($name !== '') {
                 $before = $this->changeTracker->snapshot($post, self::LOGGED_FIELDS);
 
-                $post->setName($name)->setActive($active)->setPeopleNeeded($request->request->getInt('people_needed', 1));
+                // Dejar de admitir expulsados mientras una medida de sanción apunte al puesto la dejaría sin destino a medias.
+                if (!$acceptsReferrals && $post->acceptsReferrals() && $this->posts->isUsedByMeasures($post)) {
+                    $acceptsReferrals = true;
+                    $this->addFlash('error', $this->t('guard_post.flash.referral_in_use_by_measures'));
+                }
+
+                $post->setName($name)
+                    ->setActive($active)
+                    ->setPeopleNeeded($request->request->getInt('people_needed', 1))
+                    ->setAcceptsReferrals($acceptsReferrals);
                 $this->em->flush();
 
                 $changes = $this->changeTracker->diff($before, $post, self::LOGGED_FIELDS);

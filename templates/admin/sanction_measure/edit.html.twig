@@ -50,6 +50,23 @@
             </label>
         </div>
 
+        {% if referralTargets is not empty or measure.referralPost is not null %}
+            <div>
+                <label for="referral_post_id" class="block text-sm font-medium text-gray-700 mb-1.5">{{ 'sanction_measure.field.referral_post'|trans({}, 'admin') }}</label>
+                <select id="referral_post_id" name="referral_post_id"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-900
+                               focus:border-forest-500 focus:bg-white focus:outline-none focus:ring-3 focus:ring-forest-500/20 transition-colors">
+                    <option value="">{{ 'sanction_measure.field.referral_post_none'|trans({}, 'admin') }}</option>
+                    {% for post in referralTargets %}
+                        <option value="{{ post.id }}" {{ measure.referralPost is not null and post.id.toRfc4122 == measure.referralPost.id.toRfc4122 ? 'selected' : '' }}>
+                            {{ post.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <p class="mt-1.5 text-xs text-gray-500">{{ 'sanction_measure.field.referral_post_help'|trans({}, 'admin') }}</p>
+            </div>
+        {% endif %}
+
         <div class="flex items-center gap-3">
             <input type="checkbox" id="active" name="active" value="1"
                    {{ measure.active ? 'checked' : '' }}
