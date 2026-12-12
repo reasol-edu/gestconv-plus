@@ -31,7 +31,7 @@ final class Version20260101000091 extends AbstractMigration
         foreach (self::SETTINGS as [$key, $type, $default, $global, $centre, $teacher, $min, $max, $category, $order, $position, $choices]) {
             $this->addSql(
                 'INSERT INTO setting_definition (id, key, type, default_value, global_scope, centre_scope, teacher_scope, min_value, max_value, choices, category, category_order, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [Uuid::v4()->toRfc4122(), $key, $type, $default, $global, $centre, $teacher, $min, $max, $choices, $category, $order, $position],
+                [Uuid::v4()->toBinary(), $key, $type, $default, $global, $centre, $teacher, $min, $max, $choices, $category, $order, $position],
             );
         }
     }
