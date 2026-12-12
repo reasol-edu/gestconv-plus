@@ -430,6 +430,23 @@ informes del centro (ver
 personalizar, lleva arriba una tabla con el centro, el título, el curso y la página (y los logotipos,
 si se han subido), abajo la fecha de generación y al final la fecha y la localidad.
 
+### Exportar todos los datos de un estudiante {#exportar-datos-de-un-estudiante}
+
+Cuando una familia ejerce su **derecho de acceso** (RGPD) y pide todo lo que el centro guarda de un
+estudiante, los administradores del centro disponen en la cabecera de la ficha del botón **Exportar
+sus datos** (el resto del profesorado no lo ve). Descarga un fichero ZIP con:
+
+- `datos.json` — la ficha del estudiante (nombre, identificador, tutores legales, correos, teléfonos
+  y observaciones), sus grupos y, curso a curso, todos sus **partes** (con conductas, observaciones y
+  comunicaciones), **sanciones** (con medidas, tareas y comunicaciones), **notas diarias**, **salidas
+  del aula** y **pases de prioridad**;
+- `informes/` — un informe de convivencia en PDF (el mismo de arriba) de cada curso del centro en que
+  ha estado;
+- `adjuntos/` — los ficheros que se subieron a las tareas de sus sanciones.
+
+Solo incluye los datos del centro desde el que se exporta. Cada exportación queda en el
+[registro de actividad](13-administrar-la-plataforma.md#registro-de-actividad).
+
 Se llega a la ficha desde el buscador global, los listados y detalles de partes y sanciones, y la
 lista *Alumnado con partes pendientes de sanción* del inicio.
 

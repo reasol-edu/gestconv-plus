@@ -362,6 +362,9 @@ El parte pasa a **"Notificado"** y queda en el historial.
   notas diarias.
 - El botón **Informe en PDF** genera el informe de convivencia del curso (o de
   un rango de fechas) con **solo lo que ese docente puede ver**.
+- Los administradores tienen además **Exportar sus datos** (ZIP con JSON,
+  informes y adjuntos) para el derecho de acceso del RGPD, y pueden
+  **anonimizar** al alumnado de cursos ya terminados.
 
 
 ---
@@ -918,6 +921,8 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 - Cada **tipo de aviso** se puede activar o desactivar a nivel **global, de
   centro y de docente** (Mi perfil › Ajustes), y un nivel superior puede
   bloquear el valor para los inferiores.
+- La **alerta de reincidencia** avisa a tutoría o dirección cuando un
+  estudiante llega a N partes en X días (desactivada por defecto).
 
 
 ---

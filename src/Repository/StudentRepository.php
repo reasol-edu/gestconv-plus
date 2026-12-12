@@ -24,6 +24,34 @@ class StudentRepository extends ServiceEntityRepository
         parent::__construct($registry, Student::class);
     }
 
+    /** Prefijo del identificador de un estudiante ya anonimizado. */
+    public const string ANONYMIZED_PREFIX = 'anon-';
+
+    /**
+     * Los estudiantes que se pueden anonimizar al cerrar un curso: tuvieron grupo en él, no están en ningún grupo de un curso que
+     * termine después (siguen en el centro) y no están ya anonimizados.
+     *
+     * @return list<Student>
+     */
+    public function findAnonymizableInYear(AcademicYear $year): array
+    {
+        /** @var list<Student> $result */
+        $result = $this->createQueryBuilder('s')
+            ->distinct()
+            ->join('s.groups', 'g')
+            ->join('g.course', 'c')
+            ->where('c.academicYear = :year')
+            ->andWhere('s.studentId NOT LIKE :prefix')
+            ->andWhere('NOT EXISTS (SELECT 1 FROM ' . Student::class . ' s2 JOIN s2.groups g2 JOIN g2.course c2 JOIN c2.academicYear y2 WHERE s2.id = s.id AND y2.endDate > :end)')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('prefix', self::ANONYMIZED_PREFIX . '%')
+            ->setParameter('end', $year->getEndDate())
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
     /** Columnas ordenables: clave pública => campo DQL (allowlist contra inyección). */
     private const SORTABLE = [
         'nie' => 's.studentId',

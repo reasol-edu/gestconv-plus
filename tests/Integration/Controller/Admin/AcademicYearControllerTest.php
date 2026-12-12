@@ -6,8 +6,11 @@ namespace App\Tests\Integration\Controller\Admin;
 
 use App\Entity\AcademicYear;
 use App\Entity\ActivityLog;
+use App\Entity\Course;
 use App\Entity\EducationalCentre;
+use App\Entity\Group;
 use App\Entity\PersonName;
+use App\Entity\Student;
 use App\Entity\Teacher;
 use App\Tests\Integration\ControllerTestCase;
 
@@ -262,6 +265,74 @@ class AcademicYearControllerTest extends ControllerTestCase
         $this->em->clear();
         self::assertNull($this->em->getRepository(AcademicYear::class)->findOneBy(['name' => '2035-2036']));
         self::assertNull($this->em->getRepository(AcademicYear::class)->findOneBy(['name' => '2037-2038']));
+    }
+
+    // ── anonymize ─────────────────────────────────────────────────────────────
+
+    public function testAnonymizeOffersOnlyClosedYearsThatAreNotActive(): void
+    {
+        [$cadmin, $centre] = $this->makeScenario();
+        $old = (new AcademicYear())->setName('2019-2020')->setEducationalCentre($centre);
+        $old->setDates(new \DateTimeImmutable('2019-09-15'), new \DateTimeImmutable('2020-09-14'));
+        $this->persist($old);
+        $this->loginAs($cadmin);
+
+        $crawler = $this->client->request('GET', '/centro/' . $centre->getId()->toRfc4122() . '/cursos');
+
+        self::assertSame(1, $crawler->filter('a[href$="/anonimizar"]')->count());
+        self::assertStringContainsString($old->getId()->toRfc4122(), (string) $crawler->filter('a[href$="/anonimizar"]')->attr('href'));
+    }
+
+    public function testAnonymizeRefusesTheActiveYear(): void
+    {
+        [$cadmin, $centre] = $this->makeScenario();
+        $this->loginAs($cadmin);
+
+        $active = $centre->getActiveAcademicYear();
+        self::assertNotNull($active);
+        $this->client->request('GET', '/centro/' . $centre->getId()->toRfc4122() . '/cursos/' . $active->getId()->toRfc4122() . '/anonimizar');
+
+        self::assertResponseRedirects('/centro/' . $centre->getId()->toRfc4122() . '/cursos');
+    }
+
+    public function testAnonymizeRequiresTheYearNameAndTheBackupConfirmation(): void
+    {
+        [$cadmin, $centre] = $this->makeScenario();
+        $old = (new AcademicYear())->setName('2019-2020')->setEducationalCentre($centre);
+        $old->setDates(new \DateTimeImmutable('2019-09-15'), new \DateTimeImmutable('2020-09-14'));
+        $course  = (new Course())->setName('DAW')->setAcademicYear($old);
+        $group   = (new Group())->setName('1ºA')->setCourse($course);
+        $student = (new Student(new PersonName('Ana', 'García')))->setStudentId('NIE-ANON-1');
+        $group->addStudent($student);
+        $this->persist($old, $course, $group, $student);
+        $this->loginAs($cadmin);
+
+        $url     = '/centro/' . $centre->getId()->toRfc4122() . '/cursos/' . $old->getId()->toRfc4122() . '/anonimizar';
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Se anonimizará 1 estudiante', $crawler->text());
+        $token = (string) $crawler->filter('[name="_token"]')->attr('value');
+
+        $this->client->request('POST', $url, ['_token' => $token, 'confirm_name' => 'otro curso', 'confirm_backup' => '1']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no coincide', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('POST', $url, ['_token' => $token, 'confirm_name' => '2019-2020']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('copia de seguridad', (string) $this->client->getResponse()->getContent());
+
+        $this->em->clear();
+        $unchanged = $this->em->getRepository(Student::class)->find($student->getId());
+        self::assertNotNull($unchanged);
+        self::assertSame('NIE-ANON-1', $unchanged->getStudentId());
+
+        $this->client->request('POST', $url, ['_token' => $token, 'confirm_name' => '2019-2020', 'confirm_backup' => '1']);
+        self::assertResponseRedirects('/centro/' . $centre->getId()->toRfc4122() . '/cursos');
+
+        $this->em->clear();
+        $done = $this->em->getRepository(Student::class)->find($student->getId());
+        self::assertNotNull($done);
+        self::assertStringStartsWith('anon-', $done->getStudentId());
     }
 
     // ── delete ────────────────────────────────────────────────────────────────

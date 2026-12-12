@@ -58,6 +58,15 @@
                                 {{ ux_icon('heroicons:pencil-square', {class: 'h-3.5 w-3.5'}) }}
                                 {{ 'years.action.edit'|trans({}, 'admin') }}
                             </a>
+                            {# Anonimizar el alumnado (solo cursos ya terminados y que no son el activo) #}
+                            {% if year.id.toRfc4122 in anonymizable %}
+                                <a href="{{ path('app_centre_years_anonymize', {centreId: centre.id, yearId: year.id}) }}"
+                                   class="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1.5
+                                          text-xs font-medium text-amber-700 hover:bg-amber-50 hover:border-amber-300 transition-colors">
+                                    {{ ux_icon('heroicons:shield-exclamation', {class: 'h-3.5 w-3.5'}) }}
+                                    {{ 'years.action.anonymize'|trans({}, 'admin') }}
+                                </a>
+                            {% endif %}
                             {# Eliminar #}
                             <form method="post"
                                   action="{{ path('app_centre_years_delete', {centreId: centre.id, yearId: year.id}) }}"

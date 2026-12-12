@@ -1,0 +1,95 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'year.anonymize.title'|trans({}, 'admin') }} · {{ year.name }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="px-6 py-8 max-w-2xl mx-auto">
+
+    <div class="mb-6">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-1">
+            {% include 'components/_breadcrumb_home.html.twig' %}
+            <a href="{{ path('app_centre_index', {centreId: centre.id}) }}" class="hover:text-forest-600 transition-colors">
+                {{ 'educational_centre'|trans({}, 'navigation') }}
+            </a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+            <a href="{{ path('app_centre_years_index', {centreId: centre.id}) }}" class="hover:text-forest-600 transition-colors">
+                {{ 'years.title'|trans({}, 'admin') }}
+            </a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ 'year.anonymize.title'|trans({}, 'admin') }} · {{ year.name }}</h1>
+    </div>
+
+    <div class="rounded-2xl border border-gray-200 bg-white shadow-xs">
+        <div class="px-6 py-6 space-y-4 text-sm text-gray-700">
+            <p>{{ 'year.anonymize.intro'|trans({}, 'admin') }}</p>
+
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
+                <p class="font-semibold">{{ 'year.anonymize.count'|trans({'%count%': count}, 'admin') }}</p>
+                <p class="mt-1 text-xs">{{ 'year.anonymize.scope'|trans({}, 'admin') }}</p>
+            </div>
+
+            <div>
+                <p class="font-semibold text-gray-900">{{ 'year.anonymize.removes_title'|trans({}, 'admin') }}</p>
+                <ul class="mt-1 list-disc space-y-1 pl-5">
+                    <li>{{ 'year.anonymize.removes_student'|trans({}, 'admin') }}</li>
+                    <li>{{ 'year.anonymize.removes_texts'|trans({}, 'admin') }}</li>
+                    <li>{{ 'year.anonymize.removes_files'|trans({}, 'admin') }}</li>
+                </ul>
+            </div>
+            <div>
+                <p class="font-semibold text-gray-900">{{ 'year.anonymize.keeps_title'|trans({}, 'admin') }}</p>
+                <p class="mt-1">{{ 'year.anonymize.keeps'|trans({}, 'admin') }}</p>
+            </div>
+
+            <p class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-medium text-red-800">{{ 'year.anonymize.irreversible'|trans({}, 'admin') }}</p>
+        </div>
+
+        {% if count > 0 %}
+        <form method="post" class="border-t border-gray-100 bg-gray-50 px-6 py-6 space-y-5">
+            <input type="hidden" name="_token" value="{{ csrf_token('anonymize_year_' ~ year.id) }}">
+
+            {% if error %}
+                <p class="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700" role="alert">{{ error }}</p>
+            {% endif %}
+
+            <div>
+                <label for="confirm_name" class="block text-sm font-medium text-gray-700 mb-1.5">
+                    {{ 'year.anonymize.confirm_name'|trans({'%name%': year.name}, 'admin') }}
+                </label>
+                <input id="confirm_name" type="text" name="confirm_name" autocomplete="off" required
+                       class="block w-full rounded-xl border border-gray-200 bg-white py-2.5 px-3.5 text-sm text-gray-900
+                              focus:border-forest-500 focus:ring-3 focus:ring-forest-500/20 focus:outline-none transition-colors">
+            </div>
+
+            <label class="flex items-start gap-3 text-sm text-gray-700">
+                <input type="checkbox" name="confirm_backup" value="1" required
+                       class="mt-0.5 h-4 w-4 rounded border-gray-300 text-forest-600 focus:ring-forest-500">
+                <span>{{ 'year.anonymize.confirm_backup'|trans({}, 'admin') }}</span>
+            </label>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+                <a href="{{ path('app_centre_years_index', {centreId: centre.id}) }}"
+                   class="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                    {{ 'years.edit.cancel'|trans({}, 'admin') }}
+                </a>
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition-colors shadow-xs">
+                    {{ ux_icon('heroicons:shield-exclamation', {class: 'h-4 w-4'}) }}
+                    {{ 'year.anonymize.submit'|trans({}, 'admin') }}
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="border-t border-gray-100 bg-gray-50 px-6 py-5 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-gray-500">{{ 'year.anonymize.nothing'|trans({}, 'admin') }}</p>
+            <a href="{{ path('app_centre_years_index', {centreId: centre.id}) }}"
+               class="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                {{ 'years.edit.cancel'|trans({}, 'admin') }}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

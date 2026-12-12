@@ -11,6 +11,7 @@ use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\ActivityLogService;
+use App\Service\StudentAnonymizer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +30,7 @@ class AcademicYearController extends AbstractController
         private readonly AcademicYearRepository $years,
         private readonly TranslatorInterface $translator,
         private readonly ActivityLogService $activityLog,
+        private readonly StudentAnonymizer $anonymizer,
     ) {}
 
     #[Route('', name: 'app_centre_years_index')]
@@ -36,9 +38,16 @@ class AcademicYearController extends AbstractController
     {
         $centre = $this->requireCentre($centreId);
 
+        $years = $this->years->findByCentreOrderedByName($centre);
+
         return $this->render('admin/academic_year/index.html.twig', [
-            'centre' => $centre,
-            'years'  => $this->years->findByCentreOrderedByName($centre),
+            'centre'       => $centre,
+            'years'        => $years,
+            // Los cursos cuyo alumnado se puede anonimizar (ya terminados y que no son el activo).
+            'anonymizable' => array_values(array_map(
+                static fn (AcademicYear $y): string => $y->getId()->toRfc4122(),
+                array_filter($years, $this->anonymizer->isAnonymizable(...)),
+            )),
         ]);
     }
 
@@ -153,6 +162,59 @@ class AcademicYearController extends AbstractController
         }
 
         return $this->redirectToRoute('app_centre_years_index', ['centreId' => $centreId]);
+    }
+
+    /**
+     * Anonimización del alumnado de un curso ya cerrado (RGPD): primero se explica qué se hará y a cuántos estudiantes afecta; para
+     * ejecutarla hay que escribir el nombre del curso y confirmar que hay copia de seguridad. No se puede deshacer.
+     */
+    #[Route('/{yearId}/anonimizar', name: 'app_centre_years_anonymize', methods: ['GET', 'POST'])]
+    public function anonymize(string $centreId, string $yearId, Request $request): Response
+    {
+        $centre = $this->requireCentre($centreId);
+
+        $year = $this->years->findByCentreAndId($centre, $yearId);
+        if ($year === null) {
+            throw $this->createNotFoundException();
+        }
+
+        if (!$this->anonymizer->isAnonymizable($year)) {
+            $this->addFlash('error', $this->t('year.anonymize.flash.not_allowed'));
+
+            return $this->redirectToRoute('app_centre_years_index', ['centreId' => $centreId]);
+        }
+
+        $error = null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('anonymize_year_' . $yearId, $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+
+            if (trim($request->request->getString('confirm_name')) !== $year->getName()) {
+                $error = $this->t('year.anonymize.error.name');
+            } elseif (!$request->request->getBoolean('confirm_backup')) {
+                $error = $this->t('year.anonymize.error.backup');
+            } else {
+                $count = $this->anonymizer->anonymize($year);
+
+                $this->activityLog->log('academic_year.anonymized', [
+                    'entityId' => $year->getId()->toRfc4122(),
+                    'centreId' => $centre->getId()->toRfc4122(),
+                    'name'     => $year->getName(),
+                    'students' => $count,
+                ]);
+                $this->addFlash('success', $this->translator->trans('year.anonymize.flash.done', ['%count%' => $count], 'admin'));
+
+                return $this->redirectToRoute('app_centre_years_index', ['centreId' => $centreId]);
+            }
+        }
+
+        return $this->render('admin/academic_year/anonymize.html.twig', [
+            'centre' => $centre,
+            'year'   => $year,
+            'count'  => $this->anonymizer->count($year),
+            'error'  => $error,
+        ]);
     }
 
     #[Route('/{yearId}/activar', name: 'app_centre_years_activate', methods: ['POST'])]

@@ -44,9 +44,34 @@ eliminarlos y establecer cuál es el activo.
   [analítica](06-convivencia-administracion.md#analitica-de-convivencia) y los demás informes)
   usan como «**Todo el curso**»; no filtran los datos, que ya pertenecen a cada curso.
 - **Eliminar** — solo disponible en cursos que no sean el activo.
+- **Anonimizar** — solo en cursos que ya han terminado y que no son el activo. Ver más abajo.
 
 A diferencia del resto de tarjetas del panel, esta no requiere un curso académico activo para
 poder usarse: es precisamente la que permite crear el primero.
+
+#### Anonimizar el alumnado de un curso {#anonimizar-alumnado}
+
+Por protección de datos (RGPD), el alumnado de un curso que ya terminó y que no sigue en el centro
+puede **anonimizarse**: dejan de poder identificarse sus datos, pero partes, sanciones y estadísticas
+se siguen contando igual. El botón **Anonimizar** de cada curso terminado (que no sea el activo) abre
+una pantalla que explica qué se hará y a cuántos estudiantes afecta: los que tuvieron grupo en ese
+curso, no están en ningún grupo de un curso posterior y no están ya anonimizados.
+
+- **Se elimina**: de cada estudiante, su nombre (pasa a ser «Estudiante Anonimizado» con un código),
+  el identificador, los tutores legales, correos, teléfonos y las observaciones de la ficha; los
+  textos libres de todo lo suyo (descripciones y observaciones de partes, comunicaciones, detalles y
+  observaciones de sanciones, descripciones de tareas, observaciones de notas diarias y de salidas del
+  aula, descripción de pases de prioridad); los ficheros adjuntos a las tareas de sus sanciones y el
+  enlace público de cada sanción.
+- **Se conserva**: fechas, grupos, conductas, medidas, resultados y demás datos sin texto libre.
+- **No se puede deshacer.** Para ejecutarla hay que **escribir el nombre del curso** y marcar que se
+  tiene una copia de seguridad reciente (hazla antes en
+  [Administración › Sistema](13-administrar-la-plataforma.md)). El registro de actividad y el de
+  correos tienen su propio plazo de conservación y no se tocan.
+
+Cada anonimización queda en el [registro de actividad](13-administrar-la-plataforma.md#registro-de-actividad).
+Antes de anonimizar, si una familia pide sus datos, se pueden
+[exportar](04-convivencia-profesorado.md#exportar-datos-de-un-estudiante).
 
 ### Oferta formativa
 
