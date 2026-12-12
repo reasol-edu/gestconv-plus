@@ -57,7 +57,7 @@ enum Feature: string
             self::Events        => ['app_centre_school_event_types'],
             self::Bookings      => ['app_centre_resources'],
             self::Issues        => ['app_centre_issue', 'app_reports_issue_stats'],
-            self::Absences      => ['app_centre_guard_posts'],
+            self::Absences,
             self::SanctionTasks,
             self::Utilities     => [],
         };

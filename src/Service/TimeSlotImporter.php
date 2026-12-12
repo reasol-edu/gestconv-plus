@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Entity\AcademicYear;
 use App\Entity\TimeSlot;
+use App\Repository\GuardPostRepository;
 use App\Repository\TimeSlotRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -14,6 +15,7 @@ class TimeSlotImporter
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly TimeSlotRepository $timeSlots,
+        private readonly GuardPostRepository $guardPosts,
     ) {}
 
     /**
@@ -39,6 +41,12 @@ class TimeSlotImporter
                 $existing->getStartTime()->format('H:i'),
                 $existing->getEndTime()->format('H:i'),
             )] = true;
+        }
+
+        // Los puestos de guardia del centro, por nombre en minúsculas, para habilitar los que indique el fichero.
+        $postsByName = [];
+        foreach ($this->guardPosts->findByCentreOrdered($year->getEducationalCentre()) as $post) {
+            $postsByName[mb_strtolower($post->getName())] = $post;
         }
 
         foreach ((array) ($data['time_slots'] ?? []) as $row) {
@@ -79,6 +87,12 @@ class TimeSlotImporter
                 ->setDayOfWeek($dayOfWeek)
                 ->setStartTime($startTime)
                 ->setEndTime($endTime);
+            foreach ((array) ($row['posts'] ?? []) as $postName) {
+                $post = is_string($postName) ? ($postsByName[mb_strtolower(trim($postName))] ?? null) : null;
+                if ($post !== null) {
+                    $timeSlot->addGuardPost($post);
+                }
+            }
             $this->em->persist($timeSlot);
             $stats['time_slots']++;
         }

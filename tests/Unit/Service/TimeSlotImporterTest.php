@@ -7,6 +7,8 @@ namespace App\Tests\Unit\Service;
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\TimeSlot;
+use App\Entity\GuardPost;
+use App\Repository\GuardPostRepository;
 use App\Repository\TimeSlotRepository;
 use App\Service\TimeSlotImporter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,19 +23,41 @@ class TimeSlotImporterTest extends TestCase
 {
     private EntityManagerInterface&MockObject $em;
     private TimeSlotRepository&Stub $repo;
+    private GuardPostRepository&Stub $posts;
     private TimeSlotImporter $importer;
     private AcademicYear $year;
 
     protected function setUp(): void
     {
-        $this->em   = $this->createMock(EntityManagerInterface::class);
-        $this->repo = $this->createStub(TimeSlotRepository::class);
+        $this->em    = $this->createMock(EntityManagerInterface::class);
+        $this->repo  = $this->createStub(TimeSlotRepository::class);
+        $this->posts = $this->createStub(GuardPostRepository::class);
 
-        $this->importer = new TimeSlotImporter($this->em, $this->repo);
+        $this->importer = new TimeSlotImporter($this->em, $this->repo, $this->posts);
 
         $centre     = (new EducationalCentre())->setName('IES Prueba');
         $this->year = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
         $this->setId($this->year);
+    }
+
+    public function testImportEnablesThePostsOfTheCentreByNameAndIgnoresTheUnknownOnes(): void
+    {
+        $this->repo->method('findByAcademicYearOrdered')->willReturn([]);
+        $library = (new GuardPost())->setName('Biblioteca');
+        $this->posts->method('findByCentreOrdered')->willReturn([$library]);
+
+        $created = [];
+        $this->em->method('persist')->willReturnCallback(static function (object $entity) use (&$created): void {
+            $created[] = $entity;
+        });
+
+        $this->importer->import($this->buildData([
+            ['name' => '3ª hora', 'day_of_week' => 0, 'start_time' => '10:15', 'end_time' => '11:10', 'posts' => ['biblioteca', 'Patio inexistente']],
+        ]), $this->year);
+
+        self::assertCount(1, $created);
+        self::assertInstanceOf(TimeSlot::class, $created[0]);
+        self::assertSame([$library], array_values($created[0]->getGuardPosts()->toArray()));
     }
 
     public function testImportCreatesTimeSlots(): void

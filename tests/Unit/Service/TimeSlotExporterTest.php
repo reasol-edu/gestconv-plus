@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Service;
 
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\GuardPost;
 use App\Entity\TimeSlot;
 use App\Repository\TimeSlotRepository;
 use App\Service\TimeSlotExporter;
@@ -70,6 +71,19 @@ class TimeSlotExporterTest extends TestCase
         self::assertSame(0, $row['day_of_week']);
         self::assertSame('08:00', $row['start_time']);
         self::assertSame('08:55', $row['end_time']);
+    }
+
+    public function testExportListsTheEnabledGuardPostsOnlyWhenThereAreAny(): void
+    {
+        $plain  = $this->makeSlot('1ª hora', 0, '08:00', '08:55');
+        $withPosts = $this->makeSlot('3ª hora', 0, '10:15', '11:10');
+        $withPosts->addGuardPost((new GuardPost())->setName('Biblioteca'));
+        $this->repo->method('findByAcademicYearOrdered')->willReturn([$plain, $withPosts]);
+
+        $data = $this->exporter->export($this->year);
+
+        self::assertArrayNotHasKey('posts', $data['time_slots'][0]);
+        self::assertSame(['Biblioteca'], $data['time_slots'][1]['posts']);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
