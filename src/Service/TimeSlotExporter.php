@@ -25,7 +25,11 @@ class TimeSlotExporter
             'time_slots'    => [],
         ];
 
-        foreach ($this->timeSlots->findByAcademicYearOrdered($year) as $timeSlot) {
+        $timeSlots = array_values($this->timeSlots->findByAcademicYearOrdered($year));
+        // Los puestos habilitados de todos los tramos de una vez, no una consulta por tramo.
+        $this->timeSlots->preloadGuardPosts($timeSlots);
+
+        foreach ($timeSlots as $timeSlot) {
             $row = [
                 'name'        => $timeSlot->getName(),
                 'day_of_week' => $timeSlot->getDayOfWeek(),

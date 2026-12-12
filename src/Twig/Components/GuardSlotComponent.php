@@ -12,7 +12,6 @@ use App\Entity\GuardPost;
 use App\Entity\GuardShift;
 use App\Entity\Teacher;
 use App\Entity\TimeSlot;
-use App\Repository\AbsenceRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\GuardCoverageRepository;
 use App\Repository\GuardLogEntryRepository;
@@ -90,7 +89,6 @@ class GuardSlotComponent extends AbstractController
         private readonly GuardShiftRepository $shifts,
         private readonly GuardLogEntryRepository $history,
         private readonly ActivityRepository $activities,
-        private readonly AbsenceRepository $absences,
         private readonly TeacherRepository $teachers,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
@@ -197,7 +195,7 @@ class GuardSlotComponent extends AbstractController
         }
 
         return array_values(array_filter(
-            $this->absences->findTeachersAbsentOn($this->timeSlot->getAcademicYear(), $this->day()),
+            $this->roster->absentTeachers($this->timeSlot->getAcademicYear(), $this->day()),
             static fn (Teacher $teacher): bool => !isset($listed[$teacher->getId()->toRfc4122()]),
         ));
     }

@@ -240,6 +240,29 @@ class SanctionMeasureControllerTest extends ControllerTestCase
         self::assertStringContainsString('Destino: Aula de convivencia', $crawler->text());
     }
 
+    public function testTheIndexQueryCountDoesNotGrowWithTheMeasuresThatHaveADestination(): void
+    {
+        [$cadmin, $centre, $category, $measure] = $this->makeScenarioWithMeasure();
+        $measure->setHasDateRange(true)->setReferralPost($this->makePost($centre, 'Destino 0', referrals: true));
+        $this->persist($measure);
+        $this->loginAs($cadmin, $centre);
+        $url = '/centro/' . $centre->getId()->toRfc4122() . '/sanciones/medidas';
+
+        $withOne = $this->countQueries($url);
+        // countQueries vacía el EntityManager: lo que sigue se vuelve a pedir por referencia.
+        $centre   = $this->em->getReference(EducationalCentre::class, $centre->getId());
+        $category = $this->em->getReference(SanctionMeasureCategory::class, $category->getId());
+        self::assertNotNull($centre);
+        self::assertNotNull($category);
+        for ($i = 1; $i <= 7; $i++) {
+            $this->persist((new SanctionMeasure())->setEducationalCentre($centre)->setCategory($category)->setName('Medida ' . $i)->setPosition($i)
+                ->setHasDateRange(true)->setReferralPost($this->makePost($centre, 'Destino ' . $i, referrals: true)));
+        }
+        $withEight = $this->countQueries($url);
+
+        self::assertLessThanOrEqual($withOne, $withEight, 'El listado de medidas consulta el destino de cada medida (N+1).');
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private function makePost(EducationalCentre $centre, string $name, bool $referrals, bool $active = true): GuardPost

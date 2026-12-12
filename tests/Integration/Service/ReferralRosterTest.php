@@ -438,7 +438,74 @@ class ReferralRosterTest extends RepositoryTestCase
         self::assertSame(0, $this->roster()->closeFinishedVisits());
     }
 
+    // ── Consultas ────────────────────────────────────────────────────────────
+
+    public function testTheNumberOfQueriesDoesNotGrowWithTheNumberOfStudents(): void
+    {
+        // 40 alumnos: si hubiera una consulta por fila, solo la lista ya pasaría de cuarenta (hoy son 6, independientes de cuántos haya).
+        $queries = $this->queriesToListAndRead(8);
+
+        self::assertLessThanOrEqual(10, $queries, 'listar un destino y leer lo que enseña la pantalla no puede costar una consulta por alumno');
+    }
+
     // ── Auxiliares ───────────────────────────────────────────────────────────
+
+    /**
+     * Cuántas consultas cuesta listar un destino con ese número de alumnos de cada clase (con visita de un parte, con visita de una
+     * sanción, con visita añadida a mano, esperado por parte y esperado por sanción) y leer todo lo que la pantalla enseña de cada uno.
+     */
+    private function queriesToListAndRead(int $perKind): int
+    {
+        $roster = $this->roster();
+        $post   = $this->reflection;
+        $this->assign($this->attendant, $post, '2026-12-14');
+        $this->flush();
+        $entries = [];
+        for ($i = 0; $i < $perKind; $i++) {
+            $fromReport   = $this->student('Parte' . $i, 'Alfa');
+            $fromSanction = $this->student('Sancion' . $i, 'Beta');
+            $manual       = $this->student('Mano' . $i, 'Gamma');
+            $expectedRep  = $this->student('EsperaParte' . $i, 'Delta');
+            $expectedSan  = $this->student('EsperaSancion' . $i, 'Epsilon');
+            $this->report($fromReport, $post, '2026-12-14 10:20');
+            $this->sanction($fromSanction, $post, '2026-12-14', '2026-12-18');
+            $this->report($expectedRep, $post, '2026-12-14 10:30');
+            $this->sanction($expectedSan, $post, '2026-12-14', '2026-12-18');
+            $entries[$fromReport->getId()->toRfc4122()]   = 'report';
+            $entries[$fromSanction->getId()->toRfc4122()] = 'sanction';
+            $roster->addStudent($post, $this->today, $manual, $this->group, $this->attendant);
+        }
+        foreach ($roster->entries($post, $this->today) as $entry) {
+            if (($entries[$entry->student->getId()->toRfc4122()] ?? null) !== null) {
+                $roster->arrive($entry, $this->attendant);
+            }
+        }
+        $this->flush();
+        $this->em->clear();
+
+        /** @var \Doctrine\Bundle\DoctrineBundle\Middleware\BacktraceDebugDataHolder $holder */
+        $holder = self::getContainer()->get('doctrine.debug_data_holder');
+        $holder->reset();
+
+        $listed = $this->roster()->entries($post, $this->today);
+        foreach ($listed as $entry) {
+            // Lo que enseña la tarjeta de cada alumno.
+            $entry->student->getName()->full();
+            $entry->group->getName();
+            $entry->sender()?->getName()->full();
+            $entry->expelledAt();
+            $entry->assignedTasks();
+            $entry->visit?->getStatus();
+            $entry->visit?->getAttendedBy()?->getName()->full();
+            $entry->visit?->getCreatedBy()?->getName()->full();
+            $entry->sanction?->getEffectiveTo();
+        }
+        self::assertCount(5 * $perKind, $listed);
+
+        return count($holder->getData()['default'] ?? []);
+    }
+
+    // ── Más auxiliares ───────────────────────────────────────────────────────
 
     private function roster(): ReferralRoster
     {

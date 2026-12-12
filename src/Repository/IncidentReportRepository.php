@@ -38,7 +38,53 @@ class IncidentReportRepository extends ServiceEntityRepository
      */
     public function findAllForStudent(Student $student): array
     {
-        return $this->findBy(['student' => $student], ['occurredAt' => 'ASC']);
+        /** @var list<IncidentReport> $reports */
+        $reports = $this->createQueryBuilder('r')
+            ->addSelect('rb', 'g', 'loc', 'nc')
+            ->join('r.registeredBy', 'rb')
+            ->join('r.group', 'g')
+            ->leftJoin('r.location', 'loc')
+            ->leftJoin('r.notifiedCommunication', 'nc')
+            ->where('r.student = :student')
+            ->setParameter('student', $student->getId(), 'uuid')
+            ->orderBy('r.occurredAt', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        $this->preloadExportDetails($reports);
+
+        return $reports;
+    }
+
+    /**
+     * Rellena con tres consultas lo que la exportación de los datos de un alumno lee de cada parte (conductas, observaciones con su autor
+     * y comunicaciones con su medio y autor), en lugar de varias consultas por parte. Hidrata las entidades que ya están cargadas.
+     *
+     * @param list<IncidentReport> $reports
+     */
+    private function preloadExportDetails(array $reports): void
+    {
+        if ($reports === []) {
+            return;
+        }
+
+        $joins = [
+            [['b'], 'r.behaviors', 'b', []],
+            [['o', 'ob'], 'r.observations', 'o', [['o.registeredBy', 'ob']]],
+            [['c', 'cm', 'cb'], 'r.communications', 'c', [['c.method', 'cm'], ['c.performedBy', 'cb']]],
+        ];
+        foreach ($joins as [$selects, $collection, $alias, $nested]) {
+            $qb = $this->createQueryBuilder('r')->select('r', ...$selects)->leftJoin($collection, $alias);
+            foreach ($nested as [$path, $nestedAlias]) {
+                $qb->leftJoin($path, $nestedAlias);
+            }
+            $placeholders = [];
+            foreach ($reports as $i => $report) {
+                $placeholders[] = ":r{$i}";
+                $qb->setParameter("r{$i}", $report->getId(), 'uuid');
+            }
+            $qb->where('r.id IN (' . implode(', ', $placeholders) . ')')->getQuery()->getResult();
+        }
     }
 
     /**

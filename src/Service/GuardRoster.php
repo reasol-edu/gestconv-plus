@@ -17,9 +17,12 @@ use App\Entity\TimeSlot;
 use App\Repository\AbsenceRepository;
 use App\Repository\GuardCoverageRepository;
 use App\Repository\GuardShiftRepository;
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Events;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
 use function Symfony\Component\String\u;
 
@@ -42,8 +45,15 @@ use function Symfony\Component\String\u;
  * así dos personas que asignan a la vez al mismo docente no pueden pasarse del tope. Todo lo que se anota deja una entrada en
  * el historial del tramo.
  */
-final class GuardRoster
+#[AsDoctrineListener(event: Events::postFlush)]
+final class GuardRoster implements ResetInterface
 {
+    /** @var array<string, list<Teacher>> docentes ausentes sin sustituto por curso y día (ver {@see absentTeachers()}) */
+    private array $absentMemo = [];
+
+    /** @var array<string, array<string, true>> docentes ausentes con sustituto por curso y día (ver {@see absentIds()}) */
+    private array $substitutedMemo = [];
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly GuardCoverageRepository $coverages,
@@ -495,16 +505,52 @@ final class GuardRoster
         return $today <= $last;
     }
 
-    /** @return array<string, true> ids de los docentes que ese día no hacen su guardia por una ausencia */
+    /**
+     * Quién no hace su guardia ese día por una ausencia. Es el mismo dato para todos los tramos del día y la pantalla de guardias
+     * monta uno por tramo: se resuelve una vez por curso y día y se recuerda hasta el final de la petición.
+     *
+     * @return array<string, true> ids de los docentes que ese día no hacen su guardia por una ausencia
+     */
     private function absentIds(TimeSlot $slot, \DateTimeImmutable $date): array
     {
-        $year   = $slot->getAcademicYear();
-        $absent = $this->absences->findSubstitutedTeacherIdsOn($year, $date);
-        foreach ($this->absences->findTeachersAbsentOn($year, $date) as $teacher) {
+        $year = $slot->getAcademicYear();
+        $key  = $year->getId()->toRfc4122() . '|' . $date->format('Y-m-d');
+
+        if (!isset($this->substitutedMemo[$key])) {
+            $this->substitutedMemo[$key] = $this->absences->findSubstitutedTeacherIdsOn($year, $date);
+        }
+        $absent = $this->substitutedMemo[$key];
+        foreach ($this->absentTeachers($year, $date) as $teacher) {
             $absent[$teacher->getId()->toRfc4122()] = true;
         }
 
         return $absent;
+    }
+
+    /**
+     * El profesorado ausente ese día sin sustituto (por orden alfabético). Lo consultan todos los tramos de la pantalla de guardias:
+     * se resuelve una vez por curso y día y se recuerda hasta el final de la petición.
+     *
+     * @return list<Teacher>
+     */
+    public function absentTeachers(AcademicYear $year, \DateTimeImmutable $date): array
+    {
+        $key = $year->getId()->toRfc4122() . '|' . $date->format('Y-m-d');
+
+        return $this->absentMemo[$key] ??= $this->absences->findTeachersAbsentOn($year, $date);
+    }
+
+    /** Una ausencia nueva o corregida cambia la respuesta: la memoria se vacía en cada flush. */
+    public function postFlush(): void
+    {
+        $this->reset();
+    }
+
+    /** También entre peticiones: el proceso puede ser de larga vida. */
+    public function reset(): void
+    {
+        $this->absentMemo     = [];
+        $this->substitutedMemo = [];
     }
 
     private function groupsOf(Activity $activity): ?string

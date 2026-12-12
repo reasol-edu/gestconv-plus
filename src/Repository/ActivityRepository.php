@@ -36,11 +36,14 @@ class ActivityRepository extends ServiceEntityRepository
     /**
      * Las tareas de las ausencias de un día; las de ausencias con docente sustituto/a no cuentan.
      *
+     * Trae también los adjuntos de cada una (las pantallas de guardias preguntan por ellos en cada tarea).
+     *
      * @return Activity[]
      */
     public function findByAcademicYearAndDate(AcademicYear $year, \DateTimeImmutable $date): array
     {
-        return $this->createQueryBuilder('act')
+        /** @var list<Activity> $activities */
+        $activities = $this->createQueryBuilder('act')
             ->join('act.absence', 'ab')
             ->join('ab.teacher', 't')
             ->addSelect('ab', 't')
@@ -55,6 +58,58 @@ class ActivityRepository extends ServiceEntityRepository
             ->addOrderBy('t.name.firstName', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
+
+        $this->preloadAttachments($activities);
+
+        return $activities;
+    }
+
+    /**
+     * Rellena con dos consultas todo lo que enseña la ficha de una ausencia de cada tarea (tramo, asignaturas con su grupo y adjuntos),
+     * en lugar de una consulta por tarea y por dato. Hidrata las entidades que ya están cargadas.
+     *
+     * @param list<Activity> $activities
+     */
+    public function preloadDetails(array $activities): void
+    {
+        if ($activities === []) {
+            return;
+        }
+
+        $qb           = $this->createQueryBuilder('act')
+            ->select('act', 'ts', 's', 'g')
+            ->join('act.timeSlot', 'ts')
+            ->leftJoin('act.subjects', 's')
+            ->leftJoin('s.group', 'g');
+        $placeholders = [];
+        foreach ($activities as $i => $activity) {
+            $placeholders[] = ":act{$i}";
+            $qb->setParameter("act{$i}", $activity->getId(), 'uuid');
+        }
+        $qb->where('act.id IN (' . implode(', ', $placeholders) . ')')->getQuery()->getResult();
+
+        $this->preloadAttachments($activities);
+    }
+
+    /**
+     * Rellena los adjuntos de esas tareas con una sola consulta. La colección es EXTRA_LAZY: sin esto, cada `isEmpty()` o `length`
+     * sobre ella es una consulta `COUNT` por tarea. Un segundo `JOIN` de colección en la consulta de la lista multiplicaría sus filas.
+     *
+     * @param list<Activity> $activities
+     */
+    public function preloadAttachments(array $activities): void
+    {
+        if ($activities === []) {
+            return;
+        }
+
+        $qb           = $this->createQueryBuilder('act')->select('act', 'att')->leftJoin('act.attachments', 'att');
+        $placeholders = [];
+        foreach ($activities as $i => $activity) {
+            $placeholders[] = ":act{$i}";
+            $qb->setParameter("act{$i}", $activity->getId(), 'uuid');
+        }
+        $qb->where('act.id IN (' . implode(', ', $placeholders) . ')')->getQuery()->getResult();
     }
 
     /**

@@ -44,7 +44,54 @@ class SanctionRepository extends ServiceEntityRepository
      */
     public function findAllForStudent(Student $student): array
     {
-        return $this->findBy(['student' => $student], ['createdAt' => 'ASC']);
+        /** @var list<Sanction> $sanctions */
+        $sanctions = $this->createQueryBuilder('s')
+            ->addSelect('rb', 'g', 'nc')
+            ->join('s.registeredBy', 'rb')
+            ->join('s.group', 'g')
+            ->leftJoin('s.notifiedCommunication', 'nc')
+            ->where('s.student = :student')
+            ->setParameter('student', $student->getId(), 'uuid')
+            ->orderBy('s.createdAt', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        $this->preloadExportDetails($sanctions);
+
+        return $sanctions;
+    }
+
+    /**
+     * Rellena con unas pocas consultas lo que la exportación de los datos de un alumno lee de cada sanción (medidas, partes, tareas con su
+     * docente y adjuntos, observaciones y comunicaciones), en lugar de varias consultas por sanción. Hidrata las entidades ya cargadas.
+     *
+     * @param list<Sanction> $sanctions
+     */
+    private function preloadExportDetails(array $sanctions): void
+    {
+        if ($sanctions === []) {
+            return;
+        }
+
+        $joins = [
+            [['m'], [['s.measures', 'm']]],
+            [['r'], [['s.reports', 'r']]],
+            [['t', 'gt', 'tt', 'ta'], [['s.tasks', 't'], ['t.groupTeacher', 'gt'], ['gt.teacher', 'tt'], ['t.attachments', 'ta']]],
+            [['o', 'ob'], [['s.observations', 'o'], ['o.registeredBy', 'ob']]],
+            [['c', 'cm', 'cb'], [['s.communications', 'c'], ['c.method', 'cm'], ['c.performedBy', 'cb']]],
+        ];
+        foreach ($joins as [$selects, $paths]) {
+            $qb = $this->createQueryBuilder('s')->select('s', ...$selects);
+            foreach ($paths as [$path, $alias]) {
+                $qb->leftJoin($path, $alias);
+            }
+            $placeholders = [];
+            foreach ($sanctions as $i => $sanction) {
+                $placeholders[] = ":s{$i}";
+                $qb->setParameter("s{$i}", $sanction->getId(), 'uuid');
+            }
+            $qb->where('s.id IN (' . implode(', ', $placeholders) . ')')->getQuery()->getResult();
+        }
     }
 
     public function findById(string $id): ?Sanction

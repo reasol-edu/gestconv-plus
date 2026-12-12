@@ -27,8 +27,9 @@ class SanctionMeasureRepository extends ServiceEntityRepository
     {
         /** @var list<SanctionMeasure> $result */
         $result = $this->createQueryBuilder('m')
-            ->addSelect('c')
+            ->addSelect('c', 'rp')
             ->join('m.category', 'c')
+            ->leftJoin('m.referralPost', 'rp')
             ->where('m.educationalCentre = :centre')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->orderBy('c.position', \SortDirection::Ascending)
@@ -66,6 +67,8 @@ class SanctionMeasureRepository extends ServiceEntityRepository
     {
         /** @var list<SanctionMeasure> $result */
         $result = $this->createQueryBuilder('m')
+            ->addSelect('rp')
+            ->leftJoin('m.referralPost', 'rp')
             ->where('m.category = :category')
             ->setParameter('category', $category->getId(), 'uuid')
             ->orderBy('m.position', \SortDirection::Ascending)

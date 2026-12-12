@@ -59,6 +59,27 @@ class TimeSlotRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * Rellena los puestos de guardia habilitados de esos tramos con una sola consulta (de otro modo, cada tramo lanza la suya al
+     * recorrer su colección). Hidrata las entidades que ya están cargadas.
+     *
+     * @param list<TimeSlot> $slots
+     */
+    public function preloadGuardPosts(array $slots): void
+    {
+        if ($slots === []) {
+            return;
+        }
+
+        $qb           = $this->createQueryBuilder('t')->select('t', 'gp')->leftJoin('t.guardPosts', 'gp');
+        $placeholders = [];
+        foreach ($slots as $i => $slot) {
+            $placeholders[] = ":slot{$i}";
+            $qb->setParameter("slot{$i}", $slot->getId(), 'uuid');
+        }
+        $qb->where('t.id IN (' . implode(', ', $placeholders) . ')')->getQuery()->getResult();
+    }
+
     /** @return TimeSlot[] */
     public function findByAcademicYearOrderedWithGuards(AcademicYear $year): array
     {

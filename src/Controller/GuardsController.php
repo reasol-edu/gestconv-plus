@@ -9,6 +9,7 @@ use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\SchoolEvent;
 use App\Entity\Teacher;
+use App\Entity\TimeSlot;
 use App\Repository\AbsenceRepository;
 use App\Repository\ActivityAttachmentRepository;
 use App\Repository\ActivityRepository;
@@ -140,6 +141,9 @@ class GuardsController extends AbstractController
             ];
         }
         ksort($sanctionsByGroup);
+
+        // Cada tramo enseña sus puestos habilitados: una consulta para todos en vez de una por tramo.
+        $this->timeSlots->preloadGuardPosts(array_map(static fn (array $slot): TimeSlot => $slot['timeSlot'], $slots));
 
         return $this->render('guards/index.html.twig', [
             'centre'             => $centre,

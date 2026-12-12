@@ -31,6 +31,20 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
  */
 final class StudentDataExporter
 {
+    // Lo ya leído del alumno que se está exportando: cada dato se pide varias veces al armar el fichero (cursos, JSON, adjuntos) y se
+    // resuelve una sola. Se vacía al empezar y al acabar cada exportación.
+
+    /** @var list<IncidentReport>|null */
+    private ?array $reportsMemo = null;
+    /** @var list<Sanction>|null */
+    private ?array $sanctionsMemo = null;
+    /** @var list<DailyNote>|null */
+    private ?array $notesMemo = null;
+    /** @var list<StudentExit>|null */
+    private ?array $exitsMemo = null;
+    /** @var list<StudentPriorityPass>|null */
+    private ?array $passesMemo = null;
+
     public function __construct(
         private readonly IncidentReportRepository $reportRepository,
         private readonly SanctionRepository $sanctionRepository,
@@ -43,6 +57,22 @@ final class StudentDataExporter
 
     /** @return list<array{name: string, content: string}> */
     public function entries(Student $student, EducationalCentre $centre, Teacher $viewer): array
+    {
+        $this->forget();
+        try {
+            return $this->buildEntries($student, $centre, $viewer);
+        } finally {
+            $this->forget();
+        }
+    }
+
+    private function forget(): void
+    {
+        $this->reportsMemo = $this->sanctionsMemo = $this->notesMemo = $this->exitsMemo = $this->passesMemo = null;
+    }
+
+    /** @return list<array{name: string, content: string}> */
+    private function buildEntries(Student $student, EducationalCentre $centre, Teacher $viewer): array
     {
         $years = $this->yearsOf($student, $centre);
 
@@ -167,31 +197,31 @@ final class StudentDataExporter
     /** @return list<IncidentReport> */
     private function reports(Student $student, EducationalCentre $centre): array
     {
-        return array_values(array_filter($this->reportRepository->findAllForStudent($student), static fn (IncidentReport $r): bool => $r->getAcademicYear()->getEducationalCentre() === $centre));
+        return $this->reportsMemo ??= array_values(array_filter($this->reportRepository->findAllForStudent($student), static fn (IncidentReport $r): bool => $r->getAcademicYear()->getEducationalCentre() === $centre));
     }
 
     /** @return list<Sanction> */
     private function sanctions(Student $student, EducationalCentre $centre): array
     {
-        return array_values(array_filter($this->sanctionRepository->findAllForStudent($student), static fn (Sanction $s): bool => $s->getAcademicYear()->getEducationalCentre() === $centre));
+        return $this->sanctionsMemo ??= array_values(array_filter($this->sanctionRepository->findAllForStudent($student), static fn (Sanction $s): bool => $s->getAcademicYear()->getEducationalCentre() === $centre));
     }
 
     /** @return list<DailyNote> */
     private function notes(Student $student, EducationalCentre $centre): array
     {
-        return array_values(array_filter($this->noteRepository->findAllForStudent($student), static fn (DailyNote $n): bool => $n->getAcademicYear()->getEducationalCentre() === $centre));
+        return $this->notesMemo ??= array_values(array_filter($this->noteRepository->findAllForStudent($student), static fn (DailyNote $n): bool => $n->getAcademicYear()->getEducationalCentre() === $centre));
     }
 
     /** @return list<StudentExit> */
     private function exits(Student $student, EducationalCentre $centre): array
     {
-        return array_values(array_filter($this->exitRepository->findAllForStudent($student), static fn (StudentExit $e): bool => $e->getAcademicYear()->getEducationalCentre() === $centre));
+        return $this->exitsMemo ??= array_values(array_filter($this->exitRepository->findAllForStudent($student), static fn (StudentExit $e): bool => $e->getAcademicYear()->getEducationalCentre() === $centre));
     }
 
     /** @return list<StudentPriorityPass> */
     private function passes(Student $student, EducationalCentre $centre): array
     {
-        return array_values(array_filter($this->passRepository->findAllForStudent($student), static fn (StudentPriorityPass $p): bool => $p->getAcademicYear()->getEducationalCentre() === $centre));
+        return $this->passesMemo ??= array_values(array_filter($this->passRepository->findAllForStudent($student), static fn (StudentPriorityPass $p): bool => $p->getAcademicYear()->getEducationalCentre() === $centre));
     }
 
     /** @return array<string, mixed> */

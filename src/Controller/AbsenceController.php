@@ -217,11 +217,15 @@ class AbsenceController extends AbstractController
 
         $this->denyAccessUnlessGranted(AbsenceVoter::VIEW, $absence);
 
+        $activities = array_values($absence->getActivities()->toArray());
+        // El tramo, las asignaturas y los adjuntos de todas las tareas, de una vez y no uno a uno al pintarlas.
+        $this->activities->preloadDetails($activities);
+
         return $this->render('absence/show.html.twig', [
             'centre'    => $centre,
             'absence'   => $absence,
             // Quién cubrió la clase de cada actividad (registro de guardias), por id de actividad.
-            'coverages' => $this->guardCoverages->findByActivities(array_values($absence->getActivities()->toArray())),
+            'coverages' => $this->guardCoverages->findByActivities($activities),
         ]);
     }
 

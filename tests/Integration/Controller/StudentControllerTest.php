@@ -411,6 +411,26 @@ class StudentControllerTest extends ControllerTestCase
         unlink($path);
     }
 
+    public function testExportDataQueryCountDoesNotGrowWithTheNumberOfReportsAndSanctions(): void
+    {
+        [$teacher, $centre, $group, $student, $behavior] = $this->makeScenario();
+        $cadmin = $this->makeTeacher('student.export.qcount');
+        $this->persist($cadmin);
+        $centre->addAdmin($cadmin);
+        // 10 partes y 10 sanciones: con varias consultas por cada una (conductas, observaciones, comunicaciones, medidas, tareas…)
+        // sería fácil pasar de cien.
+        for ($i = 0; $i < 10; ++$i) {
+            $this->makeReport($student, $group, $teacher, $behavior);
+            $this->makeSanction($student, $group, $teacher);
+        }
+        $this->flush();
+        $this->loginAs($cadmin, $centre);
+
+        $queries = $this->countQueries('/alumnado/' . $student->getId()->toRfc4122() . '/datos');
+
+        self::assertLessThanOrEqual(40, $queries, sprintf('Consultas de la exportación con 10 partes y 10 sanciones: %d (hoy son 31, las mismas que con una de cada).', $queries));
+    }
+
     public function testExportDataDeniedForTeacherWhoIsNotAdmin(): void
     {
         [$teacher, $centre, , $student] = $this->makeScenario();

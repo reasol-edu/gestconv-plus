@@ -201,6 +201,52 @@ class ReportsGuardStatsTest extends ControllerTestCase
         self::assertStringNotContainsString('Cubierta por:', $crawler->text());
     }
 
+    public function testThePageQueryCountDoesNotDependOnTheNumberOfTeachersAndShifts(): void
+    {
+        // 14 docentes, 28 turnos en tres meses: si el informe consultara por docente o por turno, solo eso ya serían más de 14.
+        for ($i = 0; $i < 12; ++$i) {
+            $teacher = (new Teacher(new PersonName('Docente' . $i, 'Apellido' . $i)))->setUsername('doc' . $i . uniqid('', false));
+            $this->persist($teacher);
+            $this->shift('2026-10-' . sprintf('%02d', 5 + ($i % 3) * 7), $i % 2 === 0 ? null : $this->library, $teacher, 25);
+            $this->shift('2026-11-' . sprintf('%02d', 2 + ($i % 2) * 7), null, $teacher, 30);
+        }
+        $this->loginAs($this->admin, $this->centre);
+
+        $queries = $this->countQueries($this->url());
+
+        self::assertLessThanOrEqual(14, $queries, sprintf('Consultas del informe de guardias con 14 docentes: %d (hoy son 10, las mismas que con dos).', $queries));
+    }
+
+    public function testTheAbsenceQueryCountDoesNotDependOnTheNumberOfCoveredActivities(): void
+    {
+        $absence = (new Absence())->setTeacher($this->beto)->setAcademicYear($this->year)
+            ->setStartDate(new \DateTimeImmutable('2026-10-19'))->setEndDate(new \DateTimeImmutable('2026-10-19'));
+        $this->persist($absence);
+        // 8 actividades, cada una con su tramo y dos docentes que la cubrieron: ninguna debe costar una consulta propia.
+        for ($i = 0; $i < 8; ++$i) {
+            $this->coveredActivity($absence, $i);
+        }
+        $this->loginAs($this->admin, $this->centre);
+
+        $queries = $this->countQueries('/ausencias/' . $absence->getId()->toRfc4122());
+
+        self::assertLessThanOrEqual(16, $queries, sprintf('Consultas de la ausencia con 8 actividades cubiertas: %d (hoy son 14, las mismas que con una).', $queries));
+    }
+
+    private function coveredActivity(Absence $absence, int $i): void
+    {
+        $slot = (new TimeSlot())->setName('T' . $i)->setDayOfWeek(0)
+            ->setStartTime(new \DateTimeImmutable('08:00'))->setEndTime(new \DateTimeImmutable('08:55'))->setAcademicYear($this->year);
+        $this->persist($slot);
+        $activity = (new Activity())->setAbsence($absence)->setDate(new \DateTimeImmutable('2026-10-19'))->setTimeSlot($slot)->setDescription('Ejercicios ' . $i);
+        $absence->addActivity($activity);
+        $this->persist($activity);
+        $coverage = (new GuardCoverage($slot, new \DateTimeImmutable('2026-10-19'), GuardCoverageKind::ClassRoom))->setActivity($activity);
+        $teacherA = (new Teacher(new PersonName('Cubre' . $i, 'Uno')))->setUsername('cu' . $i . uniqid('', false));
+        $teacherB = (new Teacher(new PersonName('Cubre' . $i, 'Dos')))->setUsername('cd' . $i . uniqid('', false));
+        $this->persist($teacherA, $teacherB, $coverage, new GuardShift($coverage, $teacherA, 30), new GuardShift($coverage, $teacherB, 25));
+    }
+
     private function url(): string
     {
         return '/centro/' . $this->centre->getId()->toRfc4122() . '/informes/guardias';

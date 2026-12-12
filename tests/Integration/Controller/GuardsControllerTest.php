@@ -854,6 +854,73 @@ class GuardsControllerTest extends ControllerTestCase
         self::assertStringContainsString($this->sanctionAttachmentsZipUrl($sanction), $crawler->html());
     }
 
+    // ── consultas ────────────────────────────────────────────────────────────
+
+    public function testQueryCountDoesNotGrowWithTheNumberOfSlotsPostsAndCoverages(): void
+    {
+        $small = $this->makeBusyGuardsWorld('qsmall', 1);
+        $big   = $this->makeBusyGuardsWorld('qbig', 6);
+
+        $this->loginAs($small['admin'], $small['centre']);
+        $few = $this->countQueries('/guardias');
+        $this->loginAs($big['admin'], $big['centre']);
+        $many = $this->countQueries('/guardias');
+
+        // Cada tramo es un Live Component que se repinta solo, así que lleva sus propias consultas (coberturas, tareas del tramo e
+        // historial: 3 por tramo), pero ninguna por docente, puesto, cobertura, turno, adjunto ni ausente. Con 5 tramos más
+        // (y sus coberturas y turnos) no se puede pasar de esas 3 por tramo, con un margen de una más.
+        self::assertLessThanOrEqual($few + 5 * 4, $many, sprintf('El listado de guardias crece con los datos (1 tramo: %d consultas, 6 tramos: %d).', $few, $many));
+    }
+
+    /**
+     * Un centro con `$slots` tramos hoy, cada uno con 3 docentes de guardia, 2 puestos habilitados, un docente ausente con una
+     * actividad cubierta por dos personas y una cobertura de puesto con un turno, más un parte y una sanción.
+     *
+     * @return array{centre: EducationalCentre, admin: Teacher}
+     */
+    private function makeBusyGuardsWorld(string $suffix, int $slots): array
+    {
+        $world = $this->makeWorld($suffix);
+        $admin = $world['teacher'];
+        $world['centre']->addAdmin($admin);
+        $today = self::today();
+        $posts = [
+            (new \App\Entity\GuardPost())->setEducationalCentre($world['centre'])->setName('Biblioteca')->setPosition(0),
+            (new \App\Entity\GuardPost())->setEducationalCentre($world['centre'])->setName('Aula de convivencia')->setPosition(1),
+        ];
+        $this->persist($world['centre'], ...$posts);
+
+        for ($i = 0; $i < $slots; ++$i) {
+            $slot = $this->makeTimeSlot($world['year'], 'Tramo ' . $i, self::todayDayOfWeek(), sprintf('%02d:00', 8 + $i), sprintf('%02d:55', 8 + $i));
+            $guards = [];
+            for ($g = 0; $g < 3; ++$g) {
+                $guards[] = $this->makeTeacherNamed($suffix . $i . $g, 'Guardia' . $g, 'Tramo' . $i);
+                $slot->addGuard($guards[$g]);
+            }
+            foreach ($posts as $post) {
+                $slot->addGuardPost($post);
+            }
+            $this->persist($slot);
+
+            $absent   = $this->makeTeacherNamed($suffix . $i . 'x', 'Ausente', 'Tramo' . $i);
+            $absence  = $this->makeAbsence($world['year'], $absent, $today);
+            $activity = $this->makeActivity($absence, $slot, $today, '<p>Actividad ' . $i . '.</p>');
+            $this->persist($absence, $activity);
+            $classCoverage = (new \App\Entity\GuardCoverage($slot, $today, \App\Entity\GuardCoverageKind::ClassRoom))
+                ->setActivity($activity)->setAbsentTeacher($absent)->setGroupsLabel('1ºA');
+            $postCoverage = (new \App\Entity\GuardCoverage($slot, $today, \App\Entity\GuardCoverageKind::Post))->setGuardPost($posts[$i % 2]);
+            $this->persist(
+                $classCoverage,
+                $postCoverage,
+                new \App\Entity\GuardShift($classCoverage, $guards[0], 30),
+                new \App\Entity\GuardShift($classCoverage, $guards[1], 25),
+                new \App\Entity\GuardShift($postCoverage, $guards[2], 50),
+            );
+        }
+
+        return ['centre' => $world['centre'], 'admin' => $admin];
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     /** @return array{centre: EducationalCentre, year: AcademicYear, group: Group, student: Student, teacher: Teacher, groupTeacher: GroupTeacher} */
