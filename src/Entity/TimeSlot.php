@@ -42,9 +42,19 @@ class TimeSlot
     #[ORM\JoinTable(name: 'time_slot_teacher')]
     private Collection $guards;
 
+    /**
+     * Los puestos rotatorios de guardia habilitados en este tramo.
+     *
+     * @var Collection<int, GuardPost>
+     */
+    #[ORM\ManyToMany(targetEntity: GuardPost::class, fetch: 'EXTRA_LAZY')]
+    #[ORM\JoinTable(name: 'time_slot_guard_post')]
+    private Collection $guardPosts;
+
     public function __construct()
     {
-        $this->guards = new ArrayCollection();
+        $this->guards     = new ArrayCollection();
+        $this->guardPosts = new ArrayCollection();
     }
 
     public function getId(): Uuid
@@ -132,6 +142,35 @@ class TimeSlot
     public function removeGuard(Teacher $teacher): static
     {
         $this->guards->removeElement($teacher);
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, GuardPost>
+     */
+    public function getGuardPosts(): Collection
+    {
+        return $this->guardPosts;
+    }
+
+    public function hasGuardPost(GuardPost $post): bool
+    {
+        return $this->guardPosts->contains($post);
+    }
+
+    public function addGuardPost(GuardPost $post): static
+    {
+        if (!$this->guardPosts->contains($post)) {
+            $this->guardPosts->add($post);
+        }
+
+        return $this;
+    }
+
+    public function removeGuardPost(GuardPost $post): static
+    {
+        $this->guardPosts->removeElement($post);
 
         return $this;
     }

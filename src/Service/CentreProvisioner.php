@@ -26,6 +26,7 @@ final class CentreProvisioner
         private readonly LocationOptionSeeder $locationOptionSeeder,
         private readonly DailyNoteTypeSeeder $dailyNoteTypeSeeder,
         private readonly ExitReasonSeeder $exitReasonSeeder,
+        private readonly GuardPostSeeder $guardPostSeeder,
         private readonly SchoolEventTypeSeeder $schoolEventTypeSeeder,
         private readonly IssuePrioritySeeder $issuePrioritySeeder,
     ) {}
@@ -52,6 +53,7 @@ final class CentreProvisioner
         $this->locationOptionSeeder->seedForCentre($centre);
         $this->dailyNoteTypeSeeder->seedForCentre($centre);
         $this->exitReasonSeeder->seedForCentre($centre);
+        $this->guardPostSeeder->seedForCentre($centre);
         $this->schoolEventTypeSeeder->seedForCentre($centre);
         $this->issuePrioritySeeder->seedForCentre($centre);
 

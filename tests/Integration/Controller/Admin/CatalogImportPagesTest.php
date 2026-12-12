@@ -21,6 +21,7 @@ class CatalogImportPagesTest extends ControllerTestCase
         yield 'vías de comunicación' => ['metodos-comunicacion/import', 'communication_method', 'metodos-comunicacion'];
         yield 'tipos de nota' => ['tipos-notas/import', 'daily_note_type', 'tipos-notas'];
         yield 'motivos de salida' => ['motivos-salida/import', 'exit_reason', 'motivos-salida'];
+        yield 'puestos de guardia' => ['puestos-guardia/import', 'guard_post', 'puestos-guardia'];
         yield 'conductas' => ['conductas/import', 'behavior', 'conductas'];
         yield 'ubicaciones' => ['ubicaciones/import', 'location', 'ubicaciones'];
         yield 'recursos' => ['recursos/import', 'resource_catalog', 'recursos'];

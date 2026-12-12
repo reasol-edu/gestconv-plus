@@ -16,6 +16,7 @@ use App\Service\ActivityLogService;
 use App\Service\CommunicationMethodSeeder;
 use App\Service\DailyNoteTypeSeeder;
 use App\Service\ExitReasonSeeder;
+use App\Service\GuardPostSeeder;
 use App\Service\SchoolEventTypeSeeder;
 use App\Service\EntityChangeTracker;
 use App\Service\IncidentBehaviorSeeder;
@@ -54,6 +55,7 @@ class EducationalCentreController extends AbstractController
         private readonly LocationOptionSeeder $locationOptionSeeder,
         private readonly DailyNoteTypeSeeder $dailyNoteTypeSeeder,
         private readonly ExitReasonSeeder $exitReasonSeeder,
+        private readonly GuardPostSeeder $guardPostSeeder,
         private readonly SchoolEventTypeSeeder $schoolEventTypeSeeder,
         private readonly IssuePrioritySeeder $issuePrioritySeeder,
         private readonly ActivityLogService $activityLog,
@@ -111,6 +113,7 @@ class EducationalCentreController extends AbstractController
                 $this->locationOptionSeeder->seedForCentre($centre);
                 $this->dailyNoteTypeSeeder->seedForCentre($centre);
                 $this->exitReasonSeeder->seedForCentre($centre);
+                $this->guardPostSeeder->seedForCentre($centre);
                 $this->schoolEventTypeSeeder->seedForCentre($centre);
                 $this->issuePrioritySeeder->seedForCentre($centre);
                 $this->em->flush();

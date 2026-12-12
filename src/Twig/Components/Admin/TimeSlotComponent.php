@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Twig\Components\Admin;
 
 use App\Entity\EducationalCentre;
+use App\Entity\GuardPost;
 use App\Entity\Teacher;
 use App\Entity\TimeSlot;
+use App\Repository\GuardPostRepository;
 use App\Repository\TeacherRepository;
 use App\Repository\TimeSlotRepository;
 use App\Security\Voter\EducationalCentreVoter;
@@ -85,6 +87,7 @@ class TimeSlotComponent extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly TimeSlotRepository $timeSlots,
         private readonly TeacherRepository $teachers,
+        private readonly GuardPostRepository $guardPosts,
         private readonly TenantContext $tenantContext,
     ) {}
 
@@ -366,6 +369,82 @@ class TimeSlotComponent extends AbstractController
         );
         $this->em->flush();
         $this->flashSuccess($this->t('time_slot.flash.saved'));
+    }
+
+    /** Habilita o deshabilita un puesto rotatorio de guardia en el tramo seleccionado. */
+    #[LiveAction]
+    public function togglePost(#[LiveArg] string $id): void
+    {
+        $this->requireWritableCentre();
+        $timeSlot = $this->getSelectedTimeSlot();
+        $post     = $this->guardPosts->findById($id);
+        if ($timeSlot === null || $post === null || $post->getEducationalCentre() !== $this->centre) {
+            return;
+        }
+
+        if ($timeSlot->hasGuardPost($post)) {
+            $timeSlot->removeGuardPost($post);
+        } else {
+            $timeSlot->addGuardPost($post);
+        }
+        $this->em->flush();
+    }
+
+    /** Copia los puestos habilitados del tramo seleccionado a los de la misma hora (inicio y fin) de los demás días. */
+    #[LiveAction]
+    public function copyPostsToSameHour(): void
+    {
+        $this->copyPosts(static fn (TimeSlot $selected, TimeSlot $other): bool => $other->getStartTime()->format('H:i') === $selected->getStartTime()->format('H:i')
+            && $other->getEndTime()->format('H:i') === $selected->getEndTime()->format('H:i'));
+    }
+
+    /** Copia los puestos habilitados del tramo seleccionado a todos los demás tramos del curso. */
+    #[LiveAction]
+    public function copyPostsToAll(): void
+    {
+        $this->copyPosts(static fn (): bool => true);
+    }
+
+    /**
+     * Deja en cada tramo que cumpla el filtro (distinto del seleccionado) exactamente los puestos del seleccionado.
+     *
+     * @param callable(TimeSlot, TimeSlot): bool $filter
+     */
+    private function copyPosts(callable $filter): void
+    {
+        $this->requireWritableCentre();
+        $selected = $this->getSelectedTimeSlot();
+        if ($selected === null) {
+            return;
+        }
+
+        $posts  = $selected->getGuardPosts()->toArray();
+        $copied = 0;
+        foreach ($this->getColumns() as $slots) {
+            foreach ($slots as $other) {
+                if ($other === $selected || !$filter($selected, $other)) {
+                    continue;
+                }
+                foreach ($other->getGuardPosts()->toArray() as $current) {
+                    if (!in_array($current, $posts, true)) {
+                        $other->removeGuardPost($current);
+                    }
+                }
+                foreach ($posts as $post) {
+                    $other->addGuardPost($post);
+                }
+                ++$copied;
+            }
+        }
+        $this->em->flush();
+
+        $this->flashSuccess($this->translator->trans('time_slot.flash.posts_copied', ['%count%' => $copied], 'admin'));
+    }
+
+    /** @return list<GuardPost> Los puestos activos del centro, para habilitarlos en el tramo. */
+    public function getGuardPostOptions(): array
+    {
+        return $this->guardPosts->findActiveByCentreOrdered($this->centre);
     }
 
     private function resolveTeacher(string $id): ?Teacher
