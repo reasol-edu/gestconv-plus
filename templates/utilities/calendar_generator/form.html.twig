@@ -360,7 +360,7 @@
                     <details class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2" {{ row.paste is not empty ? 'open' : '' }}>
                         <summary class="cursor-pointer text-xs font-medium text-gray-700">{{ 'form.sequences.paste'|trans({}, 'utilities') }}</summary>
                         <p class="mt-2 text-xs text-gray-500">{{ 'form.sequences.paste_help'|trans({}, 'utilities') }}</p>
-                        <textarea name="sequences[{{ i }}][paste]" rows="4" class="mt-2 {{ field }}" placeholder="UD1; 55&#10;UD2; 10&#10;UD3; 12">{{ row.paste }}</textarea>
+                        <textarea name="sequences[{{ i }}][paste]" rows="4" class="mt-2 {{ field }}" placeholder="{{ 'form.sequences.paste_placeholder'|trans({}, 'utilities') }}">{{ row.paste }}</textarea>
                     </details>
 
                     <div class="space-y-2">
