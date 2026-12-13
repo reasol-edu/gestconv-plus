@@ -251,6 +251,37 @@ class GuardShiftRepository extends ServiceEntityRepository
         return array_values($teachers);
     }
 
+    /**
+     * Las guardias del docente entre dos fechas (ambas incluidas) del curso, por orden cronológico: es lo que alimenta su
+     * calendario suscribible. Trae de una vez la cobertura, el tramo, el puesto y el docente ausente.
+     *
+     * @return list<GuardShift>
+     */
+    public function findForTeacherBetween(Teacher $teacher, AcademicYear $year, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        /** @var list<GuardShift> $shifts */
+        $shifts = $this->createQueryBuilder('s')
+            ->addSelect('c', 'ts', 'gp', 'at')
+            ->join('s.coverage', 'c')
+            ->join('c.timeSlot', 'ts')
+            ->leftJoin('c.guardPost', 'gp')
+            ->leftJoin('c.absentTeacher', 'at')
+            ->where('s.teacher = :teacher')
+            ->andWhere('ts.academicYear = :year')
+            ->andWhere('c.date >= :from')
+            ->andWhere('c.date <= :to')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('from', $from, Types::DATE_IMMUTABLE)
+            ->setParameter('to', $to, Types::DATE_IMMUTABLE)
+            ->orderBy('c.date', \SortDirection::Ascending)
+            ->addOrderBy('ts.startTime', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return $shifts;
+    }
+
     public function teacherHasShiftOn(Teacher $teacher, TimeSlot $slot, \DateTimeImmutable $date): bool
     {
         return (int) $this->createQueryBuilder('s')
