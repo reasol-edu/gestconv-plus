@@ -102,8 +102,10 @@
                 ] %}
                     <div class="rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-xs">
                         <dt class="text-xs font-medium text-gray-500">{{ kpi.label|trans({}, 'admin') }}</dt>
-                        <dd class="mt-1 text-2xl font-bold tabular-nums text-gray-900">{{ kpi.value }}</dd>
-                        {% if kpi.hint %}<p class="mt-0.5 text-xs text-gray-500">{{ kpi.hint|trans(kpi.params, 'admin') }}</p>{% endif %}
+                        <dd class="mt-1">
+                            <span class="block text-2xl font-bold tabular-nums text-gray-900">{{ kpi.value }}</span>
+                            {% if kpi.hint %}<span class="mt-0.5 block text-xs text-gray-500">{{ kpi.hint|trans(kpi.params, 'admin') }}</span>{% endif %}
+                        </dd>
                     </div>
                 {% endfor %}
             </dl>

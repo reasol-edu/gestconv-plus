@@ -169,6 +169,25 @@ el manual. Si la aplicación está instalada en una intranet sin salida a intern
 apuntar el icono a una copia propia del manual con la variable `APP_HELP_URL` (ver
 [Variables de entorno](01-instalacion-y-puesta-en-marcha.md#variables-de-entorno-opcionales)).
 
+## Tema claro y oscuro {#tema-claro-y-oscuro}
+
+La aplicación puede verse con colores claros o con un **tema oscuro**, más cómodo de noche o con poca luz y
+que gasta menos batería en pantallas OLED. Se elige en **tus ajustes**, categoría **Visualización**, con el
+ajuste **Tema de la aplicación**:
+
+![El ajuste «Tema de la aplicación» en Mis ajustes, categoría Visualización](img/ajustes/ajustes-tema.png)
+
+- **Según el dispositivo** (por defecto): la aplicación usa el tema que tengas puesto en el sistema operativo o
+  en el navegador, y cambia sola cuando el dispositivo cambia (por ejemplo, al anochecer).
+- **Claro** u **Oscuro**: fija el tema, aunque el dispositivo diga otra cosa.
+
+![El listado de partes con el tema oscuro](img/inicio/tema-oscuro.png)
+
+La elección es **personal** y te acompaña en todos tus dispositivos. Si quien administra la plataforma ha
+bloqueado el valor, el ajuste aparece fijado y no se puede cambiar. Las pantallas sin sesión (el acceso) usan el
+valor de la plataforma. Los **PDF**, los correos y el [modo tablón](11-calendario-actividades-y-tablon.md#modo-tablon)
+no cambian: el tablón tiene su propio ajuste de tema.
+
 ## Uso con teclado y cambios sin guardar
 
 - Al pulsar **Tab** nada más cargar una pantalla aparece el enlace **Saltar al contenido

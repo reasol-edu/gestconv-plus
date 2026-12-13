@@ -98,6 +98,26 @@ in an emulated phone and reports page overflow, controls past the screen edge, a
 signature (needs a disposable DB with the screenshot seed, see `skills/screenshots.md`). It must report 0 overflows and no
 signatures at 320, 360, 390 and 768 px.
 
+## Dark theme and contrast
+
+`assets/styles/dark.css` (imported from `app.css`) implements the dark theme without touching templates: it inverts the
+Tailwind `gray` scale through variables and overrides, class by class, what can't be inverted (`bg-white`, the light tints
+`bg-red-50`/`border-amber-200`…, the dark text on them, and their `hover:`/`focus:`/`has-[:checked]:` variants). It is keyed on
+`data-theme-applied="dark"` on `<html>`, which `public/static/theme.js` writes from the `data-theme` (`system|light|dark`) that
+`ThemeExtension::ui_theme()` renders. Rules to follow:
+
+- **Write templates with the usual Tailwind classes** (`bg-white`, `text-gray-900`, `bg-red-50 text-red-700`…): the dark theme
+  already covers them. A **new light-tint class or state variant** (say `hover:bg-sky-50`) needs its dark counterpart in
+  `dark.css`; an element with a hard-coded colour (inline style, SVG attribute, a `<style>` block) needs its own override.
+- Specificity: the overrides live in `@layer utilities` with `:where(...)` so variants like `hover:bg-gray-50` still beat `bg-white`.
+  Tom Select's stylesheet uses `:root .ts-…` and several templates add `!important` in a `<style>`: beat those with
+  `html:root[...]` (repeating `:root` doesn't work: the minifier deduplicates it).
+- Pages that bring their own theme (the board) override `{% block theme %}` in `base.html.twig`.
+- **Contrast (WCAG 2.1 AA, 4.5:1 text / 3:1 controls).** `forest-600` (buttons with white text, links) and `gray-400` (placeholders,
+  muted text) are set in `@theme` to pass; don't lighten them. Check a change with axe-core against light **and** dark
+  (`SCHEME=dark`) on the key screens; the last audit had 0 violations over 14 screens. Hidden Tom Select `<select>`s and unlabelled
+  filter `<select>`s are handled by `assets/a11y.js`, but a visible label or `aria-label` in the template is better.
+
 ## Non-working days in date pickers
 
 There's no date-picker library: everything is a native `<input type="date">`,

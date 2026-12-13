@@ -2,7 +2,7 @@
 
     <button type="button"
             data-action="dropdown#toggle"
-            aria-label="{{ 'bell.aria'|trans({}, 'notifications') }}"
+            aria-label="{{ this.total > 0 ? 'bell.aria_count'|trans({'%count%': this.total > 99 ? '99+' : this.total}, 'notifications') : 'bell.aria'|trans({}, 'notifications') }}"
             class="relative rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors">
         {{ ux_icon('heroicons:bell', {class: 'h-5 w-5'}) }}
         {% if this.total > 0 %}

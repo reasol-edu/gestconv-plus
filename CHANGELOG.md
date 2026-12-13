@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Calendario personal suscribible.** Cada docente puede activar, desde **Calendario › Suscribirme a mi calendario**, una dirección secreta (`.ics`) para suscribir Google Calendar, Apple Calendar o el calendario del móvil a su agenda de GestConv+: las actividades del centro que ve (generales y de sus grupos) y sus guardias asignadas (desde dos semanas atrás hasta el final del curso), con su hora, lugar y detalles. La suscripción se actualiza sola; la dirección se puede renovar (la anterior deja de valer) o desactivar, y deja de funcionar si la cuenta se desactiva o se pierde el acceso al centro. Migración 095 (tabla `calendar_feed_token`).
+- **Tema oscuro.** Nuevo ajuste **Tema de la aplicación** (Visualización): *Según el dispositivo* (por defecto), *Claro* u *Oscuro*. Cada docente elige el suyo y la plataforma fija el valor por defecto (que también ven las pantallas sin sesión, y que se puede bloquear). El modo tablón conserva su propio tema; los PDF y los correos no cambian. Migración 096.
+
+### Fixed
+
+- **Accesibilidad (WCAG 2.1 AA).** Auditoría con axe-core sobre 14 pantallas en tema claro y oscuro: ahora 0 incumplimientos. El texto blanco sobre el azul de marca (`forest-600`) y los enlaces de ese color pasan de 4,1:1 a 5,2:1 (se oscurecen `forest-600`/`forest-700`); los grises de texto secundario y de marcadores de posición (`gray-400`, 2,5:1 sobre blanco) llegan a 4,8:1; los días de otros meses del calendario y la descripción de los accesos rápidos del inicio se leen mejor. Se nombran los botones de búsqueda y de notificaciones (el nombre accesible incluye ahora el texto visible y el número de avisos), los filtros desplegables sin etiqueta, los campos de fichero de los ajustes, y la lista de cifras de la analítica usa una estructura válida. Un pequeño script (`assets/a11y.js`) marca como ocultos los `<select>` que Tom Select sustituye y da nombre a los filtros que solo lo llevan en su primera opción.
+
+### Changed
+
+- El azul de marca y los grises de texto de la interfaz son un paso más oscuros (ver arriba): se nota poco, pero cambia el aspecto de botones, enlaces y textos atenuados.
+- El pie de las pantallas de acceso toma el año del reloj de la aplicación y el titular de los derechos sale de las traducciones.
+- Un test estático (`NoLiteralTextInTemplatesTest`) impide escribir texto a mano en las plantillas Twig.
+
 ## [1.44.0] - 2026-12-13
 
 ### Added

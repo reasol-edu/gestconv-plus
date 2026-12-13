@@ -17,8 +17,8 @@ use Symfony\Component\Finder\Finder;
  */
 final class NoLiteralTextInTemplatesTest extends TestCase
 {
-    /** Texto que se queda tal cual: abreviaturas de teclas, el nombre de un formato de fichero y ejemplos de formato. */
-    private const array ALLOWED = ['PDF', 'Esc', 'XXXXX-XXXXX', 'https://…'];
+    /** Texto que se queda tal cual: abreviaturas de teclas, el nombre de un formato de fichero, ejemplos de formato y el valor técnico «light» del tema. */
+    private const array ALLOWED = ['PDF', 'Esc', 'XXXXX-XXXXX', 'https://…', 'light'];
 
     private const string TAG = '<[a-zA-Z\/!][^>"\']*(?:"[^"]*"[^>"\']*|\'[^\']*\'[^>"\']*)*>';
 

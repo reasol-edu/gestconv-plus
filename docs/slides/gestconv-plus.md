@@ -1297,6 +1297,22 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 ---
 
 
+## Tu agenda en tu calendario del móvil
+
+- Desde **Calendario › Suscribirme a mi calendario** se activa una
+  **dirección personal y secreta** que se añade a Google Calendar, Apple
+  Calendar o el calendario del móvil como una suscripción.
+- Incluye, con su hora, las **actividades del centro** que ves (generales y
+  de tus grupos) y **tus guardias asignadas**.
+- Se **actualiza sola** cada pocas horas: no hay que volver a suscribirse.
+- La dirección es una llave: quien la tenga ve tu agenda sin iniciar sesión.
+  Si crees que otra persona la tiene, **genera una nueva** (la anterior deja de
+  valer) o **desactívala**.
+
+
+---
+
+
 ## Modo tablón
 
 ![bg right:40% fit](../manual/img/calendario/calendario-tablon.png)
@@ -1426,6 +1442,9 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 - Opcional: **avisos push** (salida abierta más de 30 min, tareas pendientes,
   partes a punto de prescribir) desde **Perfil › Ajustes**, si el servidor tiene
   claves configuradas. En iPhone, solo con la app instalada.
+- **Tema oscuro**: en **Perfil › Ajustes › Visualización** puedes elegir tema
+  *Claro*, *Oscuro* o *Según el dispositivo* (por defecto), que sigue al del
+  sistema.
 
 
 ---

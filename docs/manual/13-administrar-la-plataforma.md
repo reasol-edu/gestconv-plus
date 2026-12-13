@@ -244,6 +244,16 @@ Número de elementos que se muestran en los listados paginados (partes, sancione
 etc.). Es un ajuste exclusivamente personal: cada docente configura el suyo desde su propio
 perfil, y no admite valor global ni de centro.
 
+| Ajuste | Ámbito | Tipo | Opciones | Por defecto |
+|---|---|---|---|---|
+| Tema de la aplicación | Global, docente | Opción | Según el dispositivo, Claro, Oscuro | Según el dispositivo |
+
+Combinación de colores de la aplicación (ver [Tema claro y oscuro](03-usar-la-aplicacion.md#tema-claro-y-oscuro)).
+Cada docente elige el suyo en sus ajustes; el valor global es el que ven quienes no han elegido y las pantallas
+sin sesión (el acceso, la recuperación de contraseña). Se puede **bloquear** el valor global para imponerlo a
+todo el servidor. No tiene valor por centro, y el [modo tablón](11-calendario-actividades-y-tablon.md#modo-tablon)
+conserva su propio tema.
+
 | Ajuste | Ámbito | Tipo | Por defecto |
 |---|---|---|---|
 | Selección rápida de alumnado (formularios de parte y de nota) | Global, centro, docente | Booleano (sí/no) | Activado |

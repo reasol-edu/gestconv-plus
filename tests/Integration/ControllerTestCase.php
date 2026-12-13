@@ -48,6 +48,7 @@ abstract class ControllerTestCase extends WebTestCase
         // [key, type, default, globalScope, centreScope, teacherScope, minValue, maxValue, category, categoryOrder, position, choices]
         $defs = [
             ['page.size',                             SettingType::Integer, '20',   false, false, true,  5,    100,  'settings.category.display', 10, 10, null],
+            ['display.theme',                         SettingType::Choice,  'system', true, false, true, null, null, 'settings.category.display', 10, 40, 'system,light,dark'],
             ['email.notifications',                   SettingType::Boolean, 'true', true,  true,  true,  null, null, 'settings.category.email',   20, 10, null],
             ['board.today_seconds',                    SettingType::Integer, '60',   true,  true,  false, 0,    3600, 'settings.category.board',   30, 5,  null],
             ['board.upcoming_seconds',                 SettingType::Integer, '10',   true,  true,  false, 0,    3600, 'settings.category.board',   30, 10, null],

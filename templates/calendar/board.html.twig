@@ -2,6 +2,9 @@
 
 {% block title %}{{ centreName }} · {{ 'board_title'|trans({}, 'calendar') }} · {{ app_name }}{% endblock %}
 
+{# El tablón tiene su propio tema (ajuste «board.theme», con las variantes `dark:`): no sigue el de quien lo abre. #}
+{% block theme %}light{% endblock %}
+
 {% block body %}
 <div class="fixed inset-0 flex flex-col bg-gray-50 text-gray-900 dark:bg-forest-950 dark:text-white overflow-hidden"
      data-controller="fullscreen board-theme"

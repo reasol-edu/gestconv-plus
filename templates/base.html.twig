@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="es" class="h-full">
+<html lang="es" class="h-full" data-theme="{% block theme %}{{ ui_theme() }}{% endblock %}">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {# Con el tema «system» resuelve claro u oscuro según el dispositivo antes de pintar (sin parpadeo); es un fichero propio, no un script en línea. #}
+        <script src="{{ asset('static/theme.js') }}"></script>
         <title>{% block title %}{{ 'app.welcome'|trans }} · {{ app_name }}{% endblock %}</title>
         <link rel="icon" type="image/png" href="{{ asset('static/favicon-96x96.png') }}" sizes="96x96" />
         <link rel="icon" type="image/svg+xml" href="{{ asset('static/favicon.svg') }}" />

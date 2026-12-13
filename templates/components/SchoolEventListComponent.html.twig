@@ -32,7 +32,7 @@
 
             {% set availableTypes = this.availableTypes %}
             {% if availableTypes is not empty %}
-                <select data-model="norender|typeId"
+                <select data-model="norender|typeId" aria-label="{{ 'school_event.filter.all_types'|trans({}, 'admin') }}"
                         data-action="change->live#action"
                         data-live-action-param="resetPage"
                         class="rounded-lg border border-gray-200 bg-white py-2 pl-3 pr-8 text-sm text-gray-700
@@ -49,7 +49,7 @@
 
             {% set availableGroups = this.availableGroups %}
             {% if availableGroups is not empty %}
-                <select data-model="norender|groupId"
+                <select data-model="norender|groupId" aria-label="{{ 'school_event.filter.all_groups'|trans({}, 'admin') }}"
                         data-action="change->live#action"
                         data-live-action-param="resetPage"
                         class="rounded-lg border border-gray-200 bg-white py-2 pl-3 pr-8 text-sm text-gray-700

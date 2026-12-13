@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Tema oscuro (se activa con data-theme-applied="dark" en <html>; ver ese fichero). */
+@import "./dark.css";
+
 /* Fuente Inter servida localmente (sin depender de Google Fonts): evita una
    petición externa que expondría la IP del profesorado a un tercero y hace
    que la aplicación no dependa de tener salida a internet para verse bien. */
@@ -130,11 +133,18 @@ summary:focus-visible {
     --color-forest-300: #a3bcf9;
     --color-forest-400: #8da9e2;
     --color-forest-500: #7796cb;
-    --color-forest-600: #677dae;
-    --color-forest-700: #576490;
+    /* 600 y 700 se oscurecen un paso respecto a la paleta original (#677dae, #576490) para que el texto blanco de los botones y el
+       texto de los enlaces lleguen a 4,5:1 (WCAG AA): antes el 600 daba 4,1:1 sobre blanco. */
+    --color-forest-600: #566c9e;
+    --color-forest-700: #48557f;
     --color-forest-800: #3e4a6e;
     --color-forest-900: #2b3350;
     --color-forest-950: #1c2238;
+
+    /* Grises de texto secundario y de marcadores de posición: gray-400 (#9ca3af) daba 2,5:1 sobre blanco. Ahora gray-400 llega a 4,8:1
+       y gray-500 se oscurece para seguir distinguiéndose de él. */
+    --color-gray-400: #6b7280;
+    --color-gray-500: #596071;
 }
 
 /* ── TomSelect v2.6.1 base ────────────────────────────────────────────────────

@@ -64,6 +64,35 @@ avanzar o retroceder de día sin volver al calendario:
 Quien puede [publicar actividades](#quien-puede-publicar-actividades) tiene además un botón
 **Añadir actividad** que abre el formulario de alta con la fecha del día ya rellenada.
 
+### Suscribir tu calendario personal {#suscribir-calendario-personal}
+
+Si usas Google Calendar, Apple Calendar o el calendario del móvil, puedes **suscribirlo a tu agenda de
+GestConv+** para ver sin abrir la aplicación qué tienes y cuándo. El botón **Suscribirme a mi calendario**,
+arriba a la derecha del calendario, lleva a la pantalla donde se activa.
+
+![Pantalla de suscripción al calendario, con la dirección personal, el botón para copiarla y abrirla en la aplicación de calendario y los pasos para añadirla](img/calendario/calendario-suscripcion.png)
+
+Tu calendario incluye, con su hora de inicio y de fin:
+
+- las **actividades del centro** que ves en el calendario: las generales y las de los grupos que tienes
+  (con su lugar, el departamento que la organiza, quién la coordina y los grupos a los que va dirigida);
+- tus **guardias asignadas**, desde dos semanas atrás hasta el final del curso, con el tramo, los minutos,
+  si es de refuerzo y a quién sustituyes cuando la guardia cubre la clase de un docente ausente.
+
+Cómo se usa:
+
+1. Pulsa **Activar mi calendario**. Se crea una dirección propia, larga y secreta.
+2. **Cópiala** y añádela a tu aplicación de calendario como una suscripción por dirección (en la propia
+   pantalla tienes los pasos para Google Calendar, Apple Calendar, iPhone y Android). En un móvil o un Mac,
+   el botón **Abrir en mi aplicación de calendario** lo hace de un toque.
+3. La aplicación de calendario **actualiza sola** la suscripción cada pocas horas (Google puede tardar hasta
+   un día), de modo que un cambio reciente puede no verse enseguida. No hace falta volver a suscribirse.
+
+**La dirección es una llave:** quien la tenga puede ver tu agenda sin iniciar sesión, así que no la compartas.
+Si crees que otra persona la tiene, **Generar una dirección nueva** deja de valer la anterior (tendrás que
+suscribirte de nuevo con la nueva). **Desactivar** borra la dirección sin más. La dirección deja de funcionar
+sola si tu cuenta se desactiva o dejas de tener acceso al centro, y cada centro en el que das clase tiene la suya.
+
 ## Actividades de centro {#actividades-de-centro}
 
 Una **actividad de centro** es un aviso puntual con fecha y horario propios — una charla, una

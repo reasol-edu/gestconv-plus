@@ -65,6 +65,11 @@ settings.key.page_size.description: 'Número de elementos que se muestran en los
 settings.key.display_quick_student_selection.label: 'Selección rápida de alumnado'
 settings.key.display_quick_student_selection.description: 'Muestra, bajo el buscador de los formularios de parte y de nota, botones con los grupos para marcar a los estudiantes con pocos toques (pensado para el móvil). Desactivada, solo queda el buscador.'
 
+settings.key.display_theme.label: 'Tema de la aplicación'
+settings.key.display_theme.description: 'Combinación de colores de la aplicación: clara, oscura, o según la preferencia del dispositivo (la que tengas en el sistema operativo o el navegador). Cada persona elige la suya; el valor de la plataforma es el que ven quienes no han elegido y las pantallas sin sesión. El modo tablón tiene su propio tema.'
+settings.key.display_theme.choice.system: 'Según el dispositivo'
+settings.key.display_theme.choice.light: 'Claro'
+settings.key.display_theme.choice.dark: 'Oscuro'
 settings.key.display_draft_retention_hours.label: 'Caducidad de los borradores de partes (horas)'
 settings.key.display_draft_retention_hours.description: 'Horas que se conserva en el dispositivo el borrador de un parte sin enviar (0-168). Pasado ese tiempo se elimina solo, al abrir cualquier pantalla de la aplicación. Un valor de 0 desactiva los borradores: no se guarda nada. El borrador contiene datos del alumnado y solo vive en el dispositivo de quien lo escribe, nunca en el servidor.'
 

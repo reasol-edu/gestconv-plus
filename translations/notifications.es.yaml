@@ -1,5 +1,6 @@
 bell:
     aria: 'Notificaciones'
+    aria_count: 'Notificaciones: %count% pendientes'
     title: 'Tareas pendientes'
     empty: 'No tienes tareas pendientes'
     view_all: 'Ver todas en el panel'
