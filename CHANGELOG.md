@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Importar de Séneca el XML de horarios.** Nueva pantalla **Importar de Séneca** (en Oferta formativa, Tramos horarios y Ubicaciones) que lee la «Exportación de horarios» en XML y, con vista previa y casillas, trae los **tramos horarios** (a elegir jornada, tramos y días de lunes a viernes), los **cursos con sus unidades como grupos** y las **dependencias como ubicaciones** (en una categoría existente o nueva; los aseos, almacenes e instalaciones vienen sin marcar). Lo que ya existe no se duplica ni se modifica y nunca se borra nada. El fichero no trae el horario de cada docente.
+
 ## [1.45.0] - 2026-12-13
 
 ### Added

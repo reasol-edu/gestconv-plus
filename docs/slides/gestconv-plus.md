@@ -674,6 +674,9 @@ el centro**, no solo de sus propios grupos:
 - La **oferta formativa** se **exporta e importa en JSON** para pasarla al
   curso nuevo o a otro centro, eligiendo qué importar y si se **sustituye o se
   ignora** lo existente.
+- Del **XML de horarios de Séneca** se traen los **tramos horarios**, los
+  **cursos con sus grupos** y las **ubicaciones**, marcando con casillas qué
+  entra; lo que ya existe no se duplica.
 
 
 ---

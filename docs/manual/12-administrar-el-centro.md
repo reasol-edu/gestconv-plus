@@ -190,7 +190,10 @@ editor muestra un tablero de cinco columnas, una por día lectivo de lunes a vie
 Al igual que los catálogos del centro, los tramos horarios se pueden **exportar** e **importar en
 JSON** para copiar la configuración entre centros, con la opción de vaciar los tramos existentes
 antes de importar. El fichero lleva también los puestos habilitados en cada tramo (por nombre): al
-importarlo en otro curso o centro se habilitan los que existan con ese nombre.
+importarlo en otro curso o centro se habilitan los que existan con ese nombre. También se pueden
+traer de la **exportación de horarios de Séneca** (botón **Importar de Séneca**), eligiendo jornada,
+tramos y días; ver [Traer tramos, cursos y ubicaciones del XML de horarios de
+Séneca](02-preparar-el-curso-academico.md#traer-tramos-cursos-y-ubicaciones-del-xml-de-horarios-de-seneca).
 
 El botón **Generar PDF** descarga un informe apaisado de una sola tabla: una fila por cada
 combinación de hora de inicio y fin que exista en la semana, con una columna por día de lunes a

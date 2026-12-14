@@ -185,6 +185,39 @@ El último paso es opcional: registrar qué profesorado da clase en cada grupo, 
     Con el perfil de Dirección: **Personal › Personal del centro › Materia y grupos ›
     Unidad: Cualquiera › Exportar datos** (formato CSV).
 
+## Traer tramos, cursos y ubicaciones del XML de horarios de Séneca
+
+Si el centro genera los horarios en Séneca, su **exportación de horarios en XML** ahorra teclear tres
+catálogos: los **tramos horarios**, los **cursos con sus grupos** (las unidades) y las
+**ubicaciones** (las dependencias: aulas, laboratorios, gimnasio…). Se importa desde
+**Centro educativo › Importar de Séneca** (el mismo botón está en las pantallas de Oferta formativa,
+Tramos horarios y Ubicaciones) y solo está disponible en el curso activo.
+
+El fichero **no trae el horario de cada docente** (quién da qué y cuándo), ni el alumnado, ni el
+profesorado con su usuario IdEA: para eso están las otras importaciones.
+
+1. Sube el fichero XML y pulsa **Ver contenido**.
+2. La vista previa tiene tres bloques, cada uno con sus casillas, un contador de lo marcado y los
+   botones **Todo** y **Nada**. Si no quieres importar un bloque, déjalo entero sin marcar.
+    - **Tramos horarios.** Elige la **jornada** (el fichero suele traer la de los días previos al
+      inicio de las clases y la del curso normal, marcada por defecto), los **tramos** de esa jornada
+      y los **días de la semana** (de lunes a viernes) en que se crean.
+    - **Cursos y grupos.** Cada curso con sus unidades como grupos. Marcar un curso marca sus
+      grupos, y marcar un grupo marca también su curso.
+    - **Ubicaciones.** Las dependencias se guardan en una categoría existente o en una nueva, con
+      el nombre que escribas. Vienen sin marcar los aseos, almacenes e instalaciones, que rara vez
+      son el lugar de unos hechos.
+3. Lo que ya existe (mismo nombre, o el mismo tramo en el mismo día) aparece con la etiqueta
+   **Ya existe** y no se duplica ni se modifica. **Nunca se borra nada.**
+4. Pulsa **Importar lo seleccionado**: un mensaje resume cuántos tramos, cursos, grupos y
+   ubicaciones se han creado.
+
+![Vista previa de la importación del XML de horarios de Séneca](img/centro/centro-importar-seneca.png)
+
+!!! info "Cómo exportar el fichero desde Séneca"
+    En el módulo de **Horarios** (perfil de Dirección o jefatura de estudios), opción de
+    **Exportación de horarios** a XML.
+
 ## La oferta formativa a mano
 
 Si se prefiere no usar la importación (o hay que hacer retoques después), la oferta formativa

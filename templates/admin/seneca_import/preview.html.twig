@@ -1,0 +1,239 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'seneca_import.preview_title'|trans({}, 'admin') }} · {{ centre.name }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{% set statusClass = {new: 'bg-forest-50 text-forest-700 border-forest-200', exists: 'bg-amber-50 text-amber-800 border-amber-200'} %}
+{% set checkbox = 'rounded border-gray-300 text-forest-600 focus:ring-forest-500' %}
+{% set optionCard = 'flex items-start gap-3 rounded-xl border border-gray-200 px-3 py-2.5 cursor-pointer hover:border-gray-300 has-[:checked]:border-forest-400 has-[:checked]:bg-forest-50 transition-colors' %}
+<div class="px-4 sm:px-6 py-8 max-w-4xl mx-auto space-y-6">
+
+    <div>
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-1 flex-wrap">
+            {% include 'components/_breadcrumb_home.html.twig' %}
+            <a href="{{ path('app_centre_index', {centreId: centre.id}) }}" class="hover:text-forest-600 transition-colors">{{ 'educational_centre'|trans({}, 'navigation') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ 'seneca_import.preview_title'|trans({}, 'admin') }}</h1>
+        <p class="mt-1 text-sm text-gray-500">
+            {{ 'seneca_import.target'|trans({'%year%': year.name}, 'admin') }}
+            {% if file.year and file.start and file.end %}
+                · {{ 'seneca_import.source'|trans({'%year%': file.year, '%start%': file.start|date('d/m/Y'), '%end%': file.end|date('d/m/Y')}, 'admin') }}
+            {% endif %}
+        </p>
+        <p class="mt-1 text-sm text-gray-500">{{ 'seneca_import.preview_help'|trans({}, 'admin') }}</p>
+    </div>
+
+    <form method="post" action="{{ path('app_centre_seneca_import_confirm', {centreId: centre.id}) }}" class="space-y-6"
+          data-controller="seneca-import">
+        <input type="hidden" name="_token" value="{{ csrf_token('import_seneca_confirm') }}">
+        <input type="hidden" name="import_id" value="{{ importId }}">
+
+        {# ── Tramos horarios ──────────────────────────────────────────────────── #}
+        <section class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 sm:px-6 py-4">
+                <div class="min-w-0">
+                    <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900">
+                        {{ ux_icon('heroicons:clock', {class: 'h-5 w-5 text-forest-600 shrink-0'}) }}
+                        {{ 'seneca_import.slots.title'|trans({}, 'admin') }}
+                    </h2>
+                    <p class="text-sm text-gray-500">{{ 'seneca_import.slots.help'|trans({}, 'admin') }}</p>
+                </div>
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="text-xs text-gray-500" data-seneca-import-target="count" data-section="slots" data-template="{{ 'seneca_import.selected'|trans({}, 'admin') }}"></span>
+                    <button type="button" data-action="seneca-import#all" data-seneca-import-section-param="slots" class="font-medium text-forest-700 hover:text-forest-800">{{ 'seneca_import.select_all'|trans({}, 'admin') }}</button>
+                    <button type="button" data-action="seneca-import#none" data-seneca-import-section-param="slots" class="font-medium text-gray-500 hover:text-gray-700">{{ 'seneca_import.select_none'|trans({}, 'admin') }}</button>
+                </div>
+            </div>
+
+            {% if file.shifts is empty %}
+                <p class="px-4 sm:px-6 py-5 text-sm text-gray-500">{{ 'seneca_import.slots.none'|trans({}, 'admin') }}</p>
+            {% else %}
+                <div class="px-4 sm:px-6 py-5 space-y-5">
+                    {% if file.shifts|length > 1 %}
+                        <fieldset>
+                            <legend class="text-sm font-medium text-gray-700">{{ 'seneca_import.slots.shift'|trans({}, 'admin') }}</legend>
+                            <p class="text-xs text-gray-500">{{ 'seneca_import.slots.shift_help'|trans({}, 'admin') }}</p>
+                            <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                {% for shift in file.shifts %}
+                                    <twig:Form:RadioCard name="shift" :value="loop.index0" :checked="loop.index0 == file.defaultShift"
+                                        label="{{ shift.name }}"
+                                        help="{{ shift.start and shift.end ? 'seneca_import.slots.shift_dates'|trans({'%start%': shift.start|date('d/m/Y'), '%end%': shift.end|date('d/m/Y'), '%count%': shift.slots|length}, 'admin') : '' }}"
+                                        data-action="seneca-import#shift" />
+                                {% endfor %}
+                            </div>
+                        </fieldset>
+                    {% else %}
+                        <input type="hidden" name="shift" value="0">
+                    {% endif %}
+
+                    <div>
+                        <p class="text-sm font-medium text-gray-700">{{ 'seneca_import.slots.days'|trans({}, 'admin') }}</p>
+                        <p class="text-xs text-gray-500">{{ 'seneca_import.slots.days_help'|trans({}, 'admin') }}</p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            {% for day in 0..4 %}
+                                <label class="{{ optionCard }} items-center">
+                                    <input type="checkbox" name="days[]" value="{{ day }}" checked class="{{ checkbox }}">
+                                    <span class="text-sm font-medium text-gray-700">{{ ('weekday.' ~ (day + 1))|trans({}, 'calendar') }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    {% for shift in file.shifts %}
+                        {% set si = loop.index0 %}
+                        <div data-seneca-import-target="shiftPanel" data-shift="{{ si }}" data-section="slots" {{ si != file.defaultShift ? 'hidden' }}>
+                            <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                {% for slot in shift.slots %}
+                                    {% set existing = preview.shifts[si][loop.index0] %}
+                                    <li>
+                                        <label class="{{ optionCard }} items-center">
+                                            <input type="checkbox" name="slots[{{ si }}][]" value="{{ loop.index0 }}" {{ existing < 5 ? 'checked' }}
+                                                   data-action="seneca-import#refresh" class="{{ checkbox }}">
+                                            <span class="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                                                <span class="text-sm font-medium text-gray-900">{{ slot.name }}</span>
+                                                <span class="text-sm tabular-nums text-gray-600">{{ slot.start }} – {{ slot.end }}</span>
+                                                {% if existing >= 5 %}
+                                                    <span class="rounded-full border px-2 py-0.5 text-xs font-medium {{ statusClass.exists }}">{{ 'seneca_import.status.exists'|trans({}, 'admin') }}</span>
+                                                {% elseif existing > 0 %}
+                                                    <span class="rounded-full border px-2 py-0.5 text-xs font-medium {{ statusClass.exists }}">{{ 'seneca_import.status.partial'|trans({'%count%': existing}, 'admin') }}</span>
+                                                {% endif %}
+                                            </span>
+                                        </label>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+
+        {# ── Cursos y grupos ──────────────────────────────────────────────────── #}
+        <section class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden" data-section="courses">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 sm:px-6 py-4">
+                <div class="min-w-0">
+                    <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900">
+                        {{ ux_icon('heroicons:academic-cap', {class: 'h-5 w-5 text-forest-600 shrink-0'}) }}
+                        {{ 'seneca_import.courses.title'|trans({}, 'admin') }}
+                    </h2>
+                    <p class="text-sm text-gray-500">{{ 'seneca_import.courses.help'|trans({}, 'admin') }}</p>
+                </div>
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="text-xs text-gray-500" data-seneca-import-target="count" data-section="courses" data-template="{{ 'seneca_import.selected_groups'|trans({}, 'admin') }}"></span>
+                    <button type="button" data-action="seneca-import#all" data-seneca-import-section-param="courses" class="font-medium text-forest-700 hover:text-forest-800">{{ 'seneca_import.select_all'|trans({}, 'admin') }}</button>
+                    <button type="button" data-action="seneca-import#none" data-seneca-import-section-param="courses" class="font-medium text-gray-500 hover:text-gray-700">{{ 'seneca_import.select_none'|trans({}, 'admin') }}</button>
+                </div>
+            </div>
+
+            {% if file.courses is empty %}
+                <p class="px-4 sm:px-6 py-5 text-sm text-gray-500">{{ 'seneca_import.courses.none'|trans({}, 'admin') }}</p>
+            {% else %}
+                <ul class="divide-y divide-gray-100">
+                    {% for course in file.courses %}
+                        {% set ci = loop.index0 %}
+                        {% set coursePreview = preview.courses[ci] %}
+                        {% set hasNewGroup = 'new' in coursePreview.groups %}
+                        <li class="px-4 sm:px-6 py-4">
+                            <label class="flex flex-wrap items-center gap-x-3 gap-y-1 cursor-pointer">
+                                <input type="checkbox" name="courses[]" value="{{ ci }}" {{ coursePreview.status == 'new' or hasNewGroup ? 'checked' }}
+                                       data-kind="course" data-course="{{ ci }}" data-action="seneca-import#courseToggled" class="{{ checkbox }}">
+                                <span class="font-semibold text-gray-900 break-words">{{ course.name }}</span>
+                                <span class="rounded-full border px-2 py-0.5 text-xs font-medium {{ statusClass[coursePreview.status] }}">{{ ('seneca_import.status.' ~ coursePreview.status)|trans({}, 'admin') }}</span>
+                            </label>
+
+                            <ul class="mt-3 ml-0 sm:ml-7 flex flex-wrap gap-2">
+                                {% for group in course.groups %}
+                                    {% set groupStatus = coursePreview.groups[loop.index0] %}
+                                    <li>
+                                        <label class="{{ optionCard }} items-center">
+                                            <input type="checkbox" name="groups[{{ ci }}][]" value="{{ loop.index0 }}" {{ groupStatus == 'new' ? 'checked' }}
+                                                   data-kind="group" data-course="{{ ci }}" data-action="seneca-import#groupToggled" class="{{ checkbox }}">
+                                            <span class="text-sm font-medium text-gray-900">{{ group }}</span>
+                                            {% if groupStatus == 'exists' %}
+                                                <span class="rounded-full border px-2 py-0.5 text-xs font-medium {{ statusClass.exists }}">{{ 'seneca_import.status.exists'|trans({}, 'admin') }}</span>
+                                            {% endif %}
+                                        </label>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+
+        {# ── Dependencias ─────────────────────────────────────────────────────── #}
+        <section class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden" data-section="locations">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 sm:px-6 py-4">
+                <div class="min-w-0">
+                    <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900">
+                        {{ ux_icon('heroicons:map-pin', {class: 'h-5 w-5 text-forest-600 shrink-0'}) }}
+                        {{ 'seneca_import.locations.title'|trans({}, 'admin') }}
+                    </h2>
+                    <p class="text-sm text-gray-500">{{ 'seneca_import.locations.help'|trans({}, 'admin') }}</p>
+                </div>
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="text-xs text-gray-500" data-seneca-import-target="count" data-section="locations" data-template="{{ 'seneca_import.selected'|trans({}, 'admin') }}"></span>
+                    <button type="button" data-action="seneca-import#all" data-seneca-import-section-param="locations" class="font-medium text-forest-700 hover:text-forest-800">{{ 'seneca_import.select_all'|trans({}, 'admin') }}</button>
+                    <button type="button" data-action="seneca-import#none" data-seneca-import-section-param="locations" class="font-medium text-gray-500 hover:text-gray-700">{{ 'seneca_import.select_none'|trans({}, 'admin') }}</button>
+                </div>
+            </div>
+
+            {% if file.locations is empty %}
+                <p class="px-4 sm:px-6 py-5 text-sm text-gray-500">{{ 'seneca_import.locations.none'|trans({}, 'admin') }}</p>
+            {% else %}
+                <div class="px-4 sm:px-6 py-5 space-y-5">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="location_category" class="block text-sm font-medium text-gray-700">{{ 'seneca_import.locations.category'|trans({}, 'admin') }}</label>
+                            <select id="location_category" name="location_category"
+                                    class="mt-1 block w-full rounded-xl border-gray-300 text-sm shadow-xs focus:border-forest-500 focus:ring-forest-500">
+                                <option value="new">{{ 'seneca_import.locations.category_new'|trans({}, 'admin') }}</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="new_category_name" class="block text-sm font-medium text-gray-700">{{ 'seneca_import.locations.category_name'|trans({}, 'admin') }}</label>
+                            <input type="text" id="new_category_name" name="new_category_name" maxlength="200"
+                                   value="{{ 'seneca_import.locations.default_category'|trans({}, 'admin') }}"
+                                   class="mt-1 block w-full rounded-xl border-gray-300 text-sm shadow-xs focus:border-forest-500 focus:ring-forest-500">
+                            <p class="mt-1 text-xs text-gray-500">{{ 'seneca_import.locations.category_name_help'|trans({}, 'admin') }}</p>
+                        </div>
+                    </div>
+
+                    <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {% for location in file.locations %}
+                            {% set exists = preview.locations[loop.index0] == 'exists' %}
+                            <li>
+                                <label class="{{ optionCard }} items-center">
+                                    <input type="checkbox" name="locations[]" value="{{ loop.index0 }}" {{ not exists and location.suggested ? 'checked' }}
+                                           data-action="seneca-import#refresh" class="{{ checkbox }}">
+                                    <span class="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                                        <span class="text-sm text-gray-900 break-words">{{ location.name }}</span>
+                                        {% if exists %}
+                                            <span class="rounded-full border px-2 py-0.5 text-xs font-medium {{ statusClass.exists }}">{{ 'seneca_import.status.exists'|trans({}, 'admin') }}</span>
+                                        {% endif %}
+                                    </span>
+                                </label>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </section>
+
+        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <a href="{{ path('app_centre_seneca_import', {centreId: centre.id}) }}" class="text-center text-sm text-gray-500 hover:text-gray-700 transition-colors">{{ 'seneca_import.cancel'|trans({}, 'admin') }}</a>
+            <button type="submit"
+                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-700 transition-colors shadow-xs sm:w-auto">
+                {{ ux_icon('heroicons:check', {class: 'h-4 w-4'}) }}
+                {{ 'seneca_import.confirm_button'|trans({}, 'admin') }}
+            </button>
+        </div>
+    </form>
+
+</div>
+{% endblock %}
