@@ -26,7 +26,9 @@ env:
   # en Windows y macOS); mantiene el PHP 8.5.12 y publica los cuatro binarios que empaquetamos.
   # La 1.13.5 es otra versión de seguridad (17 vulnerabilidades de FrankenPHP, entre ellas una de gravedad alta que
   # permitía ejecutar como PHP un fichero subido, y Caddy 2.11.9); mantiene el PHP 8.5.12 y publica los mismos cuatro binarios.
-  FRANKENPHP_VERSION: "1.13.5"
+  # La 1.13.6 lleva el PHP 8.5.13, con los parches de seguridad de PHP del 19 de noviembre de 2026 (el más grave, crítico). La
+  # 1.14 pasa a PHP 8.6 y corrige más vulnerabilidades, pero la aplicación aún no se prueba con PHP 8.6.
+  FRANKENPHP_VERSION: "1.13.6"
   # Solo para compilar la aplicación (composer, assets); el PHP que ejecuta la app es el del binario.
   PHP_VERSION: "8.4"
 
