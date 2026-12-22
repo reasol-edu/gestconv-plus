@@ -2,7 +2,7 @@
    Variables: prefix (id de los campos), legend (qué fecha se filtra), dateFrom, dateTo. #}
 <div id="{{ prefix }}-dates" role="group" aria-label="{{ legend }}" class="flex w-full flex-wrap items-end gap-3">
     {% for prop, label in {dateFrom: 'incident.filter.date_from', dateTo: 'incident.filter.date_to'} %}
-        <div class="min-w-0 flex-1 sm:flex-none">
+        <div class="min-w-[8.5rem] flex-1 sm:flex-none">
             <label for="{{ prefix }}-{{ prop }}" class="mb-1 block text-xs font-medium text-gray-500">{{ label|trans({}, 'admin') }}</label>
             <input type="date" id="{{ prefix }}-{{ prop }}"
                    data-model="norender|{{ prop }}"

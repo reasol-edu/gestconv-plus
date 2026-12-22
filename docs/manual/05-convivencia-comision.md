@@ -36,6 +36,8 @@ El listado muestra las sanciones accesibles para el docente, con paginación y e
   «3/6») para las sanciones que las tienen; vacía si la sanción no tiene ninguna. La fila se
   resalta sutilmente mientras queden tareas pendientes.
 
+![Filtro por fechas desplegado en el listado de sanciones, con el plazo «Última semana»](img/sanciones/sanciones-filtro-fechas.png)
+
 En pantallas pequeñas, cada fila se muestra como una tarjeta con las etiquetas de campo visibles.
 
 ## Registrar una sanción {#registrar-una-sancion}

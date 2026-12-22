@@ -121,6 +121,8 @@ filtros disponibles son:
 El filtro por fechas está oculto de entrada. Al pulsar **Quitar filtro de fechas** se oculta de nuevo y
 **deja de aplicarse**: el listado y la exportación a Excel vuelven a incluir todas las fechas.
 
+![Filtro por fechas desplegado en el listado de partes, con el plazo «Última semana»](img/partes/partes-filtro-fechas.png)
+
 Cada fila muestra, junto a las conductas, una pastilla con el estado de notificación a la familia
 (**Notificado** en verde, o **Pendiente de notificar** en ámbar con enlace directo para registrar
 la comunicación si tienes permiso) y, si corresponde, otra pastilla **No sancionable** para los
