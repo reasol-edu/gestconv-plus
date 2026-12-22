@@ -13,6 +13,7 @@ use App\Repository\IncidentReportRepository;
 use App\Service\AppSettings;
 use App\Service\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -23,6 +24,7 @@ class IncidentReportListComponent extends AbstractController
 {
     use DefaultActionTrait;
     use PaginatedListTrait;
+    use DateRangeFilterTrait;
 
     #[LiveProp]
     public EducationalCentre $centre;
@@ -36,12 +38,6 @@ class IncidentReportListComponent extends AbstractController
     #[LiveProp(writable: true, url: true)]
     public string $groupId = '';
 
-    #[LiveProp(writable: true, url: true)]
-    public string $dateFrom = '';
-
-    #[LiveProp(writable: true, url: true)]
-    public string $dateTo = '';
-
     /** '' = all, '1' = only serious, '0' = only non-serious */
     #[LiveProp(writable: true, url: true)]
     public string $serious = '';
@@ -54,6 +50,7 @@ class IncidentReportListComponent extends AbstractController
         private readonly IncidentReportRepository $reports,
         private readonly AppSettings $appSettings,
         private readonly TenantContext $tenantContext,
+        private readonly ClockInterface $clock,
     ) {}
 
     public function mount(EducationalCentre $centre): void
@@ -118,8 +115,7 @@ class IncidentReportListComponent extends AbstractController
         return $this->search !== ''
             || $this->ownOnly
             || $this->groupId !== ''
-            || $this->dateFrom !== ''
-            || $this->dateTo !== ''
+            || $this->hasDateFilter()
             || $this->serious !== ''
             || $this->expelled !== '';
     }

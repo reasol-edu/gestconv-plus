@@ -126,6 +126,8 @@ class ListExportController extends AbstractController
             'pendingOnly'       => $request->query->getBoolean('pendingOnly'),
             'pendingTasksOnly'  => $request->query->getBoolean('pendingTasksOnly'),
             'pendingSenecaOnly' => $request->query->getBoolean('pendingSenecaOnly'),
+            'dateFrom'          => $request->query->getString('dateFrom'),
+            'dateTo'            => $request->query->getString('dateTo'),
         ])->getResult();
 
         $taskCounts = $this->sanctionTasks->findCompletionCountsBySanctions($found);

@@ -146,7 +146,8 @@ La página en la que estabas no se guarda: el listado vuelve a empezar por la pr
 Los listados de **partes**, **sanciones**, **notas**, **historial de notificaciones** y **Mi tutoría**
 tienen, en su barra de filtros, el botón **Exportar a Excel**. Descarga una hoja de cálculo con **todas las
 filas del listado tal como lo tienes filtrado** (no solo la página que ves): si has buscado un nombre o has
-marcado «Pendientes de notificar», la hoja contiene justo eso.
+marcado «Pendientes de notificar», la hoja contiene justo eso. En los partes y las sanciones, **Filtrar por
+fechas** permite exportar solo un periodo (el último mes, por ejemplo).
 
 ![Listado de partes con el botón Exportar a Excel en la barra de filtros](img/partes/partes-listado.png)
 

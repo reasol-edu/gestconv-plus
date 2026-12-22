@@ -1,0 +1,28 @@
+{# Panel del filtro por fechas de un listado (DateRangeFilterTrait). Va dentro de la barra de filtros y ocupa su propia fila.
+   Variables: prefix (id de los campos), legend (qué fecha se filtra), dateFrom, dateTo. #}
+<div id="{{ prefix }}-dates" role="group" aria-label="{{ legend }}" class="flex w-full flex-wrap items-end gap-3">
+    {% for prop, label in {dateFrom: 'incident.filter.date_from', dateTo: 'incident.filter.date_to'} %}
+        <div class="min-w-0 flex-1 sm:flex-none">
+            <label for="{{ prefix }}-{{ prop }}" class="mb-1 block text-xs font-medium text-gray-500">{{ label|trans({}, 'admin') }}</label>
+            <input type="date" id="{{ prefix }}-{{ prop }}"
+                   data-model="norender|{{ prop }}"
+                   data-action="change->live#action"
+                   data-live-action-param="resetPage"
+                   value="{{ prop == 'dateFrom' ? dateFrom : dateTo }}"
+                   class="w-full min-w-0 rounded-lg border border-gray-200 bg-white py-2 px-3 text-sm text-gray-700
+                          focus:border-forest-500 focus:outline-none focus:ring-3 focus:ring-forest-500/20 transition-colors">
+        </div>
+    {% endfor %}
+
+    <div class="flex flex-wrap gap-1.5">
+        {% for range in ['last_week', 'last_month', 'last_three_months', 'last_six_months', 'last_year', 'whole_year'] %}
+            <button type="button" data-action="live#action" data-live-action-param="quickRange" data-live-range-param="{{ range }}"
+                    class="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600
+                           hover:bg-forest-50 hover:border-forest-200 hover:text-forest-700 transition-colors">
+                {{ ('group_stats.quick_range.' ~ range)|trans({}, 'admin') }}
+            </button>
+        {% endfor %}
+    </div>
+
+    <p class="w-full text-xs text-gray-500">{{ legend }}</p>
+</div>

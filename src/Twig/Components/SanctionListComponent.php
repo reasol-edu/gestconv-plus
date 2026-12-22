@@ -13,6 +13,7 @@ use App\Repository\SanctionTaskRepository;
 use App\Service\AppSettings;
 use App\Service\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -23,6 +24,7 @@ class SanctionListComponent extends AbstractController
 {
     use DefaultActionTrait;
     use PaginatedListTrait;
+    use DateRangeFilterTrait;
 
     #[LiveProp]
     public EducationalCentre $centre;
@@ -50,6 +52,7 @@ class SanctionListComponent extends AbstractController
         private readonly SanctionTaskRepository $sanctionTasks,
         private readonly AppSettings $appSettings,
         private readonly TenantContext $tenantContext,
+        private readonly ClockInterface $clock,
     ) {}
 
     public function mount(EducationalCentre $centre): void
@@ -83,6 +86,8 @@ class SanctionListComponent extends AbstractController
             'pendingOnly'      => $this->pendingOnly,
             'pendingTasksOnly' => $this->pendingTasksOnly,
             'pendingSenecaOnly' => $this->pendingSenecaOnly,
+            'dateFrom'         => $this->dateFrom,
+            'dateTo'           => $this->dateTo,
         ]));
     }
 
@@ -102,7 +107,7 @@ class SanctionListComponent extends AbstractController
 
     public function hasActiveFilters(): bool
     {
-        return $this->search !== '' || $this->effectiveToday || $this->pendingOnly || $this->pendingTasksOnly || $this->pendingSenecaOnly;
+        return $this->search !== '' || $this->effectiveToday || $this->pendingOnly || $this->pendingTasksOnly || $this->pendingSenecaOnly || $this->hasDateFilter();
     }
 
     #[LiveAction]

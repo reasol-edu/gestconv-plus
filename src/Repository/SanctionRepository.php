@@ -29,6 +29,7 @@ use Symfony\Component\Clock\ClockInterface;
 class SanctionRepository extends ServiceEntityRepository
 {
     use ConductVisibilityTrait;
+    use DateRangeFilterTrait;
 
     public function __construct(
         ManagerRegistry $registry,
@@ -145,6 +146,8 @@ class SanctionRepository extends ServiceEntityRepository
      *   pendingOnly    bool   — only sanctions without a successful communication
      *   pendingTasksOnly bool — only sanctions with at least one incomplete sanction task
      *   pendingSenecaOnly bool — only sanctions not yet registered in Séneca (flag unset or false)
+     *   dateFrom       string — Y-m-d lower bound of the creation date
+     *   dateTo         string — Y-m-d upper bound of the creation date (whole day included)
      *
      * Each academic year is sealed off from the others: results are always restricted to $year.
      *
@@ -212,6 +215,8 @@ class SanctionRepository extends ServiceEntityRepository
         if (($filters['pendingSenecaOnly'] ?? false) === true) {
             $qb->andWhere('s.registeredInSeneca IS NULL OR s.registeredInSeneca = false');
         }
+
+        $this->restrictToDates($qb, 's.createdAt', $filters);
 
         return $qb->getQuery();
     }

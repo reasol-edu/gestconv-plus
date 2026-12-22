@@ -116,7 +116,10 @@ filtros disponibles son:
 | Solo mis partes | Alterna entre ver solo los propios o todos los accesibles |
 | Gravedad | Solo partes con conductas graves, solo contrarias, o todos |
 | Expulsión | Solo partes con expulsión del aula |
-| Rango de fechas | Filtra por fecha del suceso (desde / hasta) |
+| Filtrar por fechas | Muestra los campos **Desde** y **Hasta** (fecha del suceso) y unos plazos predefinidos: última semana, último mes, últimos tres o seis meses, último año y todo el curso |
+
+El filtro por fechas está oculto de entrada. Al pulsar **Quitar filtro de fechas** se oculta de nuevo y
+**deja de aplicarse**: el listado y la exportación a Excel vuelven a incluir todas las fechas.
 
 Cada fila muestra, junto a las conductas, una pastilla con el estado de notificación a la familia
 (**Notificado** en verde, o **Pendiente de notificar** en ámbar con enlace directo para registrar

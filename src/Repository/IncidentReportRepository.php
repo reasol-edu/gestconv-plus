@@ -23,6 +23,7 @@ use Symfony\Component\Clock\ClockInterface;
 class IncidentReportRepository extends ServiceEntityRepository
 {
     use ConductVisibilityTrait;
+    use DateRangeFilterTrait;
 
     public function __construct(
         ManagerRegistry $registry,
@@ -157,29 +158,7 @@ class IncidentReportRepository extends ServiceEntityRepository
                ->setParameter('studentId', $studentId, 'uuid');
         }
 
-        // dateFrom
-        $dateFrom = $filters['dateFrom'] ?? '';
-        if (is_string($dateFrom) && $dateFrom !== '') {
-            try {
-                $from = new \DateTimeImmutable($dateFrom);
-                $qb->andWhere('r.occurredAt >= :dateFrom')
-                   ->setParameter('dateFrom', $from->setTime(0, 0, 0));
-            } catch (\Exception) {
-                // ignore invalid date
-            }
-        }
-
-        // dateTo
-        $dateTo = $filters['dateTo'] ?? '';
-        if (is_string($dateTo) && $dateTo !== '') {
-            try {
-                $to = new \DateTimeImmutable($dateTo);
-                $qb->andWhere('r.occurredAt <= :dateTo')
-                   ->setParameter('dateTo', $to->setTime(23, 59, 59));
-            } catch (\Exception) {
-                // ignore invalid date
-            }
-        }
+        $this->restrictToDates($qb, 'r.occurredAt', $filters);
 
         // serious
         $serious = $filters['serious'] ?? null;

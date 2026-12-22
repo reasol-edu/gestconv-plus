@@ -1,0 +1,8 @@
+{# Botón que muestra u oculta el filtro por fechas de un listado (DateRangeFilterTrait). Variables: prefix, datesOpen. #}
+<button type="button" data-action="live#action" data-live-action-param="toggleDates"
+        aria-expanded="{{ datesOpen ? 'true' : 'false' }}"{% if datesOpen %} aria-controls="{{ prefix }}-dates"{% endif %}
+        class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors shrink-0 grow justify-center sm:grow-0
+               {{ datesOpen ? 'border-forest-300 bg-forest-50 text-forest-700' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50' }}">
+    {{ ux_icon('heroicons:calendar-days', {class: 'h-3.5 w-3.5'}) }}
+    {{ (datesOpen ? 'list_dates.hide' : 'list_dates.show')|trans({}, 'admin') }}
+</button>

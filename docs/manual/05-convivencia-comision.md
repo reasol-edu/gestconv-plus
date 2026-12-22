@@ -24,6 +24,9 @@ El listado muestra las sanciones accesibles para el docente, con paginación y e
 - Filtros de **Vigentes hoy** y **Pendientes de notificar**, y **Pendientes de registrar en
   Séneca**: las sanciones cuyo indicador *Registrada en Séneca* aún no está marcado, que es la lista
   de trabajo de quien las traslada a Séneca.
+- **Filtrar por fechas**, que muestra los campos **Desde** y **Hasta** y los mismos plazos predefinidos que el
+  [listado de partes](04-convivencia-profesorado.md#listado-y-filtros). Se filtra por la **fecha de registro**
+  de la sanción, no por su periodo de vigencia. Al pulsar **Quitar filtro de fechas**, deja de aplicarse.
 - Una columna con el **estado de la notificación** a la familia, con enlace directo para
   registrar la comunicación si está pendiente. Si el centro permite que las sanciones sin
   notificar [prescriban](06-convivencia-administracion.md#prescripcion-de-sanciones-sin-notificar)

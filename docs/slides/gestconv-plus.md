@@ -195,7 +195,8 @@ El **personal no docente** (conserjería, administración…) solo accede a las
   un parte sin navegar por menús (y `#123` abre directamente el parte con ese
   número).
 - Los listados (partes, sanciones, notas, notificaciones, mi tutoría) se
-  **exportan a Excel** con los filtros puestos, y el icono **?** de la cabecera
+  **exportan a Excel** con los filtros puestos (partes y sanciones,
+  también **por fechas**), y el icono **?** de la cabecera
   abre el manual en el apartado de la pantalla.
 - Con **varios centros**, un selector permite cambiar de centro sin cerrar
   sesión.
