@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.47.0] - 2026-12-22
+
+### Added
+
+- **Filtro por fechas en partes y sanciones.** Los dos listados tienen el botón **Filtrar por fechas**, que muestra los campos «Desde» y «Hasta» y los mismos plazos predefinidos que los informes (última semana, último mes, últimos tres o seis meses, último año y todo el curso). Los partes se filtran por la fecha del suceso y las sanciones, por la de registro. **Exportar a Excel** respeta las fechas elegidas.
+
+### Changed
+
+- En el listado de partes, las fechas ya no están siempre a la vista: aparecen al pulsar **Filtrar por fechas**. Al ocultarlas con **Quitar filtro de fechas**, dejan de aplicarse. Los enlaces guardados con fechas siguen funcionando y abren el filtro desplegado.
+
 ## [1.46.0] - 2026-12-14
 
 ### Added
