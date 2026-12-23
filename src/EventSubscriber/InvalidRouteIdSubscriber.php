@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventSubscriber;
 
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -16,16 +16,12 @@ use Symfony\Component\Uid\Uuid;
  * corresponde un 404. Aquí se corta antes, para todas las rutas a la vez, sin tener que repetir `Requirement::UUID` en
  * cada una (las que ya lo llevan ni siquiera llegan: el router no las encuentra).
  *
- * Se ejecuta después del cortafuegos (prioridad 8), para que quien no ha iniciado sesión vaya al login como en cualquier
- * otra dirección, y antes de los listeners que ya buscan el centro de la dirección (TenantContextSubscriber, prioridad 4).
+ * Se ejecuta después del cortafuegos, para que quien no ha iniciado sesión vaya al login como en cualquier otra dirección, y
+ * antes de los listeners que ya buscan el centro de la dirección (TenantContextSubscriber).
  */
-final class InvalidRouteIdSubscriber implements EventSubscriberInterface
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onRequest', after: 'security.firewall')]
+final class InvalidRouteIdSubscriber
 {
-    public static function getSubscribedEvents(): array
-    {
-        return [KernelEvents::REQUEST => ['onRequest', 7]];
-    }
-
     public function onRequest(RequestEvent $event): void
     {
         $params = $event->getRequest()->attributes->get('_route_params');

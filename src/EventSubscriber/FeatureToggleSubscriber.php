@@ -16,13 +16,13 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Cierra por completo las secciones desactivadas con los ajustes features.* (Salidas, Ausencias,
  * Notas del día y tareas de sanción): sus rutas responden 404, como si no existieran, además de
- * ocultarse sus enlaces. Se ejecuta después de que TenantContextSubscriber (prioridad 4) haya
- * fijado el centro, porque el ajuste puede estar desactivado solo para un centro.
+ * ocultarse sus enlaces. Se ejecuta después de que TenantContextSubscriber haya fijado el centro,
+ * porque el ajuste puede estar desactivado solo para un centro.
  *
  * El enlace público de tareas (/t/…) no se trata aquí: no tiene centro en la sesión, así que lo
  * comprueba su propio controlador con el centro de la sanción.
  */
-#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', priority: 2)]
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', after: TenantContextSubscriber::class)]
 final class FeatureToggleSubscriber
 {
     public function __construct(

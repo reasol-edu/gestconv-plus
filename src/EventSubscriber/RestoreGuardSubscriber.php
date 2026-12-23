@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use App\Service\Backup\RestoreState;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener as IdleConnectionListener;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,7 +24,7 @@ use Twig\Environment;
  *    (o tener otros permisos). La hora de creación de una sesión se renueva al iniciar sesión, así que quien entra después de la
  *    restauración no se ve afectado.
  */
-final class RestoreGuardSubscriber implements EventSubscriberInterface
+final class RestoreGuardSubscriber
 {
     /** Estáticos de las páginas: la de 503 es autónoma, pero un navegador puede pedir el icono o el CSS ya cargado. */
     private const array OPEN_PREFIXES = ['/assets/', '/static/', '/_wdt', '/_profiler'];
@@ -33,15 +34,8 @@ final class RestoreGuardSubscriber implements EventSubscriberInterface
         private readonly Environment $twig,
     ) {}
 
-    public static function getSubscribedEvents(): array
-    {
-        // El firewall de seguridad va en 8; el de sesión en 128.
-        return [KernelEvents::REQUEST => [
-            ['blockWhileRestoring', 256],
-            ['closeStaleSessions', 9],
-        ]];
-    }
-
+    // Antes de lo que toca las conexiones a la base de datos y la sesión: durante una restauración solo se mira un fichero.
+    #[AsEventListener(event: KernelEvents::REQUEST, before: [IdleConnectionListener::class, 'session_listener'])]
     public function blockWhileRestoring(RequestEvent $event): void
     {
         $request = $event->getRequest();
@@ -56,6 +50,7 @@ final class RestoreGuardSubscriber implements EventSubscriberInterface
         ));
     }
 
+    #[AsEventListener(event: KernelEvents::REQUEST, before: 'security.firewall')]
     public function closeStaleSessions(RequestEvent $event): void
     {
         $request = $event->getRequest();

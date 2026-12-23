@@ -14,7 +14,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
-#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', priority: 5)]
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', after: IdleSessionSubscriber::class)]
 final class KioskModeSubscriber
 {
     private const ALLOWED_ROUTES = [

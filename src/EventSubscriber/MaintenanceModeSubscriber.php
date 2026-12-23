@@ -6,7 +6,7 @@ namespace App\EventSubscriber;
 
 use App\Service\MaintenanceMode;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -25,7 +25,8 @@ use Twig\Environment;
  * administrador, pero quien lo suplanta sí). Los visitantes anónimos no se tratan aquí: el firewall
  * los envía antes a la pantalla de acceso, que ya explica la situación.
  */
-final class MaintenanceModeSubscriber implements EventSubscriberInterface
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', after: 'security.firewall')]
+final class MaintenanceModeSubscriber
 {
     /** Rutas exactas que siguen abiertas: la entrada (y la salida) de los administradores, con el segundo paso si lo tienen. */
     private const array OPEN_PATHS = ['/login', '/logout', '/2fa', '/2fa_check'];
@@ -38,12 +39,6 @@ final class MaintenanceModeSubscriber implements EventSubscriberInterface
         private readonly Security $security,
         private readonly Environment $twig,
     ) {}
-
-    public static function getSubscribedEvents(): array
-    {
-        // Después del firewall (prioridad 8), que ya ha autenticado la petición, y antes del modo tablón (5).
-        return [KernelEvents::REQUEST => ['onKernelRequest', 7]];
-    }
 
     public function onKernelRequest(RequestEvent $event): void
     {

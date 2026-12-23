@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\EventSubscriber;
 
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\UX\LiveComponent\EventListener\LiveUrlSubscriber;
 
 /**
  * Los filtros de los listados viajan en la URL (LiveProp `url: true`), pero Live Components escribe todos, también los vacíos:
@@ -14,15 +15,10 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * quitan los parámetros vacíos, que equivalen a no filtrar: queda `/partes?search=Gil`. Un `0` no se quita, porque algunos
  * filtros lo usan como valor («solo las no graves»).
  */
-final class LiveUrlCleanupSubscriber implements EventSubscriberInterface
+#[AsEventListener(event: KernelEvents::RESPONSE, method: 'onKernelResponse', after: LiveUrlSubscriber::class)]
+final class LiveUrlCleanupSubscriber
 {
     private const string HEADER = 'X-Live-Url';
-
-    public static function getSubscribedEvents(): array
-    {
-        // Después del LiveUrlSubscriber de Live Components (prioridad 0), que es quien escribe la cabecera.
-        return [KernelEvents::RESPONSE => ['onKernelResponse', -16]];
-    }
 
     public function onKernelResponse(ResponseEvent $event): void
     {

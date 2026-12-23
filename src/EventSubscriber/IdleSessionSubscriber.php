@@ -9,7 +9,7 @@ use App\Service\AppSettingsInterface;
 use App\Service\KioskMode;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -29,7 +29,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * El cierre pasa por Security::logout(), así que queda anotado como cualquier otro, y la pantalla de inicio de sesión explica el
  * motivo (`?sesion=caducada`).
  */
-final class IdleSessionSubscriber implements EventSubscriberInterface
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', after: [InvalidRouteIdSubscriber::class, MaintenanceModeSubscriber::class, UploadTooLargeSubscriber::class])]
+final class IdleSessionSubscriber
 {
     public const string SETTING = 'security.idle_timeout_minutes';
 
@@ -51,12 +52,6 @@ final class IdleSessionSubscriber implements EventSubscriberInterface
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly KioskMode $kioskMode,
     ) {}
-
-    public static function getSubscribedEvents(): array
-    {
-        // Después del cortafuegos (prioridad 8), que ya ha autenticado la petición.
-        return [KernelEvents::REQUEST => ['onKernelRequest', 6]];
-    }
 
     public function onKernelRequest(RequestEvent $event): void
     {

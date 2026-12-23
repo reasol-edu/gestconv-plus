@@ -6,6 +6,7 @@ namespace App\EventSubscriber;
 
 use App\Entity\Teacher;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
+use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorExpirationListener;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -14,12 +15,11 @@ use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Prioridad más baja que TenantContextSubscriber (4) y KioskModeSubscriber (5)
- * para que se ejecute la última entre los listeners de kernel.request: como
- * Symfony no detiene la propagación al llamar setResponse(), la redirección
- * de cambio de contraseña obligatorio debe prevalecer sobre cualquier otra.
+ * Lleva a cambiar la contraseña a quien está obligado a ello. El primer listener que responde detiene a los demás: solo llega
+ * aquí la petición a la que no han respondido antes el modo tablón, la elección de centro ni las secciones desactivadas. Los
+ * listeners de la verificación en dos pasos van después.
  */
-#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', priority: 1)]
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', before: TwoFactorExpirationListener::class, after: FeatureToggleSubscriber::class)]
 final class ForcePasswordChangeSubscriber
 {
     private const ALLOWED_ROUTES = [

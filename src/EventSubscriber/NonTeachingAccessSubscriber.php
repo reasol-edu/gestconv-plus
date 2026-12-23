@@ -24,10 +24,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *    centro y se les explica el motivo;
  *  - el inicio es el listado de incidencias, y cualquier otra pantalla de la aplicación responde 403.
  *
- * Va después de la elección del centro (TenantContextSubscriber, prioridad 4) y antes del interruptor de secciones
- * (FeatureToggleSubscriber), para explicar el motivo en lugar de responder 404.
+ * Va después de la elección del centro y antes del interruptor de secciones, para explicar el motivo en lugar de responder 404.
  */
-#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', priority: 3)]
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', before: FeatureToggleSubscriber::class, after: TenantContextSubscriber::class)]
 final class NonTeachingAccessSubscriber
 {
     public function __construct(

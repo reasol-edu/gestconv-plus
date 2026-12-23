@@ -15,7 +15,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
-#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', priority: 4)]
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', after: KioskModeSubscriber::class)]
 final class TenantContextSubscriber
 {
     private const EXCLUDED_ROUTES = [

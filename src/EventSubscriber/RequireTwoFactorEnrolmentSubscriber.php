@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * configurado se le lleva a configurarla — cualquier página lleva allí hasta que la active — en vez de dejarle fuera: ha entrado con su
  * contraseña y la configuración no pide nada más. No mientras actúa como otra persona (quien suplanta ya pasó por ella).
  */
-#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', priority: 0)]
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', after: ForcePasswordChangeSubscriber::class)]
 final class RequireTwoFactorEnrolmentSubscriber
 {
     private const array ALLOWED_ROUTES = [
