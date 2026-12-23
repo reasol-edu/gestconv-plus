@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.47.5] - 2026-12-23
+
+### Security
+
+- Se actualiza una dependencia de las notificaciones push con un aviso de seguridad de gravedad media (`spomky-labs/pki-framework` 1.6.5). No nos consta que el fallo se pudiera aprovechar en GestConv+. No hace falta ninguna acción al actualizar.
+
 ## [1.47.4] - 2026-12-23
 
 ### Fixed
