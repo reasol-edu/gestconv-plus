@@ -22,7 +22,7 @@
         "minishlink/web-push": "^11.0",
         "mpdf/mpdf": "^8.3.2",
         "nyholm/psr7": "^1.8.3",
-        "openspout/openspout": "^5.15.4",
+        "openspout/openspout": "^5.16.2",
         "phpseclib/phpseclib": "^3.0.60",
         "scheb/2fa-backup-code": "^8.11",
         "scheb/2fa-bundle": "^8.11",
