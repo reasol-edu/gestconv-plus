@@ -4,7 +4,7 @@
 to understand where the change fits and which other `skills/` file to consult
 depending on the kind of task.*
 
-Web application (Symfony 8.1 / PHP 8.4+) for managing student conduct that
+Web application (Symfony 8.2 / PHP 8.4+) for managing student conduct that
 breaches school coexistence rules — incident reports, sanctions, teacher absences,
 duty coverage, calendar, and notifications — at secondary school, high school, and
 vocational training centres. It is **multi-tenant**: a single server hosts several
@@ -21,7 +21,7 @@ Depending on the area you're touching, also consult:
 
 ## Stack
 
-- **Backend**: Symfony 8.1, PHP 8.4+, Doctrine ORM (PostgreSQL / MySQL·MariaDB / SQLite),
+- **Backend**: Symfony 8.2, PHP 8.4+, Doctrine ORM (PostgreSQL / MySQL·MariaDB / SQLite),
   Symfony Messenger (async queues), Symfony Clock, Symfony Security (voters).
 - **Frontend**: Symfony UX (Live Components, Autocomplete, Icons) + Stimulus, Tailwind CSS
   via `symfonycasts/tailwind-bundle`, native Asset Mapper (no external bundler).

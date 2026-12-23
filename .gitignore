@@ -42,3 +42,8 @@
 ###> macos ###
 .DS_Store
 ###< macos ###
+
+###> symfony/dependency-injection ###
+# Esquema JSON de la configuración: lo regenera Symfony al compilar el contenedor con APP_DEBUG=1.
+/config/schema.json
+###< symfony/dependency-injection ###

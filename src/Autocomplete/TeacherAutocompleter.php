@@ -59,4 +59,9 @@ class TeacherAutocompleter implements EntityAutocompleterInterface
     {
         return null;
     }
+
+    public function getTranslationDomain(): string|false|null
+    {
+        return null;
+    }
 }

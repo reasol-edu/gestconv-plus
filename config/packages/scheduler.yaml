@@ -1,0 +1,5 @@
+framework:
+    scheduler:
+        # Valor por defecto a partir de Symfony 9. Las tareas programadas se siguen ejecutando en el propio worker: solo irían a
+        # una cola si su mensaje tuviera ruta en messenger.yaml, y ninguno la tiene.
+        use_messenger_routing: true
