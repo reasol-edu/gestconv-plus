@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.47.4] - 2026-12-23
+
+### Fixed
+
+- El instalador de Ubuntu configura bien la aplicación cuando hay un **proxy inverso en el mismo servidor** o se usa **Cloudflare Tunnel**. Hasta ahora la web respondía con un error 400.
+- En esos dos casos, el registro de actividad guarda siempre la IP de la persona que se conecta, y no a veces la del propio servidor.
+
+El actualizador no modifica `.env.local`. Si tu servidor ya está instalado de una de esas dos formas y la web da ese error, edita `/opt/gestconv-plus/.env.local`, deja `SERVER_ADDR=":8080"` (solo los dos puntos y tu puerto, sin IP) y `SYMFONY_TRUSTED_PROXIES="127.0.0.1,::1"`, y reinicia con `sudo systemctl restart gestconv-plus gestconv-plus-worker`. Mantén ese puerto cerrado en el cortafuegos. En el resto de instalaciones no hace falta ninguna acción.
+
 ## [1.47.3] - 2026-12-23
 
 ### Fixed
