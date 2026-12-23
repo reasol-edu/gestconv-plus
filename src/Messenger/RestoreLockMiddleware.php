@@ -6,6 +6,7 @@ namespace App\Messenger;
 
 use App\Message\HeartbeatMessage;
 use App\Service\Backup\RestoreState;
+use Symfony\Component\Messenger\Attribute\AsMessageMiddleware;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
@@ -23,6 +24,7 @@ use Symfony\Component\Messenger\Stamp\ReceivedStamp;
  * reintentarlo más tarde, sin gastar sus reintentos. La señal de vida del worker (HeartbeatMessage) sí se deja pasar: solo escribe
  * un fichero, y si se saltara, una restauración larga haría que Administración diera por caído un worker que está bien.
  */
+#[AsMessageMiddleware('messenger.bus.default')]
 final class RestoreLockMiddleware implements MiddlewareInterface
 {
     /** Milisegundos hasta que se vuelve a intentar un mensaje retenido. */

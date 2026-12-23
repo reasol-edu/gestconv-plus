@@ -6,38 +6,32 @@ namespace App\Service;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Failure\FailedMessageRepository;
 use Symfony\Component\Messenger\Stamp\ErrorDetailsStamp;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
-use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
-use Symfony\Component\Messenger\Transport\Receiver\ListableReceiverInterface;
-use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
-use Symfony\Component\Messenger\Transport\TransportInterface;
+use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
 
 /**
  * Los mensajes con los que el worker se rindió tras sus reintentos (el transporte `failed`): correos que no salieron, un
  * recordatorio, una purga. Se listan para que un administrador los vea, y se reintentan o descartan uno a uno.
  *
  * Reintentar envía el mensaje al transporte `async` (donde lo recoge el worker) y lo quita de `failed`: nunca se despacha por
- * el bus durante la petición web, porque los mensajes sin enrutar (los programados) se ejecutarían dentro de la petición HTTP.
+ * el bus durante la petición web (por eso no se usa FailedMessageRepository::redispatch()), porque los mensajes sin enrutar (los
+ * programados) se ejecutarían dentro de la petición HTTP.
  */
 class FailedMessages
 {
     public function __construct(
-        #[Autowire(service: 'messenger.transport.failed')]
-        private readonly TransportInterface $failed,
+        private readonly FailedMessageRepository $failed,
         #[Autowire(service: 'messenger.transport.async')]
-        private readonly TransportInterface $async,
+        private readonly SenderInterface $async,
     ) {}
 
     /** Cuántos hay, o null si el transporte no lo puede decir (una tabla inaccesible). */
     public function count(): ?int
     {
-        if (!$this->failed instanceof MessageCountAwareInterface) {
-            return null;
-        }
-
         try {
-            return $this->failed->getMessageCount();
+            return $this->failed->count();
         } catch (\Throwable) {
             return null;
         }
@@ -48,14 +42,10 @@ class FailedMessages
      */
     public function list(int $limit = 20): ?array
     {
-        if (!$this->failed instanceof ListableReceiverInterface) {
-            return null;
-        }
-
         try {
             $rows = [];
-            foreach ($this->failed->all($limit) as $envelope) {
-                $id = $envelope->last(TransportMessageIdStamp::class)?->getId();
+            foreach ($this->failed->all(limit: $limit) as $envelope) {
+                $id = FailedMessageRepository::getMessageId($envelope);
                 if (!is_int($id) && !is_string($id)) {
                     continue;
                 }
@@ -64,7 +54,7 @@ class FailedMessages
 
                 $rows[] = [
                     'id'      => (string) $id,
-                    'message' => (new \ReflectionClass($envelope->getMessage()))->getShortName(),
+                    'message' => $this->shortName($envelope),
                     'error'   => mb_strimwidth($envelope->last(ErrorDetailsStamp::class)?->getExceptionMessage() ?? '', 0, 300, '…'),
                     'at'      => $redelivered === null ? null : \DateTimeImmutable::createFromInterface($redelivered),
                 ];
@@ -85,9 +75,9 @@ class FailedMessages
         }
 
         $this->async->send(new Envelope($envelope->getMessage()));
-        $this->failed->reject($envelope);
+        $this->failed->remove($envelope);
 
-        return (new \ReflectionClass($envelope->getMessage()))->getShortName();
+        return $this->shortName($envelope);
     }
 
     /** Descarta el mensaje para siempre. Devuelve su clase, o null si ya no existe. */
@@ -98,21 +88,22 @@ class FailedMessages
             return null;
         }
 
-        $this->failed->reject($envelope);
+        $this->failed->remove($envelope);
 
-        return (new \ReflectionClass($envelope->getMessage()))->getShortName();
+        return $this->shortName($envelope);
     }
 
     private function find(string $id): ?Envelope
     {
-        if (!$this->failed instanceof ListableReceiverInterface) {
-            return null;
-        }
-
         try {
             return $this->failed->find($id);
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    private function shortName(Envelope $envelope): string
+    {
+        return (new \ReflectionClass($envelope->getMessage()))->getShortName();
     }
 }
