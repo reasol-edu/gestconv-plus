@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.47.3] - 2026-12-23
+
+### Fixed
+
+- Al parar, reiniciar o actualizar la aplicación, el proceso que envía los correos en segundo plano **termina el envío que tenga entre manos** antes de cerrarse. Hasta ahora se cortaba, y ese correo podía llegar más tarde o repetido. Afectaba a Ubuntu, a Docker y al paquete para Linux y macOS.
+- En Linux y macOS, al cerrar la ventana en la que se ejecuta `start.sh` ya no quedan procesos de la aplicación en marcha.
+
+No hace falta ninguna acción: en Ubuntu, el actualizador ajusta el servicio por sí solo. Con Docker, conviene además descargar el `compose.yaml` nuevo, que da más tiempo al proceso para terminar.
+
 ## [1.47.2] - 2026-12-23
 
 ### Changed
