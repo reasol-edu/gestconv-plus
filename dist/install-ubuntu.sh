@@ -547,6 +547,10 @@ User=gestconvplus
 Group=gestconvplus
 WorkingDirectory=/opt/gestconv-plus
 ExecStart=/opt/gestconv-plus/gestconv-worker.sh
+# El php-cli de FrankenPHP se cae al recibir una señal, y cortaría lo que el worker esté haciendo: se le
+# pide que termine con messenger:stop-workers y se le espera. update-ubuntu.sh añade esta misma línea a
+# las instalaciones anteriores: si la cambias, cámbiala también allí y en el manual (capítulo 19).
+ExecStop=-/bin/bash -c 'if [[ -n "$$MAINPID" ]]; then PHPRC=/opt/gestconv-plus/data/php /opt/gestconv-plus/frankenphp php-cli /opt/gestconv-plus/app/bin/console messenger:stop-workers --quiet && timeout 45 tail --pid="$$MAINPID" -f /dev/null; fi'
 Restart=always
 RestartSec=10
 TimeoutStopSec=60

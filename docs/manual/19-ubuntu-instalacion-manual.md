@@ -216,6 +216,8 @@ User=gestconvplus
 Group=gestconvplus
 WorkingDirectory=/opt/gestconv-plus
 ExecStart=/opt/gestconv-plus/gestconv-worker.sh
+# Pide al worker que termine lo que esté haciendo y le espera, en vez de cortarlo con una señal.
+ExecStop=-/bin/bash -c 'if [[ -n "$$MAINPID" ]]; then PHPRC=/opt/gestconv-plus/data/php /opt/gestconv-plus/frankenphp php-cli /opt/gestconv-plus/app/bin/console messenger:stop-workers --quiet && timeout 45 tail --pid="$$MAINPID" -f /dev/null; fi'
 Restart=always
 RestartSec=10
 TimeoutStopSec=60
