@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.47.2] - 2026-12-23
+
+### Changed
+
+- La aplicación pasa a **Symfony 8.2**, porque la versión 8.1 deja de recibir parches de seguridad el 31 de enero de 2027. No cambia nada en el uso de la aplicación ni hace falta ninguna acción al actualizar.
+- En el registro del servidor, los errores de petición (por ejemplo, un acceso no permitido) se anotan como aviso y ya no vuelcan todo el detalle.
+
 ## [1.47.1] - 2026-12-23
 
 ### Security
