@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Service\DurationFormatter;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFilter;
+use Twig\Attribute\AsTwigFilter;
 
 /** Filtro `report_duration`: una duración en segundos en texto legible, para los informes. */
-final class DurationExtension extends AbstractExtension
+final class DurationExtension
 {
     public function __construct(
         private readonly DurationFormatter $formatter,
     ) {}
 
-    public function getFilters(): array
+    #[AsTwigFilter('report_duration')]
+    public function format(?int $seconds): string
     {
-        return [
-            new TwigFilter('report_duration', $this->formatter->format(...)),
-        ];
+        return $this->formatter->format($seconds);
     }
 }

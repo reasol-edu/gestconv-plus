@@ -11,10 +11,9 @@ use App\Service\NonTeachingAccess;
 use App\Service\TeacherYearRoles;
 use App\Service\TenantContext;
 use Symfony\Bundle\SecurityBundle\Security;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
-final class TenantContextExtension extends AbstractExtension
+final class TenantContextExtension
 {
     public function __construct(
         private readonly TenantContext $context,
@@ -23,144 +22,99 @@ final class TenantContextExtension extends AbstractExtension
         private readonly NonTeachingAccess $nonTeaching,
     ) {}
 
-    public function getFunctions(): array
+    /** Personal no docente: solo accede a Incidencias (el menú y los accesos se limitan a ellas). */
+    #[AsTwigFunction('is_non_teaching')]
+    public function isNonTeaching(): bool
     {
-        return [
-            // Personal no docente: solo accede a Incidencias (el menú y los accesos se limitan a ellas).
-            new TwigFunction('is_non_teaching', fn (): bool => $this->nonTeaching->isRestricted($this->security->getUser())),
-            new TwigFunction('active_centre', $this->getActiveCentre(...)),
-            new TwigFunction('can_switch_centre', $this->canSwitchCentre(...)),
-            new TwigFunction('view_year', $this->getViewYear(...)),
-            new TwigFunction('can_switch_year', $this->canSwitchYear(...)),
-            new TwigFunction('is_viewing_past_year', $this->isViewingPastYear(...)),
-            new TwigFunction('is_centre_admin', $this->isCentreAdmin(...)),
-            new TwigFunction('belongs_to_view_year', $this->belongsToViewYear(...)),
-            new TwigFunction('tutors_any_group', $this->tutorsAnyGroup(...)),
-            new TwigFunction('teaches_any_group', $this->teachesAnyGroup(...)),
-            new TwigFunction('is_guard_any_time_slot', $this->isGuardAnyTimeSlot(...)),
-        ];
+        return $this->nonTeaching->isRestricted($this->security->getUser());
     }
 
+    #[AsTwigFunction('active_centre')]
     public function getActiveCentre(): ?EducationalCentre
     {
         return $this->context->getSelectedCentre();
     }
 
+    #[AsTwigFunction('can_switch_centre')]
     public function canSwitchCentre(): bool
     {
-        $user = $this->security->getUser();
-        if (!$user instanceof Teacher) {
-            return false;
-        }
+        $teacher = $this->teacher();
 
-        return $this->context->canSwitchCentre($user);
+        return $teacher !== null && $this->context->canSwitchCentre($teacher);
     }
 
+    #[AsTwigFunction('view_year')]
     public function getViewYear(): ?AcademicYear
     {
         $centre = $this->context->getSelectedCentre();
-        if ($centre === null) {
-            return null;
-        }
 
-        return $this->context->getViewYear($centre);
+        return $centre === null ? null : $this->context->getViewYear($centre);
     }
 
+    #[AsTwigFunction('can_switch_year')]
     public function canSwitchYear(): bool
     {
         return $this->isCentreAdmin();
     }
 
+    #[AsTwigFunction('is_viewing_past_year')]
     public function isViewingPastYear(): bool
     {
         $centre = $this->context->getSelectedCentre();
-        if ($centre === null) {
-            return false;
-        }
 
-        return $this->context->isViewingNonActiveYear($centre);
+        return $centre !== null && $this->context->isViewingNonActiveYear($centre);
     }
 
+    #[AsTwigFunction('is_centre_admin')]
     public function isCentreAdmin(): bool
     {
-        $centre = $this->context->getSelectedCentre();
-        if ($centre === null) {
-            return false;
-        }
+        $centre  = $this->context->getSelectedCentre();
+        $teacher = $this->teacher();
 
-        $user = $this->security->getUser();
-        if (!$user instanceof Teacher) {
-            return false;
-        }
-
-        return $user->isAdmin() || $centre->getAdmins()->contains($user);
+        return $centre !== null && $teacher !== null && ($teacher->isAdmin() || $centre->getAdmins()->contains($teacher));
     }
 
+    #[AsTwigFunction('belongs_to_view_year')]
     public function belongsToViewYear(): bool
     {
-        $centre = $this->context->getSelectedCentre();
-        if ($centre === null) {
-            return false;
-        }
-
-        $user = $this->security->getUser();
-        if (!$user instanceof Teacher) {
-            return false;
-        }
-
-        $year = $this->context->getViewYear($centre);
-
-        return $year !== null && $this->roles->belongsToYear($user, $year);
+        return $this->inViewYear($this->roles->belongsToYear(...));
     }
 
+    #[AsTwigFunction('tutors_any_group')]
     public function tutorsAnyGroup(): bool
     {
-        $centre = $this->context->getSelectedCentre();
-        if ($centre === null) {
-            return false;
-        }
-
-        $user = $this->security->getUser();
-        if (!$user instanceof Teacher) {
-            return false;
-        }
-
-        $year = $this->context->getViewYear($centre);
-
-        return $year !== null && $this->roles->tutorsAnyGroup($user, $year);
+        return $this->inViewYear($this->roles->tutorsAnyGroup(...));
     }
 
+    #[AsTwigFunction('teaches_any_group')]
     public function teachesAnyGroup(): bool
     {
-        $centre = $this->context->getSelectedCentre();
-        if ($centre === null) {
-            return false;
-        }
-
-        $user = $this->security->getUser();
-        if (!$user instanceof Teacher) {
-            return false;
-        }
-
-        $year = $this->context->getViewYear($centre);
-
-        return $year !== null && $this->roles->teachesAnyGroup($user, $year);
+        return $this->inViewYear($this->roles->teachesAnyGroup(...));
     }
 
+    #[AsTwigFunction('is_guard_any_time_slot')]
     public function isGuardAnyTimeSlot(): bool
     {
-        $centre = $this->context->getSelectedCentre();
-        if ($centre === null) {
-            return false;
-        }
+        return $this->inViewYear($this->roles->guardsAnyTimeSlot(...));
+    }
 
+    /**
+     * Si el usuario actual cumple la condición en el curso que se está viendo; sin docente, centro o curso, no.
+     *
+     * @param \Closure(Teacher, AcademicYear): bool $check
+     */
+    private function inViewYear(\Closure $check): bool
+    {
+        $teacher = $this->teacher();
+        $year    = $teacher === null ? null : $this->getViewYear();
+
+        return $teacher !== null && $year !== null && $check($teacher, $year);
+    }
+
+    private function teacher(): ?Teacher
+    {
         $user = $this->security->getUser();
-        if (!$user instanceof Teacher) {
-            return false;
-        }
 
-        $year = $this->context->getViewYear($centre);
-
-        return $year !== null && $this->roles->guardsAnyTimeSlot($user, $year);
+        return $user instanceof Teacher ? $user : null;
     }
 }

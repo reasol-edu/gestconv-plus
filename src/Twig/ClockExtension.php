@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use Symfony\Component\Clock\ClockInterface;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /**
  * `app_now()`: el «ahora» de la aplicación en las plantillas. `date()` y `'now'|date` de Twig leen el reloj del sistema, no el
@@ -14,19 +13,13 @@ use Twig\TwigFunction;
  * formulario) no cuadra con el resto de la página cuando el reloj de la aplicación es otro: en los tests, en las capturas del
  * manual o con un reloj simulado.
  */
-final class ClockExtension extends AbstractExtension
+final class ClockExtension
 {
     public function __construct(
         private readonly ClockInterface $clock,
     ) {}
 
-    public function getFunctions(): array
-    {
-        return [
-            new TwigFunction('app_now', $this->now(...)),
-        ];
-    }
-
+    #[AsTwigFunction('app_now')]
     public function now(): \DateTimeImmutable
     {
         return $this->clock->now();

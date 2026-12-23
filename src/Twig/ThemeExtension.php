@@ -7,15 +7,14 @@ namespace App\Twig;
 use App\Entity\Teacher;
 use App\Service\AppSettingsInterface;
 use Symfony\Bundle\SecurityBundle\Security;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /**
  * El tema de color de la aplicación para quien la está viendo: «system» (el del dispositivo), «light» o «dark». Es el ajuste
  * «display.theme»: cada docente elige el suyo en sus ajustes y la plataforma fija el valor por defecto (que también ven las pantallas
  * sin sesión, como el acceso). Un valor desconocido, o la base sin migrar, se queda en «system».
  */
-final class ThemeExtension extends AbstractExtension
+final class ThemeExtension
 {
     public const string SETTING = 'display.theme';
 
@@ -26,13 +25,7 @@ final class ThemeExtension extends AbstractExtension
         private readonly Security $security,
     ) {}
 
-    public function getFunctions(): array
-    {
-        return [
-            new TwigFunction('ui_theme', $this->theme(...)),
-        ];
-    }
-
+    #[AsTwigFunction('ui_theme')]
     public function theme(): string
     {
         $user  = $this->security->getUser();

@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFilter;
+use Twig\Attribute\AsTwigFilter;
 
 /**
  * Turns the arbitrary JSON `data` payload of an ActivityLog entry into a readable list of
  * label/value rows for the admin activity log screen, instead of dumping raw JSON.
  */
-final class ActivityLogDataExtension extends AbstractExtension
+final class ActivityLogDataExtension
 {
     /**
      * Keys whose values are enum-like strings stored raw in the log: translation key prefix and domain.
@@ -29,17 +28,11 @@ final class ActivityLogDataExtension extends AbstractExtension
         private readonly TranslatorInterface $translator,
     ) {}
 
-    public function getFilters(): array
-    {
-        return [
-            new TwigFilter('activity_log_rows', $this->formatRows(...)),
-        ];
-    }
-
     /**
      * @param array<string, mixed>|null $data
      * @return list<array{type: 'change', label: string, before: string, after: string}|array{type: 'field', label: string, value: string}>
      */
+    #[AsTwigFilter('activity_log_rows')]
     public function formatRows(?array $data): array
     {
         if ($data === null) {

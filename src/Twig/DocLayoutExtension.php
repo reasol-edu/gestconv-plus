@@ -10,15 +10,14 @@ use App\Service\PdfHeaderBuilder;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /**
  * `doc_layout_sample()`: lo que dice cada marcador del encabezado o el pie en la vista previa del editor, según de quién son los
  * documentos que se configuran: los de la plataforma (`global`: un centro de ejemplo y sus logotipos) o los de un centro (`centre`: su
  * nombre, localidad, curso y logotipos — los suyos o, si no, los de la plataforma).
  */
-final class DocLayoutExtension extends AbstractExtension
+final class DocLayoutExtension
 {
     public function __construct(
         private readonly AppSettingsInterface $settings,
@@ -28,16 +27,15 @@ final class DocLayoutExtension extends AbstractExtension
         private readonly TranslatorInterface $translator,
     ) {}
 
-    public function getFunctions(): array
+    /** El encabezado o pie de fábrica de un ajuste, con los textos traducidos (no se guarda en la base de datos). */
+    #[AsTwigFunction('doc_layout_default')]
+    public function defaultFor(string $key): string
     {
-        return [
-            new TwigFunction('doc_layout_sample', $this->sample(...)),
-            // El encabezado o pie de fábrica de un ajuste, con los textos traducidos (no se guarda en la base de datos).
-            new TwigFunction('doc_layout_default', $this->headers->defaultFor(...)),
-        ];
+        return $this->headers->defaultFor($key);
     }
 
     /** @return array<string, string> marcador => texto; `logo` y `logo2` son la dirección de la imagen ('' si no hay) */
+    #[AsTwigFunction('doc_layout_sample')]
     public function sample(string $scope, ?EducationalCentre $centre = null): array
     {
         $now    = $this->clock->now();

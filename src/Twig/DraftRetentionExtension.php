@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Service\AppSettingsInterface;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /**
  * Horas que se conserva en el dispositivo el borrador de un parte (ajuste global de la plataforma;
  * 0 = no se guardan borradores).
  */
-final class DraftRetentionExtension extends AbstractExtension
+final class DraftRetentionExtension
 {
     public const string SETTING = 'display.draft_retention_hours';
 
@@ -22,13 +21,7 @@ final class DraftRetentionExtension extends AbstractExtension
         private readonly AppSettingsInterface $settings,
     ) {}
 
-    public function getFunctions(): array
-    {
-        return [
-            new TwigFunction('draft_retention_hours', $this->hours(...)),
-        ];
-    }
-
+    #[AsTwigFunction('draft_retention_hours')]
     public function hours(): int
     {
         $value = $this->settings->getGlobal(self::SETTING);

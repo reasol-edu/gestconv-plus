@@ -7,21 +7,25 @@ namespace App\Twig;
 use App\Entity\Issue;
 use App\Entity\ResourceBooking;
 use App\Service\BookingIssues;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /** `booking_issues(booking)`: las incidencias de una reserva que puede ver el usuario actual (para sus marcas). */
-final class BookingIssuesExtension extends AbstractExtension
+final class BookingIssuesExtension
 {
     public function __construct(
         private readonly BookingIssues $bookingIssues,
     ) {}
 
-    public function getFunctions(): array
+    /** @return list<Issue> */
+    #[AsTwigFunction('booking_issues')]
+    public function visibleFor(ResourceBooking $booking): array
     {
-        return [
-            new TwigFunction('booking_issues', fn (ResourceBooking $booking): array => $this->bookingIssues->visibleFor($booking)),
-            new TwigFunction('booking_has_open_issue', fn (ResourceBooking $booking): bool => $this->bookingIssues->hasOpen($booking)),
-        ];
+        return $this->bookingIssues->visibleFor($booking);
+    }
+
+    #[AsTwigFunction('booking_has_open_issue')]
+    public function hasOpen(ResourceBooking $booking): bool
+    {
+        return $this->bookingIssues->hasOpen($booking);
     }
 }

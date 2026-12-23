@@ -6,23 +6,39 @@ namespace App\Twig;
 
 use App\Entity\Group;
 use App\Service\GroupColorPalette;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
-/** `group_color(group)`: colores del grupo (el personalizado o el calculado) para pintar lo que se relaciona con él. */
-final class GroupColorExtension extends AbstractExtension
+final class GroupColorExtension
 {
     public function __construct(
         private readonly GroupColorPalette $palette,
     ) {}
 
-    public function getFunctions(): array
+    /**
+     * Colores del grupo (el personalizado o el calculado) para pintar lo que se relaciona con él.
+     *
+     * @return array{hex: string, bg: string, text: string, border: string, style: string}
+     */
+    #[AsTwigFunction('group_color')]
+    public function forGroup(Group $group): array
     {
-        return [
-            new TwigFunction('group_color', $this->palette->forGroup(...)),
-            new TwigFunction('group_default_color', fn (Group $group): string => $this->palette->defaultHex($group->getId()->toRfc4122())),
-            // Los mismos fondo/borde/texto derivados de un color base cualquiera (p. ej. el de un tipo de actividad).
-            new TwigFunction('hex_color', $this->palette->fromHex(...)),
-        ];
+        return $this->palette->forGroup($group);
+    }
+
+    #[AsTwigFunction('group_default_color')]
+    public function defaultHex(Group $group): string
+    {
+        return $this->palette->defaultHex($group->getId()->toRfc4122());
+    }
+
+    /**
+     * Los mismos fondo/borde/texto derivados de un color base cualquiera (p. ej. el de un tipo de actividad).
+     *
+     * @return array{hex: string, bg: string, text: string, border: string, style: string}
+     */
+    #[AsTwigFunction('hex_color')]
+    public function fromHex(string $hex): array
+    {
+        return $this->palette->fromHex($hex);
     }
 }

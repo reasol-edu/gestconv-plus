@@ -6,23 +6,16 @@ namespace App\Twig;
 
 use App\Entity\IncidentBehavior;
 use App\Entity\IncidentBehaviorCategory;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFilter;
+use Twig\Attribute\AsTwigFilter;
 
-final class BehaviorGroupingExtension extends AbstractExtension
+final class BehaviorGroupingExtension
 {
-    public function getFilters(): array
-    {
-        return [
-            new TwigFilter('group_by_category', $this->groupByCategory(...)),
-        ];
-    }
-
     /**
      * @param iterable<IncidentBehavior> $behaviors
      *
      * @return list<array{category: IncidentBehaviorCategory, behaviors: list<IncidentBehavior>}>
      */
+    #[AsTwigFilter('group_by_category')]
     public function groupByCategory(iterable $behaviors): array
     {
         $groups = [];
