@@ -115,16 +115,19 @@ sudo systemctl stop gestconv-plus gestconv-plus-worker
 ```
 
 **2. Edita `.env.local`** ([instalación manual](19-ubuntu-instalacion-manual.md#5-crear-el-fichero-de-configuracion))
-para que FrankenPHP escuche solo en local y confíe en el proxy interno de `cloudflared`:
+para que FrankenPHP sirva HTTP sin certificado y confíe en el proxy interno de `cloudflared`:
 
 ```bash
 sudo -u gestconvplus nano /opt/gestconv-plus/.env.local
 ```
 
 ```dotenv
-SERVER_ADDR=127.0.0.1:8080
-SYMFONY_TRUSTED_PROXIES=127.0.0.1
+SERVER_ADDR=:8080
+SYMFONY_TRUSTED_PROXIES=127.0.0.1,::1
 ```
+
+Escribe solo el puerto, con los dos puntos delante. Con `127.0.0.1:8080`, FrankenPHP activa HTTPS y la
+web responde con un error 400.
 
 `DEFAULT_URI` se mantiene igual (sigue siendo la URL pública real, usada en los enlaces de los
 correos).

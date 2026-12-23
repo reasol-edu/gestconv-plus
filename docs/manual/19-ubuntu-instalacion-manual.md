@@ -85,8 +85,8 @@ Si el TLS lo va a terminar un **proxy inverso propio** (nginx, Apache, HAProxy, 
 balanceador de un proveedor de nube…) en vez de FrankenPHP, cambia dos cosas en `.env.local`:
 
 ```bash
-# HTTP plano en un puerto local; sin nombre de dominio -> Caddy NO pide certificado
-SERVER_ADDR=127.0.0.1:8080          # o  :8080  si el proxy está en otra máquina
+# HTTP plano en un puerto; sin dominio ni IP delante -> Caddy NO activa HTTPS
+SERVER_ADDR=:8080
 DEFAULT_URI=https://gestconv.tudominio.es
 DATABASE_URL=postgresql://gestconv:contraseña_segura@localhost:5432/gestconv?serverVersion=16&charset=utf8
 MIGRATIONS_PATH=migrations/postgresql
@@ -97,12 +97,16 @@ MAILER_FROM=no-responder@tudominio.es
 SYMFONY_TRUSTED_PROXIES=10.0.0.5
 ```
 
-- **No** hay Let's Encrypt ni certificado en este servidor: `SERVER_ADDR` con puerto y sin
-  dominio desactiva el HTTPS automático de Caddy. El certificado del dominio lo gestiona el proxy.
+- **No** hay Let's Encrypt ni certificado en este servidor: `SERVER_ADDR` con solo el puerto
+  desactiva el HTTPS automático de Caddy. El certificado del dominio lo gestiona el proxy.
+- No pongas una IP delante del puerto: con `127.0.0.1:8080`, Caddy activa HTTPS y la web responde con
+  un error 400.
+- El puerto escucha en todas las interfaces de red. Mantenlo cerrado en el cortafuegos o, si el proxy
+  está en otra máquina, ábrelo solo para su IP.
 - `SYMFONY_TRUSTED_PROXIES` es imprescindible para que el
   [registro de actividad](13-administrar-la-plataforma.md#registro-de-actividad) y los límites de
   intentos guarden la IP real del usuario y no la del proxy. Acepta una IP, un rango CIDR o varios
-  valores separados por comas.
+  valores separados por comas. Si el proxy está en este mismo servidor, pon `127.0.0.1,::1`.
 - El proxy debe reenviar las cabeceras `X-Forwarded-For`, `X-Forwarded-Proto` y `X-Forwarded-Host`.
 
 **Ejemplo con nginx** (en el servidor del proxy):
