@@ -188,6 +188,17 @@ ok "Suma de verificación correcta"
 
 # ── parar, extraer y arrancar ─────────────────────────────────────────────────
 step "Deteniendo los servicios"
+# Las instalaciones anteriores a KillMode=mixed (ver install-ubuntu.sh) paran el worker con SIGTERM,
+# que lo hace caer a mitad de un envío. Se le pide antes que termine el mensaje en curso y se espera
+# a que salga; systemd tarda RestartSec=10 en relanzarlo, y para entonces ya está detenido.
+WORKER_PID="$(systemctl show -p MainPID --value gestconv-plus-worker 2>/dev/null || true)"
+if [[ "${WORKER_PID:-0}" != 0 ]] && (cd "${INSTALL_DIR}/app" && sudo -u gestconvplus \
+        env PHPRC="${INSTALL_DIR}/data/php" "${INSTALL_DIR}/frankenphp" php-cli bin/console messenger:stop-workers --quiet); then
+    for ((i = 0; i < 60; i++)); do
+        kill -0 "$WORKER_PID" 2>/dev/null || break
+        sleep 0.5
+    done
+fi
 systemctl stop gestconv-plus-worker gestconv-plus
 ok "Servicios detenidos"
 

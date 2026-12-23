@@ -499,8 +499,27 @@ MESSENGER_TRANSPORT_DSN=${MESSENGER_TRANSPORT_DSN}
 EOF
 
 cd "${APP}"
-exec "${FP}" php-cli bin/console messenger:consume async scheduler_default \
-    --time-limit=3600 --memory-limit=128M --quiet
+
+# El worker no puede recibir SIGTERM: en "frankenphp php-cli" la señal suele llegar a un hilo de
+# Go, el manejador de pcntl que registra Symfony se ejecuta fuera de PHP y el proceso se cae con
+# un fallo de segmentación, dejando a medias el correo que estuviera enviando (se reenviaría al
+# cabo de una hora). Este script recibe la señal en su lugar y pide la parada con
+# messenger:stop-workers, que deja terminar el mensaje en curso. Por eso el servicio usa
+# KillMode=mixed: systemd solo avisa a este script, no al worker.
+"${FP}" php-cli bin/console messenger:consume async scheduler_default \
+    --time-limit=3600 --memory-limit=128M --quiet &
+WORKER_PID=$!
+
+stop_worker() {
+    trap '' TERM INT
+    # Si no se puede pedir la parada, se fuerza: SIGKILL no pasa por el manejador.
+    "${FP}" php-cli bin/console messenger:stop-workers --quiet || kill -KILL "${WORKER_PID}" 2>/dev/null || true
+    wait "${WORKER_PID}" || true
+    exit 0
+}
+trap stop_worker TERM INT
+
+wait "${WORKER_PID}"
 WORKERSCRIPT
 
 chmod +x /opt/gestconv-plus/gestconv-start.sh /opt/gestconv-plus/gestconv-worker.sh
@@ -549,6 +568,7 @@ WorkingDirectory=/opt/gestconv-plus
 ExecStart=/opt/gestconv-plus/gestconv-worker.sh
 Restart=always
 RestartSec=10
+KillMode=mixed
 TimeoutStopSec=60
 
 [Install]

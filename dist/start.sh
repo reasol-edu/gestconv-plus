@@ -95,6 +95,9 @@ fi
 # lanzamos el consumidor en segundo plano. El --time-limit recicla el proceso
 # periódicamente; el bucle lo relanza si termina o falla.
 cd "${APP}"
+# "set -m" pone el worker en su propio grupo de procesos, para que Ctrl+C no le llegue
+# directamente (ver cleanup).
+set -m
 (
     while true; do
         "${FP}" php-cli bin/console messenger:consume async scheduler_default --time-limit=3600 --memory-limit=128M --quiet || true
@@ -102,11 +105,26 @@ cd "${APP}"
     done
 ) &
 WORKER_PID=$!
+set +m
 
+# El worker no se para con SIGTERM ni SIGINT: en "frankenphp php-cli" la señal suele llegar a un
+# hilo de Go, fuera de PHP, y el proceso se cae a mitad de un envío (o se queda colgado en macOS).
+# Se para primero el bucle, para que no lo relance, y se pide la parada con
+# messenger:stop-workers, que deja terminar el mensaje en curso. Si en 10 s no ha terminado, se
+# fuerza con SIGKILL.
 cleanup() {
-    if [[ -n "${WORKER_PID:-}" ]]; then
-        pkill -P "${WORKER_PID}" 2>/dev/null || true
-        kill "${WORKER_PID}" 2>/dev/null || true
+    trap - EXIT
+    trap '' INT TERM
+    local consumer i
+    consumer="$(pgrep -P "${WORKER_PID}" 2>/dev/null || true)"
+    kill "${WORKER_PID}" 2>/dev/null || true
+    if [[ -n "${consumer}" ]]; then
+        (cd "${APP}" && "${FP}" php-cli bin/console messenger:stop-workers --quiet) || true
+        for ((i = 0; i < 20; i++)); do
+            kill -0 "${consumer}" 2>/dev/null || return 0
+            sleep 0.5
+        done
+        kill -KILL "${consumer}" 2>/dev/null || true
     fi
 }
 trap cleanup EXIT INT TERM

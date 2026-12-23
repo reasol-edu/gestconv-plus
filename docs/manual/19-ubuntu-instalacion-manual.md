@@ -218,6 +218,7 @@ WorkingDirectory=/opt/gestconv-plus
 ExecStart=/opt/gestconv-plus/gestconv-worker.sh
 Restart=always
 RestartSec=10
+KillMode=mixed
 TimeoutStopSec=60
 
 [Install]
