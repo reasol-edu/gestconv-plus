@@ -198,13 +198,10 @@ final class SystemStatusControllerTest extends ControllerTestCase
         $crawler = $this->client->request('GET', '/admin/estado');
         $token   = (string) $crawler->filter('form[action$="/correo-prueba"] input[name="_token"]')->attr('value');
 
-        // El colector de correo es por petición: se cuentan los enviados en cada respuesta.
-        $sent = 0;
         foreach (range(1, 5) as $i) {
             $this->client->request('POST', '/admin/estado/correo-prueba', ['_token' => $token]);
-            $sent += count(self::getMailerMessages());
         }
-        self::assertSame(3, $sent);
+        self::assertCount(3, self::getMailerMessages());
 
         $this->client->request('GET', '/admin/estado');
         self::assertSelectorTextContains('body', 'demasiados correos de prueba');

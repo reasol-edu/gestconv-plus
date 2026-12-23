@@ -11,6 +11,7 @@ use App\Service\FailedMessages;
 use App\Service\SystemStatus;
 use App\Service\TestEmailSender;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -31,6 +32,7 @@ class SystemStatusController extends AbstractController
         private readonly FailedMessages $failed,
         private readonly AutomaticBackup $automaticBackup,
         private readonly TestEmailSender $testEmail,
+        #[Target('admin_test_email')]
         private readonly RateLimiterFactoryInterface $adminTestEmailLimiter,
         private readonly ActivityLogService $activityLog,
         private readonly TranslatorInterface $translator,

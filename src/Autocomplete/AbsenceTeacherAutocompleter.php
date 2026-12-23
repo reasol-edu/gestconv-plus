@@ -102,4 +102,9 @@ class AbsenceTeacherAutocompleter implements EntityAutocompleterInterface
     {
         return null;
     }
+
+    public function getTranslationDomain(): null
+    {
+        return null;
+    }
 }

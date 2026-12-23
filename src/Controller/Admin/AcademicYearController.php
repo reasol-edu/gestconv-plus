@@ -120,9 +120,7 @@ class AcademicYearController extends AbstractController
                 $errors['dates'] = $this->t('year.error.dates_required');
             } elseif ($from >= $to) {
                 $errors['dates'] = $this->t('year.error.dates_order');
-            }
-
-            if ($errors === [] && $from !== null && $to !== null) {
+            } elseif ($errors === []) {
                 $year->setName($name)->setDates($from, $to);
                 $this->em->flush();
 

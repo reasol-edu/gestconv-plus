@@ -1,0 +1,4 @@
+scheduler:
+    # Las tareas programadas siguen messenger.routing como cualquier otro mensaje (será lo normal en Symfony 9). Ninguna está
+    # enrutada, así que las ejecuta el propio worker que consume scheduler_default.
+    use_messenger_routing: true

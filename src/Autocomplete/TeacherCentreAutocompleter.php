@@ -97,4 +97,9 @@ class TeacherCentreAutocompleter implements EntityAutocompleterInterface
     {
         return null;
     }
+
+    public function getTranslationDomain(): null
+    {
+        return null;
+    }
 }

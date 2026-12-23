@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-GestConv+ is a **multi-tenant Symfony 8.1 / PHP 8.4+** web application for managing student conduct (incident reports, sanctions, teacher absences, duty coverage, calendar) at Spanish secondary schools. UI text, translation files, commit messages, and comments are in **Spanish**. The application supports PostgreSQL, MySQL/MariaDB, and SQLite.
+GestConv+ is a **multi-tenant Symfony 8.2 / PHP 8.4+** web application for managing student conduct (incident reports, sanctions, teacher absences, duty coverage, calendar) at Spanish secondary schools. UI text, translation files, commit messages, and comments are in **Spanish**. The application supports PostgreSQL, MySQL/MariaDB, and SQLite.
 
 ## Before making any change
 

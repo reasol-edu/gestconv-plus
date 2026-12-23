@@ -114,6 +114,10 @@ never hardcode it.
   `getMailerEvents()` by `!$event->isQueued()` yourself before reading
   `->getMessage()` (see `IncidentEmailNotifierTest`'s private `sentMessage()`
   helper for the pattern).
+- **Emails accumulate across the requests of a test**: since Symfony 8.2,
+  `getMailerMessages()` and `assertEmailCount()` see the emails of every request
+  made by the client so far, not only of the last one. Don't add them up request
+  by request, and count earlier emails when asserting that a request sent none.
 - **Unit tests that instantiate services with `new`**: if you add a new parameter
   to a service's constructor (e.g. `ClockInterface $clock`), grep for every
   `new ServiceName(` under `tests/Unit/` — there's no DI to catch the mismatch for
