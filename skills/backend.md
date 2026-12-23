@@ -58,6 +58,31 @@ cleared rather than treated as an error. **When adding a new admin/centre-hub
 controller, don't assume `TenantContext::getSelectedCentre()` is populated** —
 it deliberately isn't for these routes.
 
+## Order of the `kernel.request` listeners
+
+The app's request listeners form a chain (firewall → invalid ids, maintenance,
+oversized uploads → idle session → kiosk → centre → non-teaching staff →
+disabled sections → forced password change → 2FA enrolment). Each one declares
+its place with `#[AsEventListener(before: …, after: …)]`, naming the neighbour,
+**never with a numeric priority**: the container works the numbers out and fails
+to compile if the constraints contradict each other. The first listener that sets
+a response stops the rest. After adding or moving one, check the result with
+`php bin/console debug:event-dispatcher kernel.request`.
+
+## Twig functions and filters (`src/Twig/`)
+
+Declare them with `#[AsTwigFunction]` / `#[AsTwigFilter]` on a public method of a
+plain class (no `AbstractExtension`, no `getFunctions()`): Symfony then creates
+the class, and the services it needs, only when a template calls it.
+
+## CSRF checks in controllers
+
+They are written as `isCsrfTokenValid()` in the action, not with
+`#[IsCsrfTokenValid]`: most token ids depend on a route parameter
+(`'delete_sanction_' . $id`), and the attribute can only express that with a
+string expression or with a closure, which needs PHP 8.5 (the Docker image runs
+8.4). Revisit when the minimum PHP version goes up.
+
 ## Route ids are UUIDs (`InvalidRouteIdSubscriber`)
 
 Every route parameter named `id` or ending in `Id` (`{centreId}`, `{attachmentId}`…)
