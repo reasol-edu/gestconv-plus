@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.47.1] - 2026-12-23
+
+### Security
+
+- Se actualizan las dependencias con avisos de seguridad publicados esta semana, algunos de gravedad alta: Symfony 8.1.15, Symfony UX 3.9.1, Twig 3.32.1, phpseclib 3.0.60, scheb/2fa 8.11, FPDI 2.6.12 y OpenSpout 5.16.2. No hace falta ninguna acción al actualizar.
+- Los binarios descargables pasan a **FrankenPHP 1.14.2**, que lleva **PHP 8.6.1** (antes, PHP 8.5) y corrige vulnerabilidades del servidor y de PHP, algunas críticas. La imagen Docker sigue con PHP 8.4 y se reconstruye sobre la última imagen base, que ya lleva los mismos parches de PHP. En Plesk o en cualquier instalación con el PHP del sistema, actualiza PHP a la 8.4.29 o posterior (8.5.14 o posterior en 8.5).
+
+### Fixed
+
+- No se veían dos iconos: el del documento en las plantillas PDF de los ajustes y el de la luna en el aviso de día no lectivo del calendario.
+
 ## [1.47.0] - 2026-12-22
 
 ### Added
