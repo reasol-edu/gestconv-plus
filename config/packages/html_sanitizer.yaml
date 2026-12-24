@@ -1,24 +1,25 @@
 framework:
     html_sanitizer:
         sanitizers:
+            # El HTML que escribe el editor de texto con formato (assets/utils/rich_text_editor.js). Cada elemento enumera los
+            # atributos que admite: con '*' pasarían también class, id y style. `start` y `type` son la numeración de las listas.
             app.rich_text:
                 allow_safe_elements: false
                 max_input_length: 50000
                 allow_elements:
-                    p: '*'
-                    br: '*'
-                    strong: '*'
-                    b: '*'
-                    em: '*'
-                    i: '*'
-                    u: '*'
-                    ol: '*'
-                    ul: '*'
-                    li: '*'
-                    h2: '*'
-                    blockquote: '*'
-                    a:
-                        - href
+                    p: []
+                    br: []
+                    strong: []
+                    b: []
+                    em: []
+                    i: []
+                    u: []
+                    ol: [start, type]
+                    ul: []
+                    li: []
+                    h2: []
+                    blockquote: []
+                    a: [href]
                 force_attributes:
                     a:
                         rel: 'noopener noreferrer'
@@ -26,11 +27,6 @@ framework:
                     - http
                     - https
                     - mailto
-                drop_attributes:
-                    '*':
-                        - style
-                        - class
-                        - id
 
             # El encabezado y el pie de los documentos (ajustes «reports.document_*»): tablas con celdas combinadas y algo de formato
             # en línea, escritas con el editor Tiptap. `style` pasa por DocLayoutStyleAttributeSanitizer, que solo deja una lista
