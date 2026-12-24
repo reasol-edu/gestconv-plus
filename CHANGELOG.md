@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.47.6] - 2026-12-24
+
+Versión de correcciones, fruto de una revisión completa del código. No hace falta ninguna acción al actualizar.
+
+### Security
+
+- Al **desactivar una cuenta** se cierra también la sesión que tuviera abierta y dejan de llegarle correos y avisos.
+- Ya no se puede registrar un parte de un estudiante que no pertenece al grupo indicado. Manipulando el formulario era posible hacerlo incluso con uno de otro centro.
+- El enlace de una actividad tiene que empezar por `http://` o `https://`. Los que ya estuvieran guardados con otro formato dejan de mostrarse.
+- Al cambiar de curso académico, un enlace manipulado ya no puede llevar a otra web.
+
+### Fixed
+
+**Partes y sanciones**
+
+- «Vigentes hoy» y la tarjeta del panel incluyen también el **primer día** de la sanción, y el recordatorio de tareas ya no llega un día tarde.
+- Al editar un parte o una sanción no se pierden las conductas o medidas que se hayan desactivado después, ni los partes prescritos que ya tuviera la sanción.
+- No se admiten partes con fecha u hora futura ni sanciones que terminen antes de empezar.
+- El filtro por gravedad ya no mezcla partes de distinta gravedad, y al filtrar o buscar se ven y se exportan todas las conductas de cada parte.
+- Si una sanción deja de tener fechas, se retiran las tareas pendientes de entregar. Las ya entregadas se conservan.
+
+**Calendario, reservas y guardias**
+
+- Al corregir una reserva rechazada se comprueba que su hueco siga libre.
+- Un tramo horario con guardias, tareas o reservas ya no se puede eliminar ni cambiar de día. Su nombre y su horario sí se pueden modificar.
+- Al importar festivos de un fichero iCal se guardan todos los días de los que duran varios, y no solo el primero.
+- Dos personas que guardan a la vez ya no pueden quedarse con la misma reserva ni registrar dos veces la salida de un estudiante.
+
+**Centro e incidencias**
+
+- Al intentar eliminar un estudiante o un curso con datos asociados se explica por qué no es posible, en lugar de dar un error.
+- Un centro creado entre enero y junio empieza en el curso en marcha, y no en el siguiente.
+- La importación de materias ya no confunde grupos con el mismo nombre ni docentes de otros cursos o centros. Si no puede saber de qué grupo se trata, omite la fila y avisa.
+- El plazo de las incidencias tiene en cuenta los festivos del curso activo.
+- Crear dos incidencias a la vez ya no da un error.
+
+Las reservas o salidas que ya estuvieran duplicadas no se corrigen solas.
+
 ## [1.47.5] - 2026-12-23
 
 ### Security
