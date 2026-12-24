@@ -174,6 +174,8 @@ editor muestra un tablero de cinco columnas, una por día lectivo de lunes a vie
 - Al seleccionar un tramo se abre su formulario de edición, con el campo **Docentes de
   guardia**: un buscador con autocompletado que admite varios docentes a la vez. Eliminar un
   tramo borra también su asignación de guardias, y pide confirmación porque no se puede deshacer.
+  Un tramo que ya tiene guardias, tareas de ausencias o reservas registradas **no se puede eliminar**
+  (tampoco al importar vaciando los existentes), pero sí cambiar su nombre y su horario.
 - Bajo los docentes de guardia, **Puestos de guardia habilitados** muestra los [puestos
   rotatorios](#puestos-de-guardia) activos del centro como botones: se toca uno para habilitarlo o
   quitarlo en ese tramo (cada cambio se guarda al momento). **Copiar a la misma hora de los demás

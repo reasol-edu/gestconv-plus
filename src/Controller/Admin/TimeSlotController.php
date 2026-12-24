@@ -183,6 +183,9 @@ class TimeSlotController extends AbstractController
         $this->addFlash('success', $this->translator->trans('time_slot.import.flash.summary', [
             '%count%' => $stats['time_slots'],
         ], 'admin'));
+        if ($stats['kept'] > 0) {
+            $this->addFlash('error', $this->translator->trans('time_slot.import.flash.kept', ['%count%' => $stats['kept']], 'admin'));
+        }
 
         return $this->redirectToRoute('app_centre_time_slots_index', ['centreId' => $centreId]);
     }

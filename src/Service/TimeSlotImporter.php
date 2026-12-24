@@ -19,15 +19,22 @@ class TimeSlotImporter
     ) {}
 
     /**
+     * Al vaciar los tramos anteriores se conservan los que ya tienen algo registrado ({@see TimeSlotRepository::isInUse()}):
+     * `kept` dice cuántos.
+     *
      * @param array<string, mixed> $data
-     * @return array{time_slots: int}
+     * @return array{time_slots: int, kept: int}
      */
     public function import(array $data, AcademicYear $year, bool $replaceExisting = false): array
     {
-        $stats = ['time_slots' => 0];
+        $stats = ['time_slots' => 0, 'kept' => 0];
 
         if ($replaceExisting) {
             foreach ($this->timeSlots->findByAcademicYearOrdered($year) as $existing) {
+                if ($this->timeSlots->isInUse($existing)) {
+                    ++$stats['kept'];
+                    continue;
+                }
                 $this->em->remove($existing);
             }
             $this->em->flush();

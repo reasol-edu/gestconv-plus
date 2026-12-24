@@ -7,6 +7,8 @@ namespace App\Tests\Integration\Controller\Admin;
 use App\Entity\AcademicYear;
 use App\Entity\CentreSettingValue;
 use App\Entity\EducationalCentre;
+use App\Entity\GuardCoverage;
+use App\Entity\GuardCoverageKind;
 use App\Entity\PersonName;
 use App\Entity\SettingDefinition;
 use App\Entity\SettingFile;
@@ -354,6 +356,28 @@ class TimeSlotControllerTest extends ControllerTestCase
         $slots = $this->em->getRepository(TimeSlot::class)->findAll();
         self::assertCount(1, $slots);
         self::assertSame('Recreo', $slots[0]->getName());
+    }
+
+    public function testImportWithReplaceExistingKeepsTheSlotsThatHaveGuardsRegistered(): void
+    {
+        [$cadmin, $centre, , $oldSlot] = $this->makeScenarioWithSlot();
+        $this->persist(new GuardCoverage($oldSlot, new \DateTimeImmutable('2026-10-05'), GuardCoverageKind::ClassRoom));
+        $this->loginAs($cadmin);
+
+        $url     = '/centro/' . $centre->getId()->toRfc4122() . '/tramos-horarios/importar';
+        $crawler = $this->client->request('GET', $url);
+        $this->client->request('POST', $url, [
+            '_token'           => $crawler->filter('[name="_token"]')->first()->attr('value'),
+            'replace_existing' => '1',
+        ], ['json' => $this->makeJsonUploadFile([
+            'time_slots' => [['name' => 'Recreo', 'day_of_week' => 0, 'start_time' => '11:00', 'end_time' => '11:30']],
+        ])]);
+
+        $this->em->clear();
+        self::assertNotNull($this->em->find(TimeSlot::class, $oldSlot->getId()));
+        self::assertCount(2, $this->em->getRepository(TimeSlot::class)->findAll());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Se ha conservado 1 tramo anterior');
     }
 
     public function testImportIsDeniedToNonAdmin(): void

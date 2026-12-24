@@ -323,7 +323,25 @@ class TimeSlotComponent extends AbstractController
     #[LiveAction]
     public function askDelete(): void
     {
+        $timeSlot = $this->getSelectedTimeSlot();
+        if ($timeSlot !== null && $this->rejectIfInUse($timeSlot)) {
+            return;
+        }
+
+        $this->errors           = [];
         $this->confirmingDelete = true;
+    }
+
+    /** Un tramo con guardias, tareas de ausencias o reservas registradas no se elimina: se perderían con él. */
+    private function rejectIfInUse(TimeSlot $timeSlot): bool
+    {
+        if (!$this->timeSlots->isInUse($timeSlot)) {
+            return false;
+        }
+
+        $this->errors = ['edit' => $this->t('time_slot.error.in_use')];
+
+        return true;
     }
 
     #[LiveAction]
@@ -338,7 +356,7 @@ class TimeSlotComponent extends AbstractController
         $this->requireWritableCentre();
         $this->confirmingDelete = false;
         $timeSlot = $this->getSelectedTimeSlot();
-        if ($timeSlot === null) {
+        if ($timeSlot === null || $this->rejectIfInUse($timeSlot)) {
             return;
         }
 

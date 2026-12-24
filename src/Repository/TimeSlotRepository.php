@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\AcademicYear;
+use App\Entity\Activity;
 use App\Entity\EducationalCentre;
+use App\Entity\GuardCoverage;
+use App\Entity\GuardLogEntry;
+use App\Entity\ResourceBooking;
 use App\Entity\Teacher;
 use App\Entity\TimeSlot;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -30,6 +34,26 @@ class TimeSlotRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
 
         return $result instanceof TimeSlot ? $result : null;
+    }
+
+    /**
+     * Si el tramo ya tiene algo registrado: guardias (o su historial), tareas de ausencias o reservas. Borrarlo se llevaría las
+     * guardias por delante y dejaría las reservas sin tramo.
+     */
+    public function isInUse(TimeSlot $slot): bool
+    {
+        return (int) $this->createQueryBuilder('t')
+            ->select('COUNT(t.id)')
+            ->where('t.id = :id')
+            ->andWhere(
+                'EXISTS (SELECT 1 FROM ' . GuardCoverage::class . ' gc WHERE gc.timeSlot = t)'
+                . ' OR EXISTS (SELECT 1 FROM ' . GuardLogEntry::class . ' gl WHERE gl.timeSlot = t)'
+                . ' OR EXISTS (SELECT 1 FROM ' . Activity::class . ' ac WHERE ac.timeSlot = t)'
+                . ' OR EXISTS (SELECT 1 FROM ' . ResourceBooking::class . ' rb WHERE t MEMBER OF rb.timeSlots)'
+            )
+            ->setParameter('id', $slot->getId(), 'uuid')
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
     }
 
     /** @return TimeSlot[] */

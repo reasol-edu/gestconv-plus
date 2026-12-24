@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Component;
 
+use App\Entity\Absence;
 use App\Entity\AcademicYear;
+use App\Entity\Activity;
 use App\Entity\EducationalCentre;
+use App\Entity\GuardCoverage;
+use App\Entity\GuardCoverageKind;
 use App\Entity\GuardPost;
+use App\Entity\GuardShift;
 use App\Entity\PersonName;
+use App\Entity\ResourceBooking;
+use App\Entity\ResourceCategory;
+use App\Entity\SharedResource;
 use App\Entity\Teacher;
 use App\Entity\TimeSlot;
 use App\Tests\Integration\ControllerTestCase;
@@ -104,6 +112,48 @@ class TimeSlotGuardPostsComponentTest extends ControllerTestCase
         self::assertStringContainsString('Biblioteca', $html);
         self::assertStringContainsString('Aula de convivencia', $html);
         self::assertStringContainsString('togglePost', $html);
+    }
+
+    public function testASlotWithRegisteredGuardsBookingsOrTasksCannotBeDeleted(): void
+    {
+        [$admin, $centre, $slots] = $this->makeScenario();
+        $year     = $slots['mon3']->getAcademicYear();
+        $date     = new \DateTimeImmutable('2026-10-05');
+        $coverage = new GuardCoverage($slots['mon3'], $date, GuardCoverageKind::ClassRoom);
+        $coverage->addShift(new GuardShift($coverage, $admin, 30, $admin));
+        $category = (new ResourceCategory())->setEducationalCentre($centre)->setName('Aulas')->setColor('#2563eb');
+        $resource = (new SharedResource())->setCategory($category)->setName('Informática');
+        $booking  = (new ResourceBooking())->setAcademicYear($year)->setResource($resource)->setTeacher($admin)->setDate($date)->setTimeSlots([$slots['tue3']]);
+        $absence  = (new Absence())->setTeacher($admin)->setAcademicYear($year)->setStartDate($date)->setEndDate($date);
+        $activity = (new Activity())->setAbsence($absence)->setDate($date)->setTimeSlot($slots['mon4'])->setDescription('Tarea');
+        $this->persist($coverage, $category, $resource, $booking, $absence, $activity);
+        $this->loginAs($admin, $centre);
+
+        foreach ($slots as $name => $slot) {
+            $component = $this->createLiveComponent('Admin:TimeSlotComponent', ['centre' => $centre, 'selectedId' => $slot->getId()->toRfc4122()], $this->client);
+            $component->call('askDelete');
+            self::assertStringContainsString('No se puede eliminar', (string) $component->render(), $name);
+            $component->call('deleteSelected');
+        }
+
+        $this->em->clear();
+        self::assertCount(3, $this->em->getRepository(TimeSlot::class)->findAll());
+        self::assertCount(1, $this->em->getRepository(GuardShift::class)->findAll());
+    }
+
+    public function testAnUnusedSlotCanStillBeDeleted(): void
+    {
+        [$admin, $centre, $slots] = $this->makeScenario();
+        $slots['mon3']->addGuard($admin);
+        $this->flush();
+        $this->loginAs($admin, $centre);
+
+        $component = $this->createLiveComponent('Admin:TimeSlotComponent', ['centre' => $centre, 'selectedId' => $slots['mon3']->getId()->toRfc4122()], $this->client);
+        $component->call('askDelete');
+        $component->call('deleteSelected');
+
+        $this->em->clear();
+        self::assertNull($this->em->find(TimeSlot::class, $slots['mon3']->getId()));
     }
 
     /** @return list<string> Nombres ordenados de los puestos habilitados del tramo, leídos de nuevo de la base de datos. */
