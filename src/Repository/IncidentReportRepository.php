@@ -160,11 +160,15 @@ class IncidentReportRepository extends ServiceEntityRepository
 
         $this->restrictToDates($qb, 'r.occurredAt', $filters);
 
-        // serious
+        // Las conductas se filtran en subconsultas y no sobre `beh`: ese alias rellena las del parte, y filtrarlo las dejaría a medias.
+        // Cada una con sus propios alias (el sufijo): los dos filtros pueden ir en la misma consulta.
+        $behaviorExists = static fn (string $n, string $condition): string => "EXISTS (SELECT 1 FROM " . IncidentReport::class
+            . " r$n JOIN r$n.behaviors b$n JOIN b$n.category bc$n WHERE r$n = r AND $condition)";
+
+        // serious: un parte es grave si lo es alguna de sus conductas (como IncidentReport::hasSeriousBehavior())
         $serious = $filters['serious'] ?? null;
         if (is_bool($serious)) {
-            $qb->andWhere('bc.serious = :serious')
-               ->setParameter('serious', $serious);
+            $qb->andWhere(($serious ? '' : 'NOT ') . $behaviorExists('1', 'bc1.serious = true'));
         }
 
         // expelled
@@ -184,7 +188,7 @@ class IncidentReportRepository extends ServiceEntityRepository
                     'UNACCENT(LOWER(t.name.firstName)) LIKE UNACCENT(LOWER(:search))',
                     'UNACCENT(LOWER(t.name.lastName)) LIKE UNACCENT(LOWER(:search))',
                     'UNACCENT(LOWER(g.name)) LIKE UNACCENT(LOWER(:search))',
-                    'UNACCENT(LOWER(beh.name)) LIKE UNACCENT(LOWER(:search))',
+                    $behaviorExists('2', 'UNACCENT(LOWER(b2.name)) LIKE UNACCENT(LOWER(:search))'),
                     'UNACCENT(LOWER(r.description)) LIKE UNACCENT(LOWER(:search))',
                 )
             )->setParameter('search', '%' . $search . '%');

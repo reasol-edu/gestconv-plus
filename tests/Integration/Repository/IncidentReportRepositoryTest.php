@@ -205,6 +205,31 @@ class IncidentReportRepositoryTest extends RepositoryTestCase
         self::assertCount(1, $results);
     }
 
+    public function testAReportWithBothKindsOfBehaviorIsOnlySeriousAndKeepsAllItsBehaviors(): void
+    {
+        $world = $this->makeWorld();
+        $admin = $this->makeTeacher('admin.mixed', admin: true);
+        $mixed = $this->makeReport($world, creator: $admin, serious: true);
+        $mixed->addBehavior($world['behavior']);
+        $minor = $this->makeReport($world, creator: $admin);
+        $this->persist($admin, $mixed, $minor);
+
+        // Vacía el gestor en cada consulta: así las conductas salen de ella y no de lo que ya había en memoria.
+        $find = function (array $filters) use ($world, $admin): array {
+            $this->em->clear();
+            /** @var list<IncidentReport> $reports */
+            $reports = $this->repo->createFilteredQuery($world['centre'], $admin, $world['year'], $filters)->getResult();
+
+            return array_map(static fn (IncidentReport $r): array => [$r->getNumber(), $r->getBehaviors()->count()], $reports);
+        };
+
+        self::assertSame([[$minor->getNumber(), 1]], $find(['serious' => false]));
+        self::assertSame([[$mixed->getNumber(), 2]], $find(['serious' => true]));
+        self::assertSame([[$mixed->getNumber(), 2]], $find(['search' => 'Agresión']), 'la búsqueda tampoco recorta las conductas');
+        self::assertSame([[$mixed->getNumber(), 2]], $find(['search' => 'Agresión', 'serious' => true]), 'los dos filtros a la vez');
+        self::assertSame([], $find(['search' => 'Agresión', 'serious' => false]));
+    }
+
     // ── countRecentByCentre ──────────────────────────────────────────────────
 
     public function testCountRecentByCentreCountsOwnReportsForRegularTeacher(): void
