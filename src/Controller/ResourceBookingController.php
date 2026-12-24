@@ -356,7 +356,8 @@ class ResourceBookingController extends AbstractController
             || !$sameSlots;
 
         // Cambiar de recurso, fecha o tramos exige que haya sitio; corregir solo la descripción o los grupos de una reserva pasada, no.
-        if ($moved) {
+        // Una rechazada se presenta de nuevo al corregirla: su hueco quedó libre y puede haberlo ocupado otra.
+        if ($moved || $booking->isRejected()) {
             $check = $this->planner->check($year, $resource, $actor, $input->slots, [$date], $booking)[0];
             if (!$check->isFree()) {
                 return ['date' => $this->problemKey($check)];

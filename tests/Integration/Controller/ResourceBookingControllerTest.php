@@ -242,6 +242,31 @@ class ResourceBookingControllerTest extends ControllerTestCase
         self::assertCount(2, $this->allBookings());
     }
 
+    public function testCorrectingARejectedBookingDoesNotOverlapTheOneThatTookItsSlot(): void
+    {
+        $w        = $this->makeBookingWorld();
+        $slot     = $w['slots'][1][0];
+        $rejected = $this->makeBooking($w['year'], $w['resource'], $w['owner'], '2026-09-15', [$slot], ResourceBookingStatus::Rejected);
+        $taken    = $this->makeBooking($w['year'], $w['resource'], $w['other'], '2026-09-15', [$slot]);
+        $this->loginAs($w['owner'], $w['centre']);
+        $fields = ['date' => '2026-09-15', 'slots' => [$slot->getId()->toRfc4122()], 'description' => 'Corregida'];
+
+        $this->postEdit($rejected, $fields);
+
+        self::assertResponseIsSuccessful();
+        $this->em->clear();
+        self::assertSame(ResourceBookingStatus::Rejected, $this->em->find(ResourceBooking::class, $rejected->getId())?->getStatus());
+
+        // Con el hueco libre otra vez, sí se presenta de nuevo.
+        $this->em->remove($this->em->find(ResourceBooking::class, $taken->getId()) ?? throw new \LogicException());
+        $this->flush();
+        $this->postEdit($rejected, $fields);
+
+        self::assertResponseRedirects();
+        $this->em->clear();
+        self::assertSame(ResourceBookingStatus::Approved, $this->em->find(ResourceBooking::class, $rejected->getId())?->getStatus());
+    }
+
     public function testNonWorkingDaysAreRefused(): void
     {
         $w = $this->makeBookingWorld();
