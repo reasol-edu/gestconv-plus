@@ -141,6 +141,32 @@ class TimeSlotGuardPostsComponentTest extends ControllerTestCase
         self::assertCount(1, $this->em->getRepository(GuardShift::class)->findAll());
     }
 
+    public function testTheDayOfASlotInUseCannotBeChangedButItsNameAndHoursCan(): void
+    {
+        [$admin, $centre, $slots] = $this->makeScenario();
+        $this->persist(new GuardCoverage($slots['mon3'], new \DateTimeImmutable('2026-10-05'), GuardCoverageKind::ClassRoom));
+        $this->loginAs($admin, $centre);
+
+        // En uso: el día no cambia, y nada de lo escrito se guarda a medias.
+        $component = $this->createLiveComponent('Admin:TimeSlotComponent', ['centre' => $centre, 'selectedId' => $slots['mon3']->getId()->toRfc4122()], $this->client);
+        $component->set('editName', 'Renombrado')->set('editDayOfWeek', 2)->call('saveDetail');
+        self::assertStringContainsString('No se puede cambiar el día', (string) $component->render());
+        $this->em->clear();
+        $slot = $this->em->find(TimeSlot::class, $slots['mon3']->getId());
+        self::assertSame([0, 'Lunes 3ª'], [$slot?->getDayOfWeek(), $slot?->getName()]);
+
+        $component->set('editDayOfWeek', 0)->set('editStart', '10:20')->call('saveDetail');
+        $this->em->clear();
+        $slot = $this->em->find(TimeSlot::class, $slots['mon3']->getId());
+        self::assertSame(['Renombrado', '10:20'], [$slot?->getName(), $slot?->getStartTime()->format('H:i')]);
+
+        // Sin nada registrado, sí cambia de día.
+        $component = $this->createLiveComponent('Admin:TimeSlotComponent', ['centre' => $centre, 'selectedId' => $slots['tue3']->getId()->toRfc4122()], $this->client);
+        $component->set('editDayOfWeek', 2)->call('saveDetail');
+        $this->em->clear();
+        self::assertSame(2, $this->em->find(TimeSlot::class, $slots['tue3']->getId())?->getDayOfWeek());
+    }
+
     public function testAnUnusedSlotCanStillBeDeleted(): void
     {
         [$admin, $centre, $slots] = $this->makeScenario();

@@ -310,6 +310,13 @@ class TimeSlotComponent extends AbstractController
             return;
         }
 
+        // Lo registrado en el tramo tiene su propia fecha: al cambiar el día quedaría en uno que no le corresponde.
+        if ($this->editDayOfWeek !== $timeSlot->getDayOfWeek() && $this->timeSlots->isInUse($timeSlot)) {
+            $this->errors = ['edit' => $this->t('time_slot.error.day_in_use')];
+
+            return;
+        }
+
         $timeSlot->setName($name)
             ->setDayOfWeek($this->editDayOfWeek)
             ->setStartTime($start)
