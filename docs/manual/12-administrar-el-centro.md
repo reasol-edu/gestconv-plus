@@ -255,6 +255,7 @@ ejemplo, «Puente de la Constitución»).
     *Afecta al personal docente*; el resto se contabilizan como descartados y no se crean.
   - *Desde iCal*: sube el fichero `.ics` descargado desde la
     [Secretaría Virtual de la Consejería de Educación](https://www.juntadeandalucia.es/educacion/secretariavirtual/consulta/calendario-escolar/).
+    De un evento de varios días, como unas vacaciones, se crean todos menos los fines de semana.
 
   En ambos casos, las fechas que ya existan en el curso no se duplican, así que el mismo fichero
   se puede volver a importar sin riesgo (por ejemplo, tras una actualización del calendario oficial).
