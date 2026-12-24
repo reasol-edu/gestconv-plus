@@ -8,6 +8,7 @@ use App\Entity\AcademicYear;
 use App\Entity\Course;
 use App\Entity\EducationalCentre;
 use App\Entity\Group;
+use App\Entity\GroupTeacher;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
 use App\Tests\Integration\ControllerTestCase;
@@ -580,6 +581,58 @@ class CentreTeacherControllerTest extends ControllerTestCase
     }
 
     // ── subjects ──────────────────────────────────────────────────────────────
+
+    public function testImportAssignmentsOnlyUsesTeachersOfTheYearAndNeverGuessesBetweenNamesakes(): void
+    {
+        [$admin, $centre, $year] = $this->makeCentreWithYear();
+        $teacher = fn (string $username, string $first, string $last): Teacher => (new Teacher(new PersonName($first, $last)))->setUsername($username);
+        $daw     = (new Course())->setName('DAW')->setAcademicYear($year);
+        $dam     = (new Course())->setName('DAM')->setAcademicYear($year);
+        $dawA    = (new Group())->setName('A')->setCourse($daw);
+        $damA    = (new Group())->setName('A')->setCourse($dam);
+        $only    = (new Group())->setName('Único')->setCourse($daw);
+        $juan    = $teacher('juan', 'Juan', 'García');
+        $outside = $teacher('ajena', 'Rosa', 'Ajena');
+        $twinA   = $teacher('ana.1', 'Ana', 'Repetida');
+        $twinB   = $teacher('ana.2', 'Ana', 'Repetida');
+        foreach ([$juan, $twinA, $twinB] as $t) {
+            $year->addTeacher($t);
+        }
+        $this->persist($admin, $centre, $year, $daw, $dam, $dawA, $damA, $only, $juan, $outside, $twinA, $twinB);
+        $centre->setActiveAcademicYear($year);
+        $this->flush();
+        $this->loginAs($admin);
+
+        $url     = '/centro/' . $centre->getId()->toRfc4122() . '/docentes-curso/importar-asignaciones';
+        $tmpFile = (string) tempnam(sys_get_temp_dir(), 'gestconv_test_');
+        file_put_contents($tmpFile, implode("\n", [
+            '"Unidad","Profesor/a","Materia","Curso"',
+            '"A","García, Juan","Redes","DAM"',
+            '"A","García, Juan","Bases","Otro"',
+            '"Único","GARCÍA, JUAN","Lengua","DAW"',
+            '"Único","Ajena, Rosa","Inglés","DAW"',
+            '"Único","Repetida, Ana","Física","DAW"',
+        ]) . "\n");
+        $crawler = $this->client->request('GET', $url);
+        $this->client->request('POST', $url, [
+            '_token' => $crawler->filter('[name="_token"]')->first()->attr('value'),
+        ], ['csv' => new UploadedFile($tmpFile, 'assignments.csv', 'text/csv', null, true)]);
+
+        self::assertResponseRedirects();
+        $this->em->clear();
+        $subjects = fn (Group $g): array => array_map(
+            static fn (GroupTeacher $a): string => $a->getTeacher()->getUsername() . ':' . $a->getSubject(),
+            $this->em->find(Group::class, $g->getId())?->getTeacherAssignments()->getValues() ?? [],
+        );
+        self::assertSame([], $subjects($dawA));
+        self::assertSame(['juan:Redes'], $subjects($damA));
+        self::assertSame(['juan:Lengua'], $subjects($only));
+
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Docentes no encontrados en el curso: «Ajena, Rosa»');
+        self::assertSelectorTextContains('body', 'con el mismo nombre: «A», «Repetida, Ana»');
+        @unlink($tmpFile);
+    }
 
     public function testSubjectsPageIsAccessibleToAdminAndShowsAssignments(): void
     {

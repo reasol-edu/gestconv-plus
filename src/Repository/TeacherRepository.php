@@ -305,21 +305,6 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
         return $this->findOneBy(['passwordResetToken' => Teacher::hashToken($token)]);
     }
 
-    public function findByFullName(string $firstName, string $lastName): ?Teacher
-    {
-        $result = $this->createQueryBuilder('t')
-            ->where('LOWER(t.name.firstName) = LOWER(:firstName)')
-            ->andWhere('LOWER(t.name.lastName) = LOWER(:lastName)')
-            ->andWhere('t.nonTeaching = false')
-            ->setParameter('firstName', $firstName)
-            ->setParameter('lastName', $lastName)
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        return $result instanceof Teacher ? $result : null;
-    }
-
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
     {
         if (!$user instanceof Teacher) {

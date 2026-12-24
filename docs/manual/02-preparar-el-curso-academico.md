@@ -172,8 +172,11 @@ El último paso es opcional: registrar qué profesorado da clase en cada grupo, 
 **Centro educativo › Docentes › Importar asignaciones a grupos** el fichero de Séneca:
 
 - Se usan las columnas «Unidad» (grupo) y «Profesor/a» (nombre en formato «Apellidos, Nombre»).
-- El docente se busca por nombre y apellidos exactos, y el grupo por nombre exacto entre los del
-  curso activo; los que no coincidan se listan como no encontrados y esa fila se omite.
+- El docente se busca por nombre y apellidos exactos, y el grupo por nombre exacto, los dos entre los
+  del curso activo; los que no coincidan se listan como no encontrados y esa fila se omite.
+- Si hay varios grupos con el mismo nombre en cursos distintos, se distinguen por la columna «Curso»
+  del fichero. Si no la trae, o si dos docentes se llaman igual, esas filas se omiten y se avisa para
+  asignarlos a mano.
 - Es imprescindible haber importado antes el profesorado (paso 2), para que los nombres del
   fichero puedan encontrarse.
 

@@ -309,10 +309,19 @@ class CentreTeacherController extends AbstractController
             return $this->redirectToRoute('app_centre_teachers_import_assignments', ['centreId' => $centre->getId()]);
         }
 
-        /** @var array<string, Group> $groupsByName */
+        // Puede haber grupos con el mismo nombre en cursos distintos y docentes que se llamen igual: se guardan todos.
+        /** @var array<string, list<Group>> $groupsByName */
         $groupsByName = [];
         foreach ($this->groups->findByActiveYearOfCentreOrderedByName($centre) as $group) {
-            $groupsByName[mb_strtolower($group->getName())] = $group;
+            $groupsByName[mb_strtolower($group->getName())][] = $group;
+        }
+        /** @var array<string, list<Teacher>> $teachersByName */
+        $teachersByName = [];
+        foreach ($centre->getActiveAcademicYear()?->getTeachers() ?? [] as $teacher) {
+            if ($teacher->isNonTeaching()) {
+                continue;
+            }
+            $teachersByName[mb_strtolower($teacher->getName()->getLastName() . ', ' . $teacher->getName()->getFirstName())][] = $teacher;
         }
 
         $linked  = 0;
@@ -321,6 +330,8 @@ class CentreTeacherController extends AbstractController
         $unknownTeachers = [];
         /** @var array<string, true> $unknownGroups */
         $unknownGroups = [];
+        /** @var array<string, true> $ambiguous nombres que corresponden a más de un grupo o docente */
+        $ambiguous = [];
 
         foreach ($parsed['rows'] as $row) {
             $groupName  = $row['Unidad'] ?? '';
@@ -335,17 +346,30 @@ class CentreTeacherController extends AbstractController
                 continue;
             }
 
-            $group = $groupsByName[mb_strtolower($groupName)] ?? null;
-            if ($group === null) {
+            $groups = $groupsByName[mb_strtolower($groupName)] ?? [];
+            if ($groups === []) {
                 $unknownGroups[$groupName] = true;
                 continue;
             }
+            // Con varios del mismo nombre decide el curso, si el fichero lo trae; si no, no se adivina.
+            if (count($groups) > 1) {
+                $courseName = mb_strtolower($row['Curso'] ?? '');
+                $groups     = array_values(array_filter($groups, static fn (Group $g): bool => mb_strtolower($g->getCourse()->getName()) === $courseName));
+            }
 
-            $teacher = $this->teachers->findByFullName($firstName, $lastName);
-            if ($teacher === null) {
+            // Solo docentes del curso: buscar en toda la plataforma podía dar con alguien de otro centro que se llama igual.
+            $teachers = $teachersByName[mb_strtolower($lastName . ', ' . $firstName)] ?? [];
+            if ($teachers === []) {
                 $unknownTeachers[$fullName] = true;
                 continue;
             }
+
+            if (count($groups) !== 1 || count($teachers) !== 1) {
+                $ambiguous[count($groups) !== 1 ? $groupName : $fullName] = true;
+                continue;
+            }
+            [$group]   = $groups;
+            [$teacher] = $teachers;
 
             if (!$group->hasTeacherSubject($teacher, $subject)) {
                 $group->addTeacher($teacher, $subject);
@@ -372,7 +396,13 @@ class CentreTeacherController extends AbstractController
             ], 'admin');
         }
 
-        $this->addFlash($unknownTeachers === [] && $unknownGroups === [] ? 'success' : 'error', $summary);
+        if ($ambiguous !== []) {
+            $summary .= ' ' . $this->translator->trans('centre_teachers.import_assignments.flash.ambiguous', [
+                '%names%' => implode(', ', array_map(static fn (string|int $n) => '«' . $n . '»', array_keys($ambiguous))),
+            ], 'admin');
+        }
+
+        $this->addFlash($unknownTeachers === [] && $unknownGroups === [] && $ambiguous === [] ? 'success' : 'error', $summary);
 
         return $this->redirectToRoute('app_centre_teachers_index', ['centreId' => $centre->getId()]);
     }

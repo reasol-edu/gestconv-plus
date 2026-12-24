@@ -133,39 +133,6 @@ class TeacherRepositoryTest extends RepositoryTestCase
         self::assertNull($this->repo->findByUsername('unknown.user'));
     }
 
-    // ── findByFullName ────────────────────────────────────────────────────────
-
-    public function testFindByFullNameReturnsTeacher(): void
-    {
-        $teacher = $this->makeTeacher('ana.garcia', 'Ana', 'García');
-        $this->persist($teacher);
-
-        $result = $this->repo->findByFullName('Ana', 'García');
-
-        self::assertNotNull($result);
-        self::assertSame('ana.garcia', $result->getUsername());
-    }
-
-    public function testFindByFullNameIsCaseInsensitive(): void
-    {
-        // Nombre sin acentos: LOWER() de SQLite sólo baja ASCII correctamente
-        $teacher = $this->makeTeacher('carlos.lopez', 'Carlos', 'Lopez');
-        $this->persist($teacher);
-
-        $result = $this->repo->findByFullName('CARLOS', 'LOPEZ');
-
-        self::assertNotNull($result);
-        self::assertSame('carlos.lopez', $result->getUsername());
-    }
-
-    public function testFindByFullNameReturnsNullWhenNoMatch(): void
-    {
-        $teacher = $this->makeTeacher('ana.garcia', 'Ana', 'García');
-        $this->persist($teacher);
-
-        self::assertNull($this->repo->findByFullName('Ana', 'Martínez'));
-    }
-
     // ── search ───────────────────────────────────────────────────────────────
 
     public function testSearchMatchesFirstName(): void
