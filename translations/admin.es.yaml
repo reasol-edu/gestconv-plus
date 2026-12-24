@@ -2286,6 +2286,7 @@ sanction.error.effective_from_invalid: 'La fecha de inicio de vigencia no es vá
 sanction.error.effective_to_invalid: 'La fecha de fin de vigencia no es válida.'
 sanction.error.effective_from_non_working: 'La fecha de inicio de vigencia no puede ser un día no lectivo.'
 sanction.error.effective_to_non_working: 'La fecha de fin de vigencia no puede ser un día no lectivo.'
+sanction.error.effective_to_before_from: 'La fecha de fin de vigencia no puede ser anterior a la de inicio.'
 sanction.error.request_tasks_has_data: 'No se puede dejar de solicitar tareas: algún docente ya ha cumplimentado o adjuntado la suya. Elimínala antes o mantén la solicitud.'
 sanction.error.family_claim_attitude_required: 'La actitud de la familia ante la sanción es obligatoria cuando se ha presentado una reclamación.'
 

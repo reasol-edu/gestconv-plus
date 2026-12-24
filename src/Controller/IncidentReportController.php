@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Attribute\CurrentCentre;
 use App\Dto\IncidentReportFormData;
 use App\Entity\EducationalCentre;
+use App\Entity\IncidentBehavior;
 use App\Entity\IncidentReport;
 use App\Entity\IncidentReportObservation;
 use App\Entity\LocationOption;
@@ -567,7 +568,11 @@ class IncidentReportController extends AbstractController
         $user = $this->getUser();
         \assert($user instanceof Teacher);
 
-        $behaviorsByCategory = $this->groupBehaviorsByCategory($this->behaviors->findByCentreActive($centre));
+        // Con las que ya tiene aunque se hayan desactivado después: si no se ofrecieran, se perderían al guardar.
+        $behaviorsByCategory = $this->groupBehaviorsByCategory([
+            ...$this->behaviors->findByCentreActive($centre),
+            ...array_values(array_filter($report->getBehaviors()->toArray(), static fn (IncidentBehavior $b): bool => !$b->isActive())),
+        ]);
         $errors              = [];
         // Lo que muestra el formulario: lo guardado al abrirlo y, si no se puede guardar, lo que se envió (no se pierde lo escrito).
         $data     = IncidentReportFormData::fromReport($report);

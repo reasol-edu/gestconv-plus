@@ -10,6 +10,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\GroupTeacher;
 use App\Entity\IncidentReport;
 use App\Entity\Sanction;
+use App\Entity\SanctionMeasure;
 use App\Entity\SanctionObservation;
 use App\Entity\SanctionTask;
 use App\Entity\Teacher;
@@ -256,7 +257,11 @@ class SanctionController extends AbstractController
         \assert($user instanceof Teacher);
 
         $measuresByCategory = $canEditAll
-            ? $this->groupMeasuresByCategory($this->measures->findByCentreActive($centre))
+            // Con las que ya tiene aunque se hayan desactivado después: si no se ofrecieran, se perderían al guardar.
+            ? $this->groupMeasuresByCategory([
+                ...$this->measures->findByCentreActive($centre),
+                ...array_values(array_filter($sanction->getMeasures()->toArray(), static fn (SanctionMeasure $m): bool => !$m->isActive())),
+            ])
             : [];
 
         $errors = [];

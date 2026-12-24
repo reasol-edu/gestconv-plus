@@ -112,6 +112,8 @@ class SanctionFormHandler
                     $errors['effective_to'] = $this->t('sanction.error.effective_to_invalid');
                 } elseif ($this->nonWorkingDayChecker->isNonWorkingDay($academicYear, $effectiveTo)) {
                     $errors['effective_to'] = $this->t('sanction.error.effective_to_non_working');
+                } elseif ($effectiveFrom !== null && $effectiveTo->format('Y-m-d') < $effectiveFrom->format('Y-m-d')) {
+                    $errors['effective_to'] = $this->t('sanction.error.effective_to_before_from');
                 }
             }
         }
@@ -184,6 +186,9 @@ class SanctionFormHandler
         $this->applyFormData($sanction, $data, $result);
         $this->applyFollowup($sanction, $data, $data->noMeasure);
 
+        // Antes de desenlazar nada: así se sabe cuáles ya eran de esta sanción.
+        $linkable = $this->resolveLinkableReports($data->reportIds, $sanction);
+
         foreach ($sanction->getReports()->toArray() as $r) {
             /** @var IncidentReport $r */
             $r->setSanction(null);
@@ -191,7 +196,7 @@ class SanctionFormHandler
 
         /** @var list<IncidentReport> $newlyLinkedReports */
         $newlyLinkedReports = [];
-        foreach ($this->resolveLinkableReports($data->reportIds, $sanction) as $report) {
+        foreach ($linkable as $report) {
             $report->setSanction($sanction);
 
             if (!in_array($report->getId()->toRfc4122(), $previouslyLinkedIds, true)) {
@@ -269,7 +274,8 @@ class SanctionFormHandler
 
     /**
      * Filtra los partes seleccionados a los realmente enlazables a esta sanción:
-     * mismo alumno y grupo, no prescritos y sin otra sanción asociada.
+     * mismo alumno y grupo, sin otra sanción asociada y no prescritos (salvo
+     * que ya fueran de esta sanción: prescribir después no los saca de ella).
      *
      * @param list<string> $reportIds
      * @return list<IncidentReport>
@@ -282,7 +288,7 @@ class SanctionFormHandler
             if ($report === null
                 || $report->getStudent() !== $sanction->getStudent()
                 || $report->getGroup() !== $sanction->getGroup()
-                || $report->isPrescribed()
+                || ($report->isPrescribed() && $report->getSanction() !== $sanction)
                 || ($report->getSanction() !== null && $report->getSanction() !== $sanction)) {
                 continue;
             }

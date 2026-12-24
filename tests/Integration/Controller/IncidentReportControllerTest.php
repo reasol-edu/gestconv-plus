@@ -1798,6 +1798,33 @@ class IncidentReportControllerTest extends ControllerTestCase
         );
     }
 
+    public function testSavingAReportKeepsItsDeactivatedBehaviors(): void
+    {
+        [$teacher, $centre, $group, $student, $behavior] = $this->makeScenario();
+        $retired = (new IncidentBehavior())
+            ->setEducationalCentre($centre)
+            ->setCategory($behavior->getCategory())
+            ->setName('Conducta retirada')
+            ->setPosition(1)
+            ->setActive(false);
+        $this->persist($retired);
+        $report = $this->makeReport($student, $group, $teacher, $behavior);
+        $report->addBehavior($retired)->setLocation($this->makeLocation($centre));
+        $this->flush();
+        $this->loginAs($teacher, $centre);
+
+        $url = '/partes/' . $report->getId()->toRfc4122() . '/editar';
+        $this->em->clear();
+        $crawler = $this->client->request('GET', $url);
+        $values  = $crawler->filter('[name="description"]')->closest('form')?->form(null, 'POST')->getPhpValues() ?? [];
+        $values['location_id'] = $report->getLocation()?->getId()->toRfc4122();
+        $this->client->request('POST', $url, $values);
+
+        self::assertResponseRedirects();
+        $this->em->clear();
+        self::assertCount(2, $this->em->find(IncidentReport::class, $report->getId())?->getBehaviors() ?? []);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     /** Genera un PDF de una sola página válido, para usar como plantilla de fondo en los tests. */

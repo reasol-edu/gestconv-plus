@@ -527,6 +527,89 @@ class SanctionControllerTest extends ControllerTestCase
         self::assertCount(1, $this->em->getRepository(Sanction::class)->findAll());
     }
 
+    public function testNewPostRejectsAnEndDateBeforeTheStartDate(): void
+    {
+        $s = $this->makeTasksScenario();
+        $this->loginAs($s['admin'], $s['centre']);
+        $monday = new \DateTimeImmutable('next monday');
+
+        $url     = '/sanciones/nueva?studentId=' . $s['student']->getId()->toRfc4122() . '&groupId=' . $s['group']->getId()->toRfc4122();
+        $crawler = $this->client->request('GET', $url);
+        $this->client->request('POST', $url, [
+            '_token'         => $crawler->filter('[name="_token"]')->first()->attr('value'),
+            'reports'        => [$s['report']->getId()->toRfc4122()],
+            'measures'       => [$s['measure']->getId()->toRfc4122()],
+            'details'        => 'Motivo de la sanción.',
+            'effective_from' => $monday->modify('+1 day')->format('Y-m-d'),
+            'effective_to'   => $monday->format('Y-m-d'),
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'no puede ser anterior a la de inicio');
+        self::assertCount(0, $this->em->getRepository(Sanction::class)->findAll());
+    }
+
+    // ── editar sin perder lo que ya tenía ─────────────────────────────────────
+
+    public function testSavingASanctionKeepsItsDeactivatedMeasuresAndDates(): void
+    {
+        [$admin, $centre, $group, $student, $behavior, $measure] = $this->makeScenario();
+        $dated    = $this->makeDateRangeMeasure($centre);
+        $monday   = new \DateTimeImmutable('next monday');
+        $sanction = $this->makeSanction($admin, $student, $group, [$this->makeReport($student, $group, $behavior)]);
+        $sanction->addMeasure($measure)->addMeasure($dated)->setEffectiveFrom($monday)->setEffectiveTo($monday);
+        $dated->setActive(false);
+        $this->flush();
+        $this->loginAs($admin, $centre);
+
+        $this->saveUnchanged($sanction);
+
+        $saved = $this->onlySanction();
+        self::assertCount(2, $saved->getMeasures());
+        self::assertSame($monday->format('Y-m-d'), $saved->getEffectiveFrom()?->format('Y-m-d'));
+    }
+
+    public function testDeactivatedMeasuresAreNotOfferedToOtherSanctions(): void
+    {
+        [$admin, $centre, $group, $student] = $this->makeScenario();
+        $dated = $this->makeDateRangeMeasure($centre);
+        $dated->setActive(false);
+        $sanction = $this->makeSanction($admin, $student, $group);
+        $this->loginAs($admin, $centre);
+
+        $this->client->request('GET', '/sanciones/' . $sanction->getId()->toRfc4122() . '/editar');
+
+        self::assertSelectorNotExists('input[name="measures[]"][value="' . $dated->getId()->toRfc4122() . '"]');
+    }
+
+    public function testSavingASanctionKeepsItsPrescribedReports(): void
+    {
+        [$admin, $centre, $group, $student, $behavior, $measure] = $this->makeScenario();
+        $report   = $this->makeReport($student, $group, $behavior);
+        $sanction = $this->makeSanction($admin, $student, $group, [$report]);
+        $sanction->addMeasure($measure);
+        $report->setPrescribedAt(new \DateTimeImmutable('today'));
+        $this->flush();
+        $this->loginAs($admin, $centre);
+
+        $this->saveUnchanged($sanction);
+
+        self::assertCount(1, $this->onlySanction()->getReports());
+    }
+
+    /** Abre el formulario de edición y lo envía tal como sale, como quien pulsa «Guardar» sin tocar nada. */
+    private function saveUnchanged(Sanction $sanction): void
+    {
+        $url = '/sanciones/' . $sanction->getId()->toRfc4122() . '/editar';
+        $this->em->clear();
+        $crawler = $this->client->request('GET', $url);
+        $form    = $crawler->filter('[name="details"]')->closest('form')?->form(null, 'POST');
+        self::assertNotNull($form);
+        $this->client->request('POST', $url, $form->getPhpValues());
+        self::assertResponseRedirects();
+        $this->em->clear();
+    }
+
     // ── «No solicitar tareas a los docentes» ──────────────────────────────────
 
     public function testNewFormOffersTheRequestTasksChoiceWithRequestingAsDefault(): void
