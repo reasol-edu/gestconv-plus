@@ -11,12 +11,14 @@ use App\Entity\Issue;
 use App\Entity\IssuePriority;
 use App\Entity\IssueStatus;
 use App\Entity\IssueType;
+use App\Entity\NonWorkingDay;
 use App\Entity\PersonName;
 use App\Entity\SettingDefinition;
 use App\Entity\Teacher;
 use App\Entity\TeacherSettingValue;
 use App\Message\IssueOverdueReminderMessage;
 use App\MessageHandler\IssueOverdueReminderHandler;
+use App\Service\IssueDeadlines;
 use App\Service\IssueManager;
 use App\Service\IssuePrioritySeeder;
 use App\Tests\Integration\ControllerTestCase;
@@ -91,6 +93,24 @@ class IssueNotificationsTest extends ControllerTestCase
 
         self::assertContains('Rita Informante', $this->digestRecipients('issue_priority'));
         self::assertContains('Rita Informante', $this->digestRecipients('issue_changed'));
+    }
+
+    public function testTheDeadlineOfAnIssueFromAPastYearUsesTheHolidaysOfTheActiveOne(): void
+    {
+        $w     = $this->makeWorld();
+        $issue = $this->manager()->create($w['centre'], $w['year'], $w['rita'], $w['electricidad'], null, null, '<p>Sin luz</p>', []);
+        $next  = (new AcademicYear())->setName('2027-2028')->setEducationalCentre($w['centre']);
+        $this->persist($next, (new NonWorkingDay())->setAcademicYear($next)->setDate(new \DateTimeImmutable('2027-10-12'))->setDescription('Fiesta Nacional'));
+        $w['centre']->setActiveAcademicYear($next);
+        $priority = $this->priority($w, 'Alta')->setRecommendedDays(1)->setMaxDays(2);
+        $this->flush();
+
+        /** @var IssueDeadlines $deadlines */
+        $deadlines = self::getContainer()->get(IssueDeadlines::class);
+        $deadlines->apply($issue, $priority, new \DateTimeImmutable('2027-10-11 10:00'));
+
+        self::assertSame('2027-10-13', $issue->getRecommendedDue()?->format('Y-m-d'));
+        self::assertSame('2027-10-14', $issue->getMaxDue()?->format('Y-m-d'));
     }
 
     public function testWhoDisabledANoticeDoesNotReceiveIt(): void

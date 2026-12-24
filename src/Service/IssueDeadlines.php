@@ -31,7 +31,10 @@ final class IssueDeadlines
             return null;
         }
 
+        // Los festivos son los del curso activo: una incidencia de un curso anterior que se atiende ahora vence en este.
+        $year = $issue->getEducationalCentre()->getActiveAcademicYear() ?? $issue->getAcademicYear();
+
         // Se cuenta desde el día siguiente al de la asignación: con «1 día», se asigna el lunes y vence el martes.
-        return $this->calendar->addSchoolDays($issue->getAcademicYear(), $from->setTime(0, 0)->modify('+1 day'), $days);
+        return $this->calendar->addSchoolDays($year, $from->setTime(0, 0)->modify('+1 day'), $days);
     }
 }
