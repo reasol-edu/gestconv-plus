@@ -690,9 +690,6 @@ select:not([multiple]):not([size]):not(.ts-hidden-accessible) {
 .doc-page { width: 680px; padding: 0; font-family: 'Source Sans 3', 'Source Sans Pro', ui-sans-serif, system-ui, sans-serif; font-size: 12px; line-height: 1.3; color: #111827; }
 .doc-page td, .doc-page th { padding: 3px 5px; vertical-align: middle; }
 
-/* Textos guardados con el editor anterior (Quill): sus listas con viñetas son <ol><li data-list="bullet">. Al editarlos se convierten
-   en <ul> (legacyHtml); mientras tanto, en las páginas se ven con viñetas y no numerados. */
-ol > li[data-list="bullet"] { list-style-type: disc; }
 .rich-content p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     float: left;

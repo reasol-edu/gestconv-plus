@@ -344,6 +344,19 @@ class IssueControllerTest extends ControllerTestCase
         self::assertNotNull($this->em->getRepository(Issue::class)->find($other->getId()), 'solo se elimina esa');
     }
 
+    public function testADescriptionWrittenWithTheFormerEditorIsShownWithBullets(): void
+    {
+        $w     = $this->makeWorld();
+        $issue = self::getContainer()->get(IssueManager::class)->create($w['centre'], $w['year'], $w['rita'], $w['electricidad'], null, null, '<ol><li data-list="bullet">Luz del aula 12</li></ol>', []);
+        $this->loginAs($w['ana'], $w['centre']);
+
+        $crawler = $this->client->request('GET', '/incidencias/' . $issue->getId()->toRfc4122());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Luz del aula 12', $crawler->filter('.prose > ul > li')->text());
+        self::assertCount(0, $crawler->filter('.prose > ol'));
+    }
+
     public function testAResponsibleOrTheReporterCannotDeleteAnIssue(): void
     {
         $w     = $this->makeWorld();
