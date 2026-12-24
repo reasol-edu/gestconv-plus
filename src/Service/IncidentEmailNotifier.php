@@ -341,7 +341,8 @@ final class IncidentEmailNotifier
         }
 
         $centre = $this->centreForGroup($items[0]->getSanction()->getGroup());
-        $now    = $this->clock->now();
+        // Días de calendario, sin contar la hora: desde las siete de la mañana, mañana está a menos de 24 horas.
+        $today  = new \DateTimeImmutable($this->clock->now()->format('Y-m-d'));
 
         foreach ($items as $task) {
             $effectiveFrom = $task->getSanction()->getEffectiveFrom();
@@ -350,7 +351,7 @@ final class IncidentEmailNotifier
             $this->delivery->queueDigestItem($centre, $teacher, 'sanction_task_reminder', [
                 '%subject%' => $task->getGroupTeacher()->getSubject(),
                 '%student%' => $this->fullName($task->getSanction()->getStudent()),
-                '%count%'   => (int) $now->diff($effectiveFrom)->days,
+                '%count%'   => (int) $today->diff($effectiveFrom)->days,
             ], $this->urlGenerator->generate(
                 'app_sanction_tasks_edit',
                 ['id' => $task->getSanction()->getId()->toRfc4122(), 'taskId' => $task->getId()->toRfc4122()],

@@ -200,7 +200,8 @@ class SanctionRepository extends ServiceEntityRepository
             $qb->andWhere('s.notifiedCommunication IS NOT NULL')
                ->andWhere('s.effectiveFrom <= :today')
                ->andWhere('s.effectiveTo IS NULL OR s.effectiveTo >= :today')
-               ->setParameter('today', $this->clock->now()->setTime(0, 0, 0));
+               // Como fecha: sin el tipo, la medianoche se pasaría a UTC y sería el día anterior.
+               ->setParameter('today', $this->clock->now(), Types::DATE_IMMUTABLE);
         }
 
         if (($filters['pendingOnly'] ?? false) === true) {
@@ -239,7 +240,7 @@ class SanctionRepository extends ServiceEntityRepository
             ->andWhere('s.effectiveTo IS NULL OR s.effectiveTo >= :today')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->setParameter('year', $year->getId(), 'uuid')
-            ->setParameter('today', $today);
+            ->setParameter('today', $today, Types::DATE_IMMUTABLE);
 
         $this->restrictToViewer($qb, $centre, $viewer, joinReports: 's.reports');
 
@@ -606,8 +607,8 @@ class SanctionRepository extends ServiceEntityRepository
             ->andWhere('s.effectiveTo IS NULL OR s.effectiveTo >= :rangeStart')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->setParameter('year', $year->getId(), 'uuid')
-            ->setParameter('rangeStart', $rangeStart)
-            ->setParameter('rangeEnd', $rangeEnd)
+            ->setParameter('rangeStart', $rangeStart, Types::DATE_IMMUTABLE)
+            ->setParameter('rangeEnd', $rangeEnd, Types::DATE_IMMUTABLE)
             ->setParameter('viewer', $viewer->getId(), 'uuid')
             ->orderBy('s.effectiveFrom', \SortDirection::Ascending)
             ->addOrderBy('g.name', \SortDirection::Ascending)

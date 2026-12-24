@@ -11,6 +11,7 @@ use App\Entity\Sanction;
 use App\Entity\SanctionTask;
 use App\Entity\Teacher;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -342,8 +343,9 @@ class SanctionTaskRepository extends ServiceEntityRepository
             ->andWhere('s.effectiveFrom >= :from')
             ->andWhere('s.effectiveFrom <= :to')
             ->setParameter('centre', $centre->getId(), 'uuid')
-            ->setParameter('from', $from)
-            ->setParameter('to', $to)
+            // Como fechas: sin el tipo, la medianoche se pasaría a UTC y sería el día anterior.
+            ->setParameter('from', $from, Types::DATE_IMMUTABLE)
+            ->setParameter('to', $to, Types::DATE_IMMUTABLE)
             ->getQuery()
             ->getResult();
 

@@ -120,6 +120,20 @@ In practice:
 - Repositories extend `ServiceEntityRepository` with the standard constructor
   (`parent::__construct($registry, Entity::class)`).
 
+### Gotcha: dates compared with a `DATE` column need `Types::DATE_IMMUTABLE`
+
+`datetime_immutable` is stored in UTC (`UtcDateTimeImmutableType`), and Doctrine infers that type for any
+`\DateTimeImmutable` parameter. Against a `DATE` column that is wrong: midnight in Madrid becomes 23:00 of the
+**previous day**, so the first or last day silently drops out. Always pass the type:
+
+```php
+->andWhere('s.effectiveFrom <= :today')
+->setParameter('today', $today, Types::DATE_IMMUTABLE)
+```
+
+The test suite runs in UTC, where this bug is invisible. Tests about dates must switch to
+`Europe/Madrid` themselves (see `SanctionDatesInLocalTimeTest`).
+
 ## Academic year isolation
 
 Pattern used in report, sanction, absence, etc. repositories: an **optional,
