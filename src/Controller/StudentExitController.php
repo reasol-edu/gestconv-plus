@@ -7,7 +7,6 @@ namespace App\Controller;
 use App\Attribute\CurrentCentre;
 use App\Entity\EducationalCentre;
 use App\Entity\Group;
-use App\Entity\StudentExit;
 use App\Entity\Teacher;
 use App\Repository\ExitReasonRepository;
 use App\Repository\GroupRepository;
@@ -15,9 +14,8 @@ use App\Repository\StudentExitRepository;
 use App\Repository\StudentPriorityPassRepository;
 use App\Repository\StudentRepository;
 use App\Security\Voter\StudentExitVoter;
-use App\Service\ActivityLogService;
+use App\Service\StudentExitRegistrar;
 use App\Service\TenantContext;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,14 +30,13 @@ class StudentExitController extends AbstractController
 
     public function __construct(
         private readonly TenantContext $tenantContext,
-        private readonly EntityManagerInterface $em,
         private readonly StudentExitRepository $exits,
         private readonly ExitReasonRepository $reasons,
         private readonly GroupRepository $groups,
         private readonly StudentRepository $students,
         private readonly StudentPriorityPassRepository $passes,
         private readonly TranslatorInterface $translator,
-        private readonly ActivityLogService $activityLog,
+        private readonly StudentExitRegistrar $registrar,
     ) {}
 
     #[Route('', name: 'app_exits_index', methods: ['GET'])]
@@ -149,32 +146,18 @@ class StudentExitController extends AbstractController
             if ($reason === null || $reason->getEducationalCentre() !== $centre || !$reason->isActive()) {
                 $errors['reason'] = $this->t('exit.error.no_reason');
             }
+
+            if (!$alreadyOut && $errors === [] && $reason !== null) {
+                $observations = $formData['observations'] !== '' ? $formData['observations'] : null;
+                if ($this->registrar->authorize($year, $student, $group, $reason, $observations, $user) !== null) {
+                    $this->addFlash('success', $this->translator->trans('exit.flash.created', ['%student%' => $student->getName()->full()], 'admin'));
+
+                    return $this->redirectToRoute('app_exits_index');
+                }
+                $alreadyOut = true;
+            }
             if ($alreadyOut) {
                 $errors['student'] = $this->t('exit.error.already_out');
-            }
-
-            if ($errors === [] && $reason !== null) {
-                $exit = (new StudentExit())
-                    ->setAcademicYear($year)
-                    ->setStudent($student)
-                    ->setGroup($group)
-                    ->setReason($reason)
-                    ->setObservations($formData['observations'] !== '' ? $formData['observations'] : null)
-                    ->setAuthorizedBy($user);
-
-                $this->em->persist($exit);
-                $this->em->flush();
-
-                $this->activityLog->log('student_exit.created', [
-                    'entityId'  => $exit->getId()->toRfc4122(),
-                    'studentId' => $student->getId()->toRfc4122(),
-                    'groupId'   => $group->getId()->toRfc4122(),
-                    'reasonId'  => $reason->getId()->toRfc4122(),
-                ]);
-
-                $this->addFlash('success', $this->translator->trans('exit.flash.created', ['%student%' => $student->getName()->full()], 'admin'));
-
-                return $this->redirectToRoute('app_exits_index');
             }
         }
 

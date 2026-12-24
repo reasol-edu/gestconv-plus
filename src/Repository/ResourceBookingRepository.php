@@ -65,14 +65,15 @@ class ResourceBookingRepository extends ServiceEntityRepository
 
     /**
      * Reservas que ocupan (pendientes o aprobadas) un recurso entre dos fechas, con sus tramos y docente: para
-     * detectar solapes sin una consulta por fecha.
+     * detectar solapes sin una consulta por fecha. Con `$refresh` se releen también las que ya estaban cargadas (otra
+     * persona puede haberlas cambiado entretanto): solo antes de modificar nada, porque descarta los cambios sin guardar.
      *
      * @return list<ResourceBooking>
      */
-    public function findOccupyingBetween(SharedResource $resource, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    public function findOccupyingBetween(SharedResource $resource, \DateTimeImmutable $from, \DateTimeImmutable $to, bool $refresh = false): array
     {
         /** @var list<ResourceBooking> $result */
-        $result = $this->baseQueryBuilder()
+        $result = $this->refreshing($this->baseQueryBuilder()
             ->where('b.resource = :resource')
             ->andWhere('b.date >= :from')
             ->andWhere('b.date <= :to')
@@ -82,10 +83,10 @@ class ResourceBookingRepository extends ServiceEntityRepository
             ->setParameter('to', $to, Types::DATE_IMMUTABLE)
             ->setParameter('occupying', ResourceBookingStatus::occupyingValues())
             ->orderBy('b.date', \SortDirection::Ascending)
-            ->getQuery()
+            ->getQuery(), $refresh)
             ->getResult();
 
-        return $this->preload($result);
+        return $this->preload($result, $refresh);
     }
 
     /**
@@ -155,7 +156,7 @@ class ResourceBookingRepository extends ServiceEntityRepository
      * @param iterable<ResourceBooking> $bookings
      * @return list<ResourceBooking>
      */
-    public function preload(iterable $bookings): array
+    public function preload(iterable $bookings, bool $refresh = false): array
     {
         $list = [];
         foreach ($bookings as $booking) {
@@ -172,12 +173,22 @@ class ResourceBookingRepository extends ServiceEntityRepository
                 ->select('b', $alias)
                 ->from(ResourceBooking::class, 'b')
                 ->leftJoin('b.' . $association, $alias);
-            $qb->where('b.id IN (' . $this->uuidList($qb, 'ids', $ids) . ')')
-                ->getQuery()
-                ->getResult();
+            $qb->where('b.id IN (' . $this->uuidList($qb, 'ids', $ids) . ')');
+            $this->refreshing($qb->getQuery(), $refresh)->getResult();
         }
 
         return $list;
+    }
+
+    /**
+     * Doctrine solo mira si la indicación existe, no su valor: no basta con ponerla a false.
+     *
+     * @param Query<mixed, mixed> $query
+     * @return Query<mixed, mixed>
+     */
+    private function refreshing(Query $query, bool $refresh): Query
+    {
+        return $refresh ? $query->setHint(Query::HINT_REFRESH, true) : $query;
     }
 
     /**

@@ -96,11 +96,7 @@ final class ResourceBookingPlanner
         $limit     = $this->maxAdvanceDays($resource);
         $lastDay   = $limit > 0 ? $today->modify('+' . $limit . ' days') : null;
 
-        $slotIds = [];
-        foreach ($slots as $slot) {
-            $slotIds[$slot->getId()->toRfc4122()] = true;
-        }
-
+        $slotIds  = $this->slotIds($slots);
         $occupied = $this->bookings->findOccupyingBetween($resource, min($dates), max($dates));
 
         $checks = [];
@@ -109,6 +105,56 @@ final class ResourceBookingPlanner
         }
 
         return $checks;
+    }
+
+    /**
+     * Si otra reserva ocupa alguno de esos tramos ese día, según lo guardado en este momento. Es la comprobación que se repite
+     * justo al guardar, con el recurso bloqueado ({@see ResourceBookingManager}), antes de modificar ninguna reserva.
+     *
+     * @param list<TimeSlot> $slots
+     */
+    public function isOccupiedNow(SharedResource $resource, array $slots, \DateTimeImmutable $date, ?ResourceBooking $ignore = null): bool
+    {
+        return $this->occupant($this->bookings->findOccupyingBetween($resource, $date, $date, true), $date, $this->slotIds($slots), $ignore) !== null;
+    }
+
+    /**
+     * @param list<TimeSlot> $slots
+     * @return array<string, true>
+     */
+    private function slotIds(array $slots): array
+    {
+        $ids = [];
+        foreach ($slots as $slot) {
+            $ids[$slot->getId()->toRfc4122()] = true;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * La reserva (distinta de `$ignore`) que ocupa ese día alguno de los tramos.
+     *
+     * @param list<ResourceBooking> $occupied
+     * @param array<string, true>   $slotIds
+     */
+    private function occupant(array $occupied, \DateTimeImmutable $date, array $slotIds, ?ResourceBooking $ignore): ?ResourceBooking
+    {
+        foreach ($occupied as $booking) {
+            if ($booking->getDate()->format('Y-m-d') !== $date->format('Y-m-d')) {
+                continue;
+            }
+            if ($ignore !== null && $booking->getId()->equals($ignore->getId())) {
+                continue;
+            }
+            foreach ($booking->getTimeSlots() as $bookedSlot) {
+                if (isset($slotIds[$bookedSlot->getId()->toRfc4122()])) {
+                    return $booking;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -148,20 +194,10 @@ final class ResourceBookingPlanner
             }
         }
 
-        foreach ($occupied as $booking) {
-            if ($booking->getDate()->format('Y-m-d') !== $date->format('Y-m-d')) {
-                continue;
-            }
-            if ($ignore !== null && $booking->getId()->equals($ignore->getId())) {
-                continue;
-            }
-            foreach ($booking->getTimeSlots() as $bookedSlot) {
-                if (isset($slotIds[$bookedSlot->getId()->toRfc4122()])) {
-                    return new BookingDateCheck($date, BookingDateCheck::OCCUPIED, $booking);
-                }
-            }
-        }
+        $occupant = $this->occupant($occupied, $date, $slotIds, $ignore);
 
-        return new BookingDateCheck($date);
+        return $occupant === null
+            ? new BookingDateCheck($date)
+            : new BookingDateCheck($date, BookingDateCheck::OCCUPIED, $occupant);
     }
 }

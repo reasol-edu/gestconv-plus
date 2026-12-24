@@ -7,12 +7,19 @@ namespace App\Service;
 use App\Entity\AcademicYear;
 use App\Entity\ResourceBooking;
 use App\Entity\ResourceBookingStatus;
+use App\Entity\SharedResource;
 use App\Entity\Teacher;
 use App\Repository\ResourceBookingRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
-/** Altas, cambios, bajas y validación de reservas, con el estado que corresponde a cada operación. */
+/**
+ * Altas, cambios, bajas y validación de reservas, con el estado que corresponde a cada operación.
+ *
+ * Altas y cambios bloquean el recurso y vuelven a mirar si el hueco sigue libre dentro de la misma transacción: así dos
+ * personas que reservan a la vez no se quedan con el mismo.
+ */
 final class ResourceBookingManager
 {
     public function __construct(
@@ -24,10 +31,11 @@ final class ResourceBookingManager
     ) {}
 
     /**
-     * Crea una reserva por fecha. Varias fechas forman una serie periódica.
+     * Crea una reserva por fecha. Varias fechas forman una serie periódica. Se omiten las que otra persona haya ocupado entre
+     * la comprobación y el guardado.
      *
      * @param list<\DateTimeImmutable> $dates fechas ya comprobadas (libres)
-     * @return list<ResourceBooking>
+     * @return list<ResourceBooking> vacío si ya no quedaba libre ninguna
      */
     public function create(AcademicYear $year, BookingInput $input, Teacher $actor, array $dates): array
     {
@@ -37,31 +45,36 @@ final class ResourceBookingManager
             return [];
         }
 
-        $status   = $this->planner->initialStatus($resource, $actor);
-        $seriesId = count($dates) > 1 ? Uuid::v7() : null;
+        $status  = $this->planner->initialStatus($resource, $actor);
+        $created = $this->em->wrapInTransaction(function () use ($year, $input, $resource, $teacher, $dates, $status): array {
+            $this->em->lock($resource, LockMode::PESSIMISTIC_WRITE);
+            $free     = array_values(array_filter($dates, fn (\DateTimeImmutable $date): bool => !$this->planner->isOccupiedNow($resource, $input->slots, $date)));
+            $seriesId = count($free) > 1 ? Uuid::v7() : null;
 
-        $created = [];
-        foreach ($dates as $date) {
-            $booking = (new ResourceBooking())
-                ->setAcademicYear($year)
-                ->setResource($resource)
-                ->setTeacher($teacher)
-                ->setDate($date)
-                ->setTimeSlots($input->slots)
-                ->setGroups($input->groups)
-                ->setDescription($input->description)
-                ->setStatus($status)
-                ->setSeriesId($seriesId);
-            $this->em->persist($booking);
-            $created[] = $booking;
-        }
-        $this->em->flush();
+            $created = [];
+            foreach ($free as $date) {
+                $booking = (new ResourceBooking())
+                    ->setAcademicYear($year)
+                    ->setResource($resource)
+                    ->setTeacher($teacher)
+                    ->setDate($date)
+                    ->setTimeSlots($input->slots)
+                    ->setGroups($input->groups)
+                    ->setDescription($input->description)
+                    ->setStatus($status)
+                    ->setSeriesId($seriesId);
+                $this->em->persist($booking);
+                $created[] = $booking;
+            }
+
+            return $created;
+        });
 
         foreach ($created as $booking) {
             $this->activityLog->log('resource_booking.created', $this->logData($booking));
         }
 
-        if ($status === ResourceBookingStatus::Pending) {
+        if ($created !== [] && $status === ResourceBookingStatus::Pending) {
             $this->notifier->requested($created, $actor);
         }
 
@@ -69,21 +82,77 @@ final class ResourceBookingManager
     }
 
     /**
-     * Aplica los cambios del formulario a una reserva. Si `$changeDate` es falso se respeta su fecha (edición de
-     * toda una serie). Devuelve si el cambio la devuelve a pendiente de validación.
+     * Aplica los cambios del formulario a una reserva o a varias de su serie: a todas o, si otra persona ha ocupado entre la
+     * comprobación y el guardado el hueco de alguna, a ninguna. Si `$changeDate` es falso cada una conserva su fecha (edición de
+     * toda una serie).
+     *
+     * @param list<ResourceBooking> $targets
+     * @return list<\DateTimeImmutable> las fechas que ya no estaban libres (vacío si se guardó)
      */
-    public function update(ResourceBooking $booking, BookingInput $input, Teacher $actor, bool $changeDate = true): bool
+    public function update(array $targets, BookingInput $input, Teacher $actor, bool $changeDate = true): array
     {
         $resource = $input->resource;
         $teacher  = $input->teacher;
         if ($resource === null || $teacher === null) {
-            return false;
+            return [];
         }
 
-        $newDate = $changeDate && $input->date !== null ? $input->date : $booking->getDate();
-        $moved   = !$resource->getId()->equals($booking->getResource()->getId())
-            || $newDate->format('Y-m-d') !== $booking->getDate()->format('Y-m-d')
+        /** @var list<ResourceBooking> $backToPending */
+        $backToPending = [];
+        $occupied      = $this->em->wrapInTransaction(function () use ($targets, $input, $resource, $teacher, $actor, $changeDate, &$backToPending): array {
+            $this->em->lock($resource, LockMode::PESSIMISTIC_WRITE);
+
+            $occupied = [];
+            foreach ($targets as $booking) {
+                $date = $this->newDate($booking, $input, $changeDate);
+                if (($this->moves($booking, $resource, $date, $input) || $booking->isRejected())
+                    && $this->planner->isOccupiedNow($resource, $input->slots, $date, $booking)
+                ) {
+                    $occupied[] = $date;
+                }
+            }
+            if ($occupied !== []) {
+                return $occupied;
+            }
+
+            foreach ($targets as $booking) {
+                if ($this->apply($booking, $input, $resource, $teacher, $actor, $this->newDate($booking, $input, $changeDate))) {
+                    $backToPending[] = $booking;
+                }
+            }
+
+            return [];
+        });
+        if ($occupied !== []) {
+            return $occupied;
+        }
+
+        foreach ($targets as $booking) {
+            $this->activityLog->log('resource_booking.updated', $this->logData($booking));
+        }
+        foreach ($backToPending as $booking) {
+            $this->notifier->requested([$booking], $actor);
+        }
+
+        return [];
+    }
+
+    private function newDate(ResourceBooking $booking, BookingInput $input, bool $changeDate): \DateTimeImmutable
+    {
+        return $changeDate && $input->date !== null ? $input->date : $booking->getDate();
+    }
+
+    private function moves(ResourceBooking $booking, SharedResource $resource, \DateTimeImmutable $date, BookingInput $input): bool
+    {
+        return !$resource->getId()->equals($booking->getResource()->getId())
+            || $date->format('Y-m-d') !== $booking->getDate()->format('Y-m-d')
             || $this->slotIds($booking->getTimeSlots()->toArray()) !== $this->slotIds($input->slots);
+    }
+
+    /** Aplica los cambios a la reserva. Devuelve si con ellos vuelve a estar pendiente de validación. */
+    private function apply(ResourceBooking $booking, BookingInput $input, SharedResource $resource, Teacher $teacher, Teacher $actor, \DateTimeImmutable $newDate): bool
+    {
+        $moved = $this->moves($booking, $resource, $newDate, $input);
 
         $booking
             ->setResource($resource)
@@ -102,13 +171,6 @@ final class ResourceBookingManager
         } elseif ($moved && $booking->isApproved() && $initial === ResourceBookingStatus::Pending) {
             $booking->setStatus(ResourceBookingStatus::Pending)->setResolutionSeen(true);
             $backToPending = true;
-        }
-
-        $this->em->flush();
-        $this->activityLog->log('resource_booking.updated', $this->logData($booking));
-
-        if ($backToPending) {
-            $this->notifier->requested([$booking], $actor);
         }
 
         return $backToPending;

@@ -50,6 +50,21 @@ class StudentExitRepository extends ServiceEntityRepository
         return $result instanceof StudentExit ? $result : null;
     }
 
+    /** Si el estudiante tiene en el curso una salida abierta (sin regreso ni cierre automático). */
+    public function isOut(Student $student, AcademicYear $year): bool
+    {
+        return (int) $this->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->where('e.student = :student')
+            ->andWhere('e.academicYear = :year')
+            ->andWhere('e.returnedAt IS NULL')
+            ->andWhere('e.autoClosedAt IS NULL')
+            ->setParameter('student', $student->getId(), 'uuid')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
     public function countByReason(ExitReason $reason): int
     {
         return (int) $this->createQueryBuilder('e')

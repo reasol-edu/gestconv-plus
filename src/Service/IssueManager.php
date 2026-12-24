@@ -17,6 +17,7 @@ use App\Entity\LocationOption;
 use App\Entity\ResourceBooking;
 use App\Entity\Teacher;
 use App\Repository\IssueRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -63,24 +64,30 @@ class IssueManager
         string $description,
         array $attachments = [],
     ): Issue {
-        $now   = $this->clock->now();
-        $issue = (new Issue($now))
-            ->setEducationalCentre($centre)
-            ->setAcademicYear($year)
-            ->setNumber($this->issues->nextNumber($centre))
-            ->setType($type)
-            ->setLocation($booking === null ? $location : null)
-            ->setBooking($booking)
-            ->setReporter($reporter)
-            ->setDescription($description);
-        $this->em->persist($issue);
+        $issue = $this->em->wrapInTransaction(function () use ($centre, $year, $reporter, $type, $location, $booking, $description, $attachments): Issue {
+            // El bloqueo va antes de leer el último número: sin él, dos altas a la vez tomarían el mismo y la segunda chocaría
+            // contra el índice único.
+            $this->em->lock($centre, LockMode::PESSIMISTIC_WRITE);
 
-        $this->record($issue, $reporter, self::FIELD_CREATED, null, $type->getPath());
-        foreach ($attachments as $attachment) {
-            $issue->addAttachment($attachment);
-            $this->record($issue, $reporter, self::FIELD_ATTACHMENT, null, $attachment->getFilename());
-        }
-        $this->em->flush();
+            $issue = (new Issue($this->clock->now()))
+                ->setEducationalCentre($centre)
+                ->setAcademicYear($year)
+                ->setNumber($this->issues->nextNumber($centre))
+                ->setType($type)
+                ->setLocation($booking === null ? $location : null)
+                ->setBooking($booking)
+                ->setReporter($reporter)
+                ->setDescription($description);
+            $this->em->persist($issue);
+
+            $this->record($issue, $reporter, self::FIELD_CREATED, null, $type->getPath());
+            foreach ($attachments as $attachment) {
+                $issue->addAttachment($attachment);
+                $this->record($issue, $reporter, self::FIELD_ATTACHMENT, null, $attachment->getFilename());
+            }
+
+            return $issue;
+        });
 
         $this->activityLog->log('issue.created', [
             'entityId' => $issue->getId()->toRfc4122(),

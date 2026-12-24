@@ -192,9 +192,13 @@ class ResourceBookingController extends AbstractController
                     $errors['date'] = $input->repeat ? 'booking.error.none_selected' : $this->problemKey($checks[0] ?? null);
                 } else {
                     $created = $this->manager->create($year, $input, $actor, $free);
-                    $this->addFlash('success', $this->t($created[0]->isPending() ? 'booking.flash.created_pending' : 'booking.flash.created'));
+                    if ($created !== []) {
+                        $this->addFlash('success', $this->t($created[0]->isPending() ? 'booking.flash.created_pending' : 'booking.flash.created'));
 
-                    return $this->redirectToRoute('app_bookings_index', ['date' => $created[0]->getDate()->format('Y-m-d')]);
+                        return $this->redirectToRoute('app_bookings_index', ['date' => $created[0]->getDate()->format('Y-m-d')]);
+                    }
+                    // Alguien se ha adelantado entre la comprobación y el guardado.
+                    $errors['date'] = 'booking.error.occupied';
                 }
             }
         }
@@ -364,9 +368,7 @@ class ResourceBookingController extends AbstractController
             }
         }
 
-        $this->manager->update($booking, $input, $actor);
-
-        return [];
+        return $this->manager->update([$booking], $input, $actor) === [] ? [] : ['date' => 'booking.error.occupied'];
     }
 
     /**
@@ -386,18 +388,19 @@ class ResourceBookingController extends AbstractController
         foreach ($targets as $target) {
             $check = $this->planner->check($year, $resource, $actor, $input->slots, [$target->getDate()], $target)[0];
             if (!$check->isFree() && $check->problem !== BookingDateCheck::PAST) {
-                $conflicts[] = $target->getDate()->format('d/m/Y');
+                $conflicts[] = $target->getDate();
             }
         }
-        if ($conflicts !== []) {
-            return ['date' => $this->translator->trans('booking.error.series_conflict', ['%dates%' => implode(', ', $conflicts)], 'admin')];
+        if ($conflicts === []) {
+            $conflicts = $this->manager->update($targets, $input, $actor, false);
+        }
+        if ($conflicts === []) {
+            return [];
         }
 
-        foreach ($targets as $target) {
-            $this->manager->update($target, $input, $actor, false);
-        }
+        $dates = implode(', ', array_map(static fn (\DateTimeImmutable $date): string => $date->format('d/m/Y'), $conflicts));
 
-        return [];
+        return ['date' => $this->translator->trans('booking.error.series_conflict', ['%dates%' => $dates], 'admin')];
     }
 
     // ── Formulario ────────────────────────────────────────────────────────────
