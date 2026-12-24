@@ -43,7 +43,8 @@ eliminarlos y establecer cuál es el activo.
   fechas son las que las pantallas con rangos de fechas (la
   [analítica](06-convivencia-administracion.md#analitica-de-convivencia) y los demás informes)
   usan como «**Todo el curso**»; no filtran los datos, que ya pertenecen a cada curso.
-- **Eliminar** — solo disponible en cursos que no sean el activo.
+- **Eliminar** — solo disponible en cursos que no sean el activo y que estén vacíos: uno con oferta
+  formativa, tramos horarios o partes no se puede eliminar.
 - **Anonimizar** — solo en cursos que ya han terminado y que no son el activo. Ver más abajo.
 
 A diferencia del resto de tarjetas del panel, esta no requiere un curso académico activo para

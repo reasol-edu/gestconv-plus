@@ -9,6 +9,7 @@ use App\Entity\ActivityLog;
 use App\Entity\Course;
 use App\Entity\EducationalCentre;
 use App\Entity\Group;
+use App\Entity\IncidentReport;
 use App\Entity\PersonName;
 use App\Entity\Student;
 use App\Entity\Teacher;
@@ -355,6 +356,28 @@ class AcademicYearControllerTest extends ControllerTestCase
 
         $this->em->clear();
         self::assertNull($this->em->find(AcademicYear::class, $extra->getId()));
+    }
+
+    public function testDeleteAYearWithDataExplainsWhyItCannotBeDeleted(): void
+    {
+        [$cadmin, $centre] = $this->makeScenario();
+        $extra   = $this->makeYear($centre, '2023-2024');
+        $course  = (new Course())->setName('ESO')->setAcademicYear($extra);
+        $group   = (new Group())->setName('1ºA')->setCourse($course);
+        $student = (new Student(new PersonName('Ana', 'García')))->setStudentId('NIE-1');
+        $report  = (new IncidentReport())->setAcademicYear($extra)->setNumber(1)->setStudent($student)->setGroup($group)
+            ->setRegisteredBy($cadmin)->setOccurredAt(new \DateTimeImmutable('2023-10-10 10:00'))->setDescription('Texto')->setExpelledFromClass(false);
+        $this->persist($extra, $course, $group, $student, $report);
+        $this->loginAs($cadmin);
+
+        $url     = '/centro/' . $centre->getId()->toRfc4122() . '/cursos';
+        $action  = $url . '/' . $extra->getId()->toRfc4122() . '/eliminar';
+        $crawler = $this->client->request('GET', $url);
+        $this->client->request('POST', $action, ['_token' => $crawler->filter('form[action="' . $action . '"] [name="_token"]')->attr('value')]);
+
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'este curso académico tiene datos registrados');
     }
 
     public function testDeleteActiveYearIsBlocked(): void

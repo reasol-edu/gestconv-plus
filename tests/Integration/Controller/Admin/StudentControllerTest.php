@@ -8,6 +8,7 @@ use App\Entity\AcademicYear;
 use App\Entity\Course;
 use App\Entity\EducationalCentre;
 use App\Entity\Group;
+use App\Entity\IncidentReport;
 use App\Entity\PersonName;
 use App\Entity\Student;
 use App\Entity\Teacher;
@@ -726,6 +727,32 @@ class StudentControllerTest extends ControllerTestCase
 
         $this->em->clear();
         self::assertNull($this->em->find(Student::class, $student->getId()));
+    }
+
+    public function testDeleteAStudentWithReportsExplainsWhyTheyCannotBeDeleted(): void
+    {
+        [$admin, $centre, $year] = $this->makeCentreWithYear();
+        [$course, $group] = $this->makeCourseWithGroup($year, '1ºA');
+        $student = $this->makeStudent('2024-001');
+        $group->addStudent($student);
+        $report = (new IncidentReport())->setAcademicYear($year)->setNumber(1)->setStudent($student)->setGroup($group)
+            ->setRegisteredBy($admin)->setOccurredAt(new \DateTimeImmutable('2024-10-10 10:00'))->setDescription('Texto')->setExpelledFromClass(false);
+        $this->persist($admin, $centre, $year, $course, $group, $student, $report);
+        $centre->setActiveAcademicYear($year);
+        $this->flush();
+        $this->loginAs($admin);
+
+        $url     = '/centro/' . $centre->getId()->toRfc4122() . '/estudiantes/' . $student->getId()->toRfc4122();
+        $crawler = $this->client->request('GET', $url . '/editar');
+        $this->client->request('POST', $url . '/eliminar', [
+            '_token' => $crawler->filter('form[action$="/eliminar"] [name="_token"]')->first()->attr('value'),
+        ]);
+
+        self::assertResponseRedirects($url . '/editar');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'este estudiante tiene partes');
+        $this->em->clear();
+        self::assertCount(1, $this->em->find(Group::class, $group->getId())?->getStudents() ?? [], 'sigue en su grupo');
     }
 
     public function testDeleteWithInvalidCsrfIsDenied(): void

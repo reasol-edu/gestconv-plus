@@ -20,6 +20,7 @@ use App\Service\PendingImportStore;
 use App\Service\StudentImporter;
 use App\Service\TenantContext;
 use App\Service\UploadLimits;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -386,8 +387,15 @@ class StudentController extends AbstractController
         $entityId  = $student->getId()->toRfc4122();
         $studentId = $student->getStudentId();
 
-        $this->em->remove($student);
-        $this->em->flush();
+        try {
+            $this->em->remove($student);
+            $this->em->flush();
+        } catch (ForeignKeyConstraintViolationException) {
+            // Tiene partes, sanciones, notas o salidas: su historial no se borra con él.
+            $this->addFlash('error', $this->t('student.flash.delete_error'));
+
+            return $this->redirectToRoute('app_centre_students_edit', ['centreId' => $centreId, 'id' => $id]);
+        }
 
         $this->activityLog->log('student.deleted', [
             'entityId'  => $entityId,

@@ -12,6 +12,7 @@ use App\Repository\EducationalCentreRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\ActivityLogService;
 use App\Service\StudentAnonymizer;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -154,9 +155,14 @@ class AcademicYearController extends AbstractController
         if ($centre->getActiveAcademicYear() === $year) {
             $this->addFlash('error', $this->t('year.flash.delete_active_error'));
         } else {
-            $this->em->remove($year);
-            $this->em->flush();
-            $this->addFlash('success', $this->t('year.flash.deleted'));
+            try {
+                $this->em->remove($year);
+                $this->em->flush();
+                $this->addFlash('success', $this->t('year.flash.deleted'));
+            } catch (ForeignKeyConstraintViolationException) {
+                // Tiene grupos, tramos, partes…: solo se elimina un curso vacío.
+                $this->addFlash('error', $this->t('year.flash.delete_error'));
+            }
         }
 
         return $this->redirectToRoute('app_centre_years_index', ['centreId' => $centreId]);

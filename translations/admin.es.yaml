@@ -306,6 +306,7 @@ year.error.dates_order: 'La fecha de fin del curso debe ser posterior a la de co
 year.flash.added: 'Curso académico añadido correctamente.'
 year.flash.saved: 'Curso académico guardado correctamente.'
 year.flash.deleted: 'Curso académico eliminado correctamente.'
+year.flash.delete_error: 'No se puede eliminar: este curso académico tiene datos registrados (oferta formativa, tramos horarios, partes…). Solo se puede eliminar un curso vacío.'
 year.flash.activated: 'Curso académico establecido como activo.'
 year.flash.name_required: 'El nombre del curso es obligatorio.'
 year.flash.dates_invalid: 'Las fechas del curso no son válidas: la de fin debe ser posterior a la de comienzo.'
@@ -589,6 +590,7 @@ student.error.student_id_duplicate: 'Ya existe un estudiante con este NIE.'
 student.flash.created: 'Estudiante creado correctamente.'
 student.flash.saved: 'Estudiante guardado correctamente.'
 student.flash.deleted: 'Estudiante eliminado correctamente.'
+student.flash.delete_error: 'No se puede eliminar: este estudiante tiene partes, sanciones, notas o salidas registradas. Si ya no está en el centro, quítalo de sus grupos.'
 
 # Ficha del estudiante
 student.show.title: 'Ficha del estudiante'
