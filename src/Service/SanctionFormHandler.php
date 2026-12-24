@@ -204,11 +204,13 @@ class SanctionFormHandler
             }
         }
 
-        // Con «no solicitar tareas» se retiran las que se hubieran creado y estén vacías (la validación ya impide
-        // hacerlo si algún docente ha cumplimentado alguna).
-        if ($sanction->requiresDates() && !$sanction->isRequestTasks()) {
+        // Si ya no se solicitan tareas (se ha elegido así, o ninguna medida tiene ya fechas), se retiran las que siguen
+        // pendientes. Las que un docente haya cumplimentado se conservan: son su trabajo.
+        if (!$sanction->requestsTasks()) {
             foreach ($sanction->getTasks()->toArray() as $task) {
-                $sanction->getTasks()->removeElement($task);
+                if ($task->getCompletedAt() === null && $task->getAttachments()->isEmpty()) {
+                    $sanction->getTasks()->removeElement($task);
+                }
             }
         }
 

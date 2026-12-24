@@ -682,6 +682,41 @@ class SanctionControllerTest extends ControllerTestCase
         self::assertCount(1, $sanction->getTasks());
     }
 
+    public function testChangingToAMeasureWithoutDatesRemovesOnlyThePendingTasks(): void
+    {
+        $s = $this->makeTasksScenario();
+        // Un segundo docente, que sí habrá entregado su tarea.
+        $other = $this->makeTeacher('docente.entregada.' . uniqid('', false));
+        $this->persist($other);
+        $s['group']->addTeacher($other, 'Lengua');
+        $undated = (new SanctionMeasure())->setEducationalCentre($s['centre'])->setCategory($s['measure']->getCategory())
+            ->setName('Amonestación')->setPosition(9)->setActive(true)->setHasDateRange(false);
+        $this->persist($undated);
+        $this->createDatedSanction($s, null);
+        $sanction = $this->onlySanction();
+        self::assertCount(2, $sanction->getTasks());
+        foreach ($sanction->getTasks() as $task) {
+            if ($task->getGroupTeacher()->getSubject() === 'Lengua') {
+                $task->setDescription('Resumen del tema 1')->setCompletedAt(new \DateTimeImmutable('2026-09-01'));
+            }
+        }
+        $this->flush();
+
+        $url     = '/sanciones/' . $sanction->getId()->toRfc4122() . '/editar';
+        $crawler = $this->client->request('GET', $url);
+        $this->client->request('POST', $url, [
+            '_token'   => $crawler->filter('form [name="_token"]')->first()->attr('value'),
+            'reports'  => [$s['report']->getId()->toRfc4122()],
+            'measures' => [$undated->getId()->toRfc4122()],
+            'details'  => 'Motivo de la sanción.',
+        ]);
+
+        self::assertResponseRedirects();
+        $tasks = $this->onlySanction()->getTasks()->getValues();
+        self::assertCount(1, $tasks);
+        self::assertSame('Lengua', $tasks[0]->getGroupTeacher()->getSubject(), 'lo que un docente ya entregó se conserva');
+    }
+
     public function testEditingBackToRequestingGeneratesTheTasks(): void
     {
         $s = $this->makeTasksScenario();
