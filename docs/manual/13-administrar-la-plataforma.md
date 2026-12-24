@@ -21,8 +21,8 @@ La tarjeta **Centros educativos** lista los centros alojados en el servidor y pe
 editarlos y eliminarlos.
 
 - **Crear un centro** solo requiere tres datos: código, nombre y localidad. Al crearlo, la
-  aplicación genera automáticamente su primer curso académico (con el año actual, ya marcado como
-  activo) y sus catálogos por defecto de conductas, medidas y métodos de comunicación (ver
+  aplicación genera automáticamente su primer curso académico (el que está en marcha o, desde julio, el
+  siguiente; ya marcado como activo) y sus catálogos por defecto de conductas, medidas y métodos de comunicación (ver
   [Catálogos del centro](12-administrar-el-centro.md#catalogos-del-centro)).
 - **Editar un centro** permite, además de corregir sus datos, designar qué docentes son sus
   **administradores de centro**.

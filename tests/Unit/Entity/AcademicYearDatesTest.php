@@ -40,6 +40,14 @@ class AcademicYearDatesTest extends TestCase
         self::assertSame('2026-09-15', $from->format('Y-m-d'));
     }
 
+    public function testACentreCreatedDuringTheCourseStartsWithTheCurrentOne(): void
+    {
+        self::assertSame('2025-2026', AcademicYear::nameForNewCentre(new \DateTimeImmutable('2025-12-31')));
+        self::assertSame('2025-2026', AcademicYear::nameForNewCentre(new \DateTimeImmutable('2026-01-01')));
+        self::assertSame('2025-2026', AcademicYear::nameForNewCentre(new \DateTimeImmutable('2026-06-30')));
+        self::assertSame('2026-2027', AcademicYear::nameForNewCentre(new \DateTimeImmutable('2026-07-01')));
+    }
+
     public function testANewYearGetsItsDatesFromItsNameAndSetDatesOverridesThem(): void
     {
         $year = (new AcademicYear())->setName('2027-2028');

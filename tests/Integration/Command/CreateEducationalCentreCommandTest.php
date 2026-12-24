@@ -8,11 +8,14 @@ use App\Command\CreateEducationalCentreCommand;
 use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Tests\Integration\RepositoryTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 class CreateEducationalCentreCommandTest extends RepositoryTestCase
 {
+    use ClockSensitiveTrait;
+
     private CommandTester $tester;
     private EducationalCentreRepository $centres;
     private AcademicYearRepository $years;
@@ -83,6 +86,7 @@ class CreateEducationalCentreCommandTest extends RepositoryTestCase
 
     public function testCreateCentreAcademicYearNameMatchesCurrentSchoolYear(): void
     {
+        self::mockTime('2027-02-10 10:00:00');
         $this->tester->execute([
             'code' => '41000004',
             'name' => 'IES Actual',
@@ -92,12 +96,9 @@ class CreateEducationalCentreCommandTest extends RepositoryTestCase
         $centre = $this->centres->findByCode('41000004');
         self::assertNotNull($centre);
 
-        $year    = (int) (new \DateTimeImmutable())->format('Y');
-        $yearName = $year . '-' . ($year + 1);
-
         $activeYear = $centre->getActiveAcademicYear();
         self::assertNotNull($activeYear);
-        self::assertSame($yearName, $activeYear->getName());
+        self::assertSame('2026-2027', $activeYear->getName(), 'en febrero, el curso en marcha y no el siguiente');
     }
 
     public function testCreateCentreOutputContainsSuccessMessage(): void
