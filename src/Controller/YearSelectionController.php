@@ -28,7 +28,8 @@ class YearSelectionController extends AbstractController
     {
         $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
 
-        $returnTo = $request->query->getString('return_to', '/');
+        $returnTo = $request->query->getString('return_to');
+        $returnTo = self::isLocalPath($returnTo) ? $returnTo : '/';
 
         return $this->render('year_selection/index.html.twig', [
             'centre'      => $centre,
@@ -84,12 +85,17 @@ class YearSelectionController extends AbstractController
 
     private function resolveReturnTo(Request $request): string
     {
-        $returnTo = $request->request->getString('_return_to', '');
+        $returnTo = $request->request->getString('_return_to');
 
-        if ($returnTo !== '' && str_starts_with($returnTo, '/')) {
-            return $returnTo;
-        }
+        return self::isLocalPath($returnTo) ? $returnTo : $this->generateUrl('app_dashboard');
+    }
 
-        return $this->generateUrl('app_dashboard');
+    /**
+     * Una ruta de la propia aplicación. «//otra.web» y «/\otra.web» también empiezan por «/», pero el navegador las abre en otro
+     * servidor (y descarta los tabuladores y saltos de línea que se intercalen).
+     */
+    private static function isLocalPath(string $path): bool
+    {
+        return preg_match('#^/(?!/)[^\\\\\x00-\x1F\x7F]*$#D', $path) === 1;
     }
 }
