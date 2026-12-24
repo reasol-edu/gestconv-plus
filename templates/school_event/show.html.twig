@@ -45,7 +45,7 @@
 
         {% include 'components/_event_meta.html.twig' with {event: event, class: '', compact: false} only %}
 
-        {% if event.url is not empty %}
+        {% if event.hasWebAddress %}
             <p class="text-sm"><a href="{{ event.url }}" target="_blank" rel="noopener noreferrer" class="text-forest-700 hover:underline break-all">{{ event.url }}</a></p>
         {% endif %}
 

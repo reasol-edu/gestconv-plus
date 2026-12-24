@@ -290,6 +290,18 @@ class SchoolEvent
         return $this;
     }
 
+    /** Solo http(s): un enlace `javascript:` también es una URL «válida», pero ejecutaría código al pulsarlo. */
+    public static function isWebAddress(string $url): bool
+    {
+        return preg_match('#^https?://#i', $url) === 1;
+    }
+
+    /** Si el enlace guardado se puede ofrecer para pulsarlo (los que se guardaron antes de exigirlo podrían no serlo). */
+    public function hasWebAddress(): bool
+    {
+        return $this->url !== null && self::isWebAddress($this->url);
+    }
+
     public function isGeneral(): bool
     {
         return $this->general;

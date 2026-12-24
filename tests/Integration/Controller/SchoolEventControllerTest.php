@@ -599,7 +599,36 @@ class SchoolEventControllerTest extends ControllerTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testNewPostWithInvalidUrlRendersFormAgain(): void
+    /** @return iterable<string, array{string}> */
+    public static function provideInvalidUrls(): iterable
+    {
+        yield 'texto'                 => ['no-es-una-url'];
+        yield 'código'                => ['javascript://example.org/%0Aalert(1)'];
+        yield 'código, con mayúsculas' => ['JavaScript://example.org/%0Aalert(1)'];
+        yield 'otro protocolo'        => ['ftp://example.org/fichero'];
+    }
+
+    /** Un enlace de código guardado antes de exigir http(s) no se ofrece para pulsarlo. */
+    public function testAStoredCodeLinkIsNotOffered(): void
+    {
+        [$admin, $centre, , $year] = $this->makeScenario();
+        $event = $this->makeEvent($year, 'Con código')->setUrl('javascript://example.org/%0Aalert(1)');
+        $web   = $this->makeEvent($year, 'Con enlace')->setUrl('HTTPS://example.org/info');
+        $this->flush();
+        $this->loginAs($admin, $centre);
+
+        foreach (['/calendario/dia/2026-09-15', '/actividades/' . $event->getId()->toRfc4122()] as $url) {
+            $crawler = $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertCount(0, $crawler->filter('a[href^="javascript"]'), $url);
+        }
+        foreach (['/calendario/dia/2026-09-15', '/actividades/' . $web->getId()->toRfc4122()] as $url) {
+            self::assertCount(1, $this->client->request('GET', $url)->filter('a[href="HTTPS://example.org/info"]'), $url);
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideInvalidUrls')]
+    public function testNewPostWithInvalidUrlRendersFormAgain(string $url): void
     {
         [$admin, $centre] = $this->makeScenario();
         $this->loginAs($admin, $centre);
@@ -615,7 +644,7 @@ class SchoolEventControllerTest extends ControllerTestCase
             'name'       => 'Evento',
             'scope'      => 'general',
             'type'       => $this->typeId,
-            'url'        => 'no-es-una-url',
+            'url'        => $url,
         ]);
 
         self::assertResponseIsSuccessful();

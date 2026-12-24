@@ -139,7 +139,8 @@ Cada actividad tiene:
 - **Tipo de actividad** (obligatorio), elegido del catálogo del centro (ver
   [Tipos de actividad](#tipos-de-actividad)). Por defecto:
   *Complementaria*, *Extraescolar* y *Otros*.
-- **Enlace** opcional (por ejemplo, a un formulario de inscripción o más información).
+- **Enlace** opcional a una página web (por ejemplo, un formulario de inscripción o más información).
+  Tiene que empezar por `http://` o `https://`.
 - **Lugar de realización**: opcional. Es un desplegable que sugiere las
   [ubicaciones del centro](12-administrar-el-centro.md#ubicaciones), pero el valor es **texto libre**:
   se puede escribir cualquier lugar («Teatro Lope de Vega», «Parque de las Ciencias»…) y se guarda tal
