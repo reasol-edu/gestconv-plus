@@ -211,7 +211,7 @@ class IncidentReportActivityLogTest extends ControllerTestCase
         $year      = (new \App\Entity\AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
         $course    = (new \App\Entity\Course())->setName('DAW')->setAcademicYear($year);
         $group     = (new Group())->setName('1ºA')->setCourse($course);
-        $student   = (new Student(new PersonName('Ana', 'García')))->setStudentId('NIE-' . uniqid('', false));
+        $student   = (new Student(new PersonName('Ana', 'García')))->setStudentId('NIE-' . uniqid('', false))->addGroup($group);
         $category  = (new \App\Entity\IncidentBehaviorCategory())
             ->setEducationalCentre($centre)
             ->setName('Contrarias')

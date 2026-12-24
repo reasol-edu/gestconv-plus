@@ -6,11 +6,14 @@ namespace App\Service;
 
 use App\Dto\IncidentReportFormData;
 use App\Dto\IncidentReportFormResult;
+use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\Group;
 use App\Entity\GuardPost;
 use App\Entity\IncidentBehavior;
 use App\Entity\IncidentReport;
 use App\Entity\LocationOption;
+use App\Entity\Student;
 use App\Entity\Teacher;
 use App\Service\ReferralRoster;
 use App\Repository\GroupRepository;
@@ -23,6 +26,7 @@ use App\Repository\StudentRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -103,6 +107,14 @@ class IncidentReportFormHandler
 
         if ($forCreation && $data->studentPairs === []) {
             $errors['students'] = $this->t('incident.error.no_students');
+        } elseif ($forCreation) {
+            foreach ($data->studentPairs as $pair) {
+                if ($this->resolvePair($pair, $centre) === null) {
+                    // Se avisa en lugar de omitirlo: con varios estudiantes elegidos, faltaría un parte sin que nadie lo notara.
+                    $errors['students'] = $this->t('incident.error.student_not_in_group');
+                    break;
+                }
+            }
         }
 
         $location = null;
@@ -127,10 +139,12 @@ class IncidentReportFormHandler
 
         $occurredAt = null;
         if ($data->occurredAtRaw !== '') {
-            try {
-                $occurredAt = new \DateTimeImmutable($data->occurredAtRaw);
-            } catch (\Exception) {
+            $occurredAt = DateInput::parse($data->occurredAtRaw);
+            if ($occurredAt === null) {
                 $errors['occurred_at'] = $this->t('incident.error.occurred_at_invalid');
+            } elseif ($occurredAt > $this->clock->now() && $occurredAt->format('Y-m-d H:i') !== $current?->getOccurredAt()->format('Y-m-d H:i')) {
+                // Un parte antiguo que ya tuviera una fecha futura se puede seguir editando sin tocarla.
+                $errors['occurred_at'] = $this->t('incident.error.occurred_at_future');
             }
         } elseif ($forCreation) {
             $occurredAt = $this->clock->now();
@@ -184,18 +198,11 @@ class IncidentReportFormHandler
             $createdReports = [];
 
             foreach ($data->studentPairs as $pair) {
-                $parts = explode('::', $pair, 2);
-                if (count($parts) !== 2) {
+                $resolved = $this->resolvePair($pair, $centre);
+                if ($resolved === null) {
                     continue;
                 }
-                [$studentId, $groupId] = $parts;
-
-                $student = $this->students->findById($studentId);
-                $group   = $this->groups->findByIdAndCentre($groupId, $centre);
-
-                if ($student === null || $group === null) {
-                    continue;
-                }
+                [$student, $group] = $resolved;
 
                 $academicYear = $group->getAcademicYear();
                 $yearKey      = $academicYear->getId()->toRfc4122();
@@ -236,6 +243,32 @@ class IncidentReportFormHandler
         });
 
         return $createdReports;
+    }
+
+    /**
+     * El estudiante y el grupo de un par «studentId::groupId» del formulario, o null si no valen: el grupo ha de ser del centro y
+     * del curso indicado (el activo, si no se dice otro) y el estudiante, de ese grupo (si no, manipulando el formulario se
+     * llegaría al alumnado de otro centro).
+     *
+     * @return array{0: Student, 1: Group}|null
+     */
+    public function resolvePair(string $pair, EducationalCentre $centre, ?AcademicYear $year = null): ?array
+    {
+        $parts = explode('::', $pair, 2);
+        if (count($parts) !== 2 || !Uuid::isValid($parts[0]) || !Uuid::isValid($parts[1])) {
+            return null;
+        }
+
+        $student = $this->students->findById($parts[0]);
+        $group   = $this->groups->findByIdAndCentre($parts[1], $centre);
+        if ($student === null || $group === null
+            || $group->getAcademicYear() !== ($year ?? $centre->getActiveAcademicYear())
+            || !$student->getGroups()->contains($group)
+        ) {
+            return null;
+        }
+
+        return [$student, $group];
     }
 
     private function t(string $key): string

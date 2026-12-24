@@ -59,7 +59,7 @@ especiales amplían esa visibilidad (ver [Permisos de un vistazo](15-permisos-de
    ![Tarjetas de antecedentes de los dos estudiantes elegidos](img/partes/nuevo-parte-antecedentes.png)
 
 3. **Fecha y hora del suceso** — por defecto se rellena con el momento actual; modifícala si el
-   parte se registra después del incidente.
+   parte se registra después del incidente. No puede ser posterior al momento actual.
 4. **Dónde sucedió** — campo obligatorio con el catálogo de lugares del centro
    (ver [Ubicaciones](12-administrar-el-centro.md#ubicaciones)), agrupados por categoría en el
    desplegable.

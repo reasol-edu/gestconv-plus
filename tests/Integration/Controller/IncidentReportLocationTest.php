@@ -200,7 +200,7 @@ class IncidentReportLocationTest extends ControllerTestCase
         $year      = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
         $course    = (new Course())->setName('DAW')->setAcademicYear($year);
         $group     = (new Group())->setName('1ºA')->setCourse($course);
-        $student   = (new Student(new PersonName('Ana', 'García')))->setStudentId('NIE-' . uniqid('', false));
+        $student   = (new Student(new PersonName('Ana', 'García')))->setStudentId('NIE-' . uniqid('', false))->addGroup($group);
         $category  = (new IncidentBehaviorCategory())
             ->setEducationalCentre($centre)
             ->setName('Contrarias')

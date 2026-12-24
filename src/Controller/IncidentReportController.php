@@ -303,14 +303,9 @@ class IncidentReportController extends AbstractController
             $preloadedLocation = $this->locationOption($result->location);
 
             foreach ($data->studentPairs as $pair) {
-                $parts = explode('::', $pair, 2);
-                if (count($parts) !== 2) {
-                    continue;
-                }
-                [$studentId, $groupId] = $parts;
-                $student = $this->students->findById($studentId);
-                $group   = $this->groups->findByIdAndCentre($groupId, $centre);
-                if ($student !== null && $group !== null) {
+                $resolved = $this->formHandler->resolvePair($pair, $centre);
+                if ($resolved !== null) {
+                    [$student, $group]   = $resolved;
                     $preloadedStudents[] = [
                         'value'     => $pair,
                         'label'     => $student->getName()->sortable(),
@@ -322,16 +317,14 @@ class IncidentReportController extends AbstractController
             $fromDailyNotes = trim($request->query->getString('fromDailyNotes')) === '1';
             $studentId      = trim($request->query->getString('studentId'));
             $groupId        = trim($request->query->getString('groupId'));
-            if ($studentId !== '' && $groupId !== '') {
-                $student = $this->students->findById($studentId);
-                $group   = $this->groups->findByIdAndCentre($groupId, $centre);
-                if ($student !== null && $group !== null && $student->getGroups()->contains($group)) {
-                    $preloadedStudents[] = [
-                        'value'     => $student->getId()->toRfc4122() . '::' . $group->getId()->toRfc4122(),
-                        'label'     => $student->getName()->sortable(),
-                        'secondary' => $group->getName(),
-                    ];
-                }
+            $resolved       = $this->formHandler->resolvePair($studentId . '::' . $groupId, $centre);
+            if ($resolved !== null) {
+                [$student, $group]   = $resolved;
+                $preloadedStudents[] = [
+                    'value'     => $student->getId()->toRfc4122() . '::' . $group->getId()->toRfc4122(),
+                    'label'     => $student->getName()->sortable(),
+                    'secondary' => $group->getName(),
+                ];
             }
         }
 
@@ -597,21 +590,12 @@ class IncidentReportController extends AbstractController
                     $errors['registered_by'] = $this->t('incident.error.invalid_teacher');
                 }
 
-                $studentGroupParts = explode('::', $data->studentGroupRaw, 2);
-                $student           = null;
-                $group             = null;
-                if (count($studentGroupParts) === 2) {
-                    [$studentId, $groupId] = $studentGroupParts;
-                    $student     = $this->students->findById($studentId);
-                    $groupResult = $this->groups->find($groupId);
-                    $group       = $groupResult instanceof \App\Entity\Group ? $groupResult : null;
-                }
-                if ($student === null || $group === null
-                    || $group->getAcademicYear() !== $report->getAcademicYear()
-                ) {
-                    $errors['student_group'] = $this->t('incident.error.invalid_student');
-                    $student  = null;
-                    $group    = null;
+                // El estudiante que ya tenía se admite aunque después haya cambiado de grupo.
+                if ($data->studentGroupRaw !== $student->getId()->toRfc4122() . '::' . $group->getId()->toRfc4122()) {
+                    [$student, $group] = $this->formHandler->resolvePair($data->studentGroupRaw, $centre, $report->getAcademicYear()) ?? [null, null];
+                    if ($student === null) {
+                        $errors['student_group'] = $this->t('incident.error.invalid_student');
+                    }
                 }
             }
 

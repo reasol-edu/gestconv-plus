@@ -30,9 +30,12 @@ use App\Entity\TeacherSettingValue;
 use App\Tests\Integration\ControllerTestCase;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 class IncidentReportControllerTest extends ControllerTestCase
 {
+    use ClockSensitiveTrait;
+
     private int $nextReportNumber = 0;
     private static int $scenarioCounter = 0;
     // ── index ─────────────────────────────────────────────────────────────────
@@ -115,7 +118,7 @@ class IncidentReportControllerTest extends ControllerTestCase
     public function testNewPostWithTwoStudentsCreatesTwoReports(): void
     {
         [$teacher, $centre, $group, $student, $behavior] = $this->makeScenario();
-        $student2 = (new Student(new PersonName('Pedro', 'López')))->setStudentId('NIE-002');
+        $student2 = (new Student(new PersonName('Pedro', 'López')))->setStudentId('NIE-002')->addGroup($group);
         $this->persist($student2);
         $locationOpt = $this->makeLocation($centre);
         $this->loginAs($teacher, $centre);
@@ -676,10 +679,70 @@ class IncidentReportControllerTest extends ControllerTestCase
 
         // El par estudiante/grupo de otro centro se descarta: no se crea ningún
         // parte y se vuelve al formulario con un error.
-        self::assertResponseRedirects('/partes/nuevo');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Se ha quitado de la lista algún estudiante');
 
         $this->em->clear();
         self::assertCount(0, $this->em->getRepository(IncidentReport::class)->findAll());
+    }
+
+    public function testNewPostRejectsAStudentWhoIsNotInTheGroupWithoutRevealingTheirName(): void
+    {
+        [$teacher, $centre, $group, $student, $behavior] = $this->makeScenario();
+        $foreign = (new Student(new PersonName('Zoraida', 'Ajena')))->setStudentId('NIE-AJENA');
+        $this->persist($foreign);
+        $location = $this->makeLocation($centre);
+        $this->loginAs($teacher, $centre);
+        $groupId = $group->getId()->toRfc4122();
+
+        foreach (['otro centro' => $foreign->getId()->toRfc4122(), 'id mal formado' => 'no-es-un-id'] as $case => $studentId) {
+            $token = $this->client->request('GET', '/partes/nuevo')->filter('[name="_token"]')->first()->attr('value');
+            // Junto a otro válido: no se crea solo el de este, que pasaría inadvertido.
+            $this->client->request('POST', '/partes/nuevo', [
+                '_token'      => $token,
+                'students'    => [$student->getId()->toRfc4122() . '::' . $groupId, $studentId . '::' . $groupId],
+                'behaviors'   => [$behavior->getId()->toRfc4122()],
+                'location_id' => $location->getId()->toRfc4122(),
+                'description' => '<p>Test.</p>',
+            ]);
+
+            self::assertResponseIsSuccessful($case);
+            $html = (string) $this->client->getResponse()->getContent();
+            self::assertStringContainsString('Se ha quitado de la lista algún estudiante', $html, $case);
+            self::assertStringContainsString($student->getId()->toRfc4122() . '::' . $groupId, $html, $case);
+            self::assertStringNotContainsString('Zoraida', $html, $case);
+        }
+
+        $this->em->clear();
+        self::assertCount(0, $this->em->getRepository(IncidentReport::class)->findAll());
+    }
+
+    public function testNewPostRejectsAFutureDate(): void
+    {
+        self::mockTime('2026-10-05 10:00:00');
+        [$teacher, $centre, $group, $student, $behavior] = $this->makeScenario();
+        $location = $this->makeLocation($centre);
+        $this->loginAs($teacher, $centre);
+        $token = $this->client->request('GET', '/partes/nuevo')->filter('[name="_token"]')->first()->attr('value');
+        $post  = fn (string $at) => $this->client->request('POST', '/partes/nuevo', [
+            '_token'      => $token,
+            'students'    => [$student->getId()->toRfc4122() . '::' . $group->getId()->toRfc4122()],
+            'behaviors'   => [$behavior->getId()->toRfc4122()],
+            'location_id' => $location->getId()->toRfc4122(),
+            'occurred_at' => $at,
+            'description' => '<p>Test.</p>',
+        ]);
+
+        foreach (['2026-10-05T10:01' => 'posteriores a las actuales', '2027-10-05T09:00' => 'posteriores a las actuales', 'tomorrow' => 'no son válidas'] as $at => $message) {
+            $post($at);
+            self::assertResponseIsSuccessful($at);
+            self::assertSelectorTextContains('main', $message);
+        }
+        self::assertCount(0, $this->em->getRepository(IncidentReport::class)->findAll());
+
+        $post('2026-10-05T10:00');
+        self::assertResponseRedirects();
+        self::assertCount(1, $this->em->getRepository(IncidentReport::class)->findAll());
     }
 
     public function testNewPostWithInvalidCsrfIsDenied(): void
@@ -1825,6 +1888,42 @@ class IncidentReportControllerTest extends ControllerTestCase
         self::assertCount(2, $this->em->find(IncidentReport::class, $report->getId())?->getBehaviors() ?? []);
     }
 
+    public function testEditingAcceptsTheStudentItHadButNotAnotherOutsideTheGroup(): void
+    {
+        [$admin, $centre, $group, $student, $behavior] = $this->makeScenario();
+        $centre->addAdmin($admin);
+        $group->getAcademicYear()->addTeacher($admin);
+        $foreign = (new Student(new PersonName('Zoraida', 'Ajena')))->setStudentId('NIE-AJENA');
+        $this->persist($foreign);
+        // Una fecha futura guardada antes de comprobarlo: se puede editar el resto sin tocarla.
+        $report = $this->makeReport($student, $group, $admin, $behavior)->setLocation($this->makeLocation($centre))->setOccurredAt(new \DateTimeImmutable('2099-01-01 09:00:30'));
+        $student->removeGroup($group);
+        $this->flush();
+        $this->loginAs($admin, $centre);
+
+        $url    = '/partes/' . $report->getId()->toRfc4122() . '/editar';
+        $token  = $this->client->request('GET', $url)->filter('[name="_token"]')->first()->attr('value');
+        $values = [
+            '_token'        => $token,
+            'behaviors'     => [$behavior->getId()->toRfc4122()],
+            'location_id'   => $report->getLocation()?->getId()->toRfc4122(),
+            'occurred_at'   => '2099-01-01T09:00',
+            'description'   => '<p>Corregido.</p>',
+            'registered_by' => $admin->getId()->toRfc4122(),
+        ];
+
+        foreach ([$foreign->getId()->toRfc4122(), 'no-es-un-id'] as $studentId) {
+            $this->client->request('POST', $url, $values + ['student_group' => $studentId . '::' . $group->getId()->toRfc4122()]);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('main', 'El estudiante seleccionado no es válido.');
+        }
+
+        $this->client->request('POST', $url, $values + ['student_group' => $student->getId()->toRfc4122() . '::' . $group->getId()->toRfc4122()]);
+        self::assertResponseRedirects();
+        $this->em->clear();
+        self::assertSame('<p>Corregido.</p>', $this->em->find(IncidentReport::class, $report->getId())?->getDescription());
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     /** Genera un PDF de una sola página válido, para usar como plantilla de fondo en los tests. */
@@ -1849,7 +1948,7 @@ class IncidentReportControllerTest extends ControllerTestCase
         $year      = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
         $course    = (new Course())->setName('DAW')->setAcademicYear($year);
         $group     = (new Group())->setName('1ºA')->setCourse($course);
-        $student   = (new Student(new PersonName('Ana', 'García')))->setStudentId('NIE-' . uniqid('', false));
+        $student   = (new Student(new PersonName('Ana', 'García')))->setStudentId('NIE-' . uniqid('', false))->addGroup($group);
         $category  = (new \App\Entity\IncidentBehaviorCategory())
             ->setEducationalCentre($centre)
             ->setName('Contrarias')
