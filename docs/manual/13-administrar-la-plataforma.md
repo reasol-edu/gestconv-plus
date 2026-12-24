@@ -51,7 +51,8 @@ electrónico, tres opciones:
   autenticación externa, la aplicación no gestiona ninguna contraseña para esa cuenta.
 - **Administrador global** — concede acceso total a todos los centros, todos los cursos y toda la
   configuración del sistema.
-- **Cuenta activa** — una cuenta inactiva no puede iniciar sesión.
+- **Cuenta activa** — una cuenta inactiva no puede iniciar sesión ni recibe avisos. Al desactivarla se
+  cierran también las sesiones que tuviera abiertas.
 
 Por seguridad, un administrador no puede quitarse a sí mismo el rol de administrador global ni
 desactivar su propia cuenta desde este formulario.

@@ -96,6 +96,13 @@
                 </div>
             {% endif %}
 
+            {# Sesión cerrada porque se ha desactivado la cuenta (InactiveAccountSubscriber) #}
+            {% if app.request.query.get('sesion') == 'desactivada' and not error %}
+                <div role="status" class="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 mb-6 text-sm">
+                    <span>{{ 'auth.user_inactive'|trans({}, 'security') }}</span>
+                </div>
+            {% endif %}
+
             {# Error #}
             {% if error %}
                 <div class="flex items-start gap-3 bg-red-50 border border-red-100 text-red-700 rounded-xl px-4 py-3 mb-6 text-sm">

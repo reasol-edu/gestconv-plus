@@ -93,6 +93,9 @@ final class PushNotifier
             return;
         }
 
+        // Como con los correos: a una cuenta desactivada no le llega nada, aunque su dispositivo siga suscrito.
+        $teachers = array_values(array_filter($teachers, static fn (Teacher $teacher): bool => $teacher->isActive()));
+
         $subscriptions = [];
         foreach ($this->subscriptions->findByTeachers($teachers) as $list) {
             array_push($subscriptions, ...$list);

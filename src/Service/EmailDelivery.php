@@ -111,7 +111,8 @@ final class EmailDelivery
     public function sendDigest(Teacher $teacher, EducationalCentre $centre, array $items): bool
     {
         $address = $teacher->getEmail();
-        if ($address === null || $items === []) {
+        // Lo que quedara en cola de una cuenta que se ha desactivado después se descarta.
+        if ($address === null || !$teacher->isActive() || $items === []) {
             return true;
         }
 
@@ -158,10 +159,11 @@ final class EmailDelivery
     /**
      * Si este tipo de aviso llega al docente: ajuste «notifications.receive_<evento>» (global, de centro o del docente; un nivel
      * superior puede bloquearlo). Solo un «no» explícito lo detiene, de modo que un evento sin ajuste propio se sigue enviando.
+     * A una cuenta desactivada no le llega ninguno: llevan datos del alumnado y esa persona ya no puede entrar a verlos.
      */
     private function receives(EducationalCentre $centre, Teacher $teacher, string $eventKey): bool
     {
-        return $this->settings->getForTeacherInCentre('notifications.receive_' . $eventKey, $teacher, $centre) !== false;
+        return $teacher->isActive() && $this->settings->getForTeacherInCentre('notifications.receive_' . $eventKey, $teacher, $centre) !== false;
     }
 
     private function withSubjectPrefix(EducationalCentre $centre, string $subject): string
