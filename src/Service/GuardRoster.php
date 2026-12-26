@@ -173,6 +173,7 @@ final class GuardRoster implements ResetInterface
                 $usedMinutes,
                 max(0, $cap - $usedMinutes),
                 !self::isIn($slot->getGuards(), $teacher),
+                compensationMinutes: $accumulated[$id]['compensation'] ?? 0,
             );
         }
 
@@ -192,6 +193,7 @@ final class GuardRoster implements ResetInterface
                 $first->freeMinutes,
                 $first->reinforcement,
                 true,
+                $first->compensationMinutes,
             );
         }
 

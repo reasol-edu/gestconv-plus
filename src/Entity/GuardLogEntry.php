@@ -25,6 +25,9 @@ class GuardLogEntry
     public const string REMOVED          = 'removed';
     public const string CLASS_ADDED      = 'class_added';
     public const string COVERAGE_REMOVED = 'coverage_removed';
+    /** Lleva el motivo en `reason`, que solo puede leer la dirección. */
+    public const string COMPENSATED            = 'compensated';
+    public const string COMPENSATION_CANCELLED = 'compensation_cancelled';
 
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

@@ -100,6 +100,170 @@ class GuardSlotComponentTest extends ControllerTestCase
         self::assertStringContainsString('55 min', $html);
     }
 
+    // ── Compensación de minutos ──────────────────────────────────────────────
+
+    public function testTheCompensationProposesWhatIsMissingToReachTheLowestColleague(): void
+    {
+        $this->makeCompensationHistory();
+        $this->loginAs($this->admin, $this->centre);
+
+        $component = $this->slotComponent()->call('toggleCompensation')->set('compensationTeacherId', $this->ana->getId()->toRfc4122());
+
+        // En la Biblioteca, Beto lleva 40 y Carla 25: a Ana, con 10, le faltan 15. En las aulas ya iguala a quien menos lleva (0).
+        self::assertSame(['class' => 0, $this->library->getId()->toRfc4122() => 15], $component->component()->compensationMinutes);
+        $html = (string) $component->render();
+        self::assertStringContainsString('Lleva 10 min · mínimo de sus compañeros: 25 min', $html);
+
+        // Con otro docente cambia la propuesta: quien va por delante no necesita nada.
+        $component->set('compensationTeacherId', $this->beto->getId()->toRfc4122());
+        self::assertSame(['class' => 0, $this->library->getId()->toRfc4122() => 0], $component->component()->compensationMinutes);
+    }
+
+    public function testACompensationCanBeAdjustedAndChangesTheOrderButNotTheReport(): void
+    {
+        $this->makeCompensationHistory();
+        $this->loginAs($this->admin, $this->centre);
+        $library = $this->library->getId()->toRfc4122();
+
+        $component = $this->slotComponent()->call('toggleCompensation')->set('compensationTeacherId', $this->ana->getId()->toRfc4122());
+        $component->call('stepCompensation', ['key' => $library, 'delta' => 5])->call('stepCompensation', ['key' => 'class', 'delta' => -5]);
+        self::assertSame(['class' => 0, $library => 20], $component->component()->compensationMinutes, 'no baja de 0');
+        $component->set('compensationReason', 'Vuelve de una intervención')->call('saveCompensation');
+        self::assertSame('', $component->component()->error);
+        self::assertFalse($component->component()->compensationOpen);
+
+        self::assertSame(['Carla' => [25, 0], 'Ana' => [30, 20], 'Beto' => [40, 0]], $this->ranking());
+        $html = (string) $component->call('toggleAssign', ['key' => 'post:' . $library])->render();
+        self::assertStringContainsString('30 min en este tramo (20 de compensación)', preg_replace('/\s+/', ' ', $html) ?? '');
+
+        // No son guardias hechas.
+        $report = self::getContainer()->get(\App\Service\GuardStatisticsService::class)->build($this->year, new \DateTimeImmutable('2098-09-15'), new \DateTimeImmutable('2099-06-30'));
+        self::assertSame(75, $report->totalMinutes);
+    }
+
+    public function testTheHistoryShowsTheCompensationAndOnlyTheManagementReadsTheReason(): void
+    {
+        $this->loginAs($this->admin, $this->centre);
+        $this->compensate($this->ana, ['class' => 10, $this->library->getId()->toRfc4122() => 15], 'Vuelve de una intervención');
+
+        $html = (string) $this->slotComponent()->call('toggleHistory')->render();
+        self::assertStringContainsString('Compensación: Dir Directora añadió minutos a Ana Álvarez (Aulas: 10, Biblioteca: 15). Motivo: Vuelve de una intervención', $html);
+
+        $this->loginAs($this->beto, $this->centre);
+        $html = (string) $this->slotComponent()->call('toggleHistory')->render();
+        self::assertStringContainsString('Compensación: Dir Directora añadió minutos a Ana Álvarez', $html);
+        self::assertStringNotContainsString('intervención', $html);
+        self::assertStringNotContainsString('Compensar minutos', $html);
+    }
+
+    public function testACompensationNeedsAReasonAndSomeValidMinutes(): void
+    {
+        $this->loginAs($this->admin, $this->centre);
+        $library = $this->library->getId()->toRfc4122();
+
+        self::assertStringContainsString('Escribe el motivo', $this->compensate($this->ana, [$library => 15], '  '));
+        self::assertStringContainsString('al menos en una categoría', $this->compensate($this->ana, [$library => 0], 'Motivo'));
+        self::assertStringContainsString('múltiplos de 5', $this->compensate($this->ana, [$library => 7], 'Motivo'));
+        self::assertStringContainsString('múltiplos de 5', $this->compensate($this->ana, [$library => -5], 'Motivo'));
+        self::assertStringContainsString('múltiplos de 5', $this->compensate($this->ana, [$library => 100000], 'Motivo'));
+        self::assertStringContainsString('no está disponible', $this->compensate($this->outsider, [$library => 15], 'Motivo'), 'no tiene guardia en el tramo');
+        self::assertSame(0, $this->em->getRepository(\App\Entity\GuardCompensation::class)->count([]));
+    }
+
+    public function testTheRestOfTheStaffCannotCompensateNorCancel(): void
+    {
+        $this->loginAs($this->admin, $this->centre);
+        $library = $this->library->getId()->toRfc4122();
+        $this->compensate($this->ana, [$library => 15], 'Motivo');
+        $id = $this->em->getRepository(\App\Entity\GuardCompensation::class)->findAll()[0]->getId()->toRfc4122();
+
+        $this->loginAs($this->beto, $this->centre);
+        self::assertStringContainsString('No tienes permiso', $this->compensate($this->beto, [$library => 15], 'Motivo'));
+        $component = $this->slotComponent()->call('toggleCompensation')->call('cancelCompensation', ['id' => $id]);
+        self::assertStringContainsString('No tienes permiso', $component->component()->error);
+        self::assertStringNotContainsString('Motivo', (string) $component->render());
+        self::assertSame(1, $this->em->getRepository(\App\Entity\GuardCompensation::class)->count(['cancelledAt' => null]));
+    }
+
+    public function testACancelledCompensationStopsCountingAndStaysInTheHistory(): void
+    {
+        $this->makeCompensationHistory();
+        $this->loginAs($this->admin, $this->centre);
+        $this->compensate($this->ana, [$this->library->getId()->toRfc4122() => 15], 'Me he equivocado');
+        $id = $this->em->getRepository(\App\Entity\GuardCompensation::class)->findAll()[0]->getId()->toRfc4122();
+
+        $component = $this->slotComponent()->call('toggleCompensation');
+        self::assertStringContainsString('Me he equivocado', (string) $component->render());
+        $component->call('cancelCompensation', ['id' => $id])->call('toggleHistory');
+
+        self::assertSame(['Ana' => [10, 0], 'Carla' => [25, 0], 'Beto' => [40, 0]], $this->ranking());
+        $html = (string) $component->render();
+        self::assertStringContainsString('Compensación anulada: Dir Directora retiró los 15 min añadidos a Ana Álvarez', $html);
+        self::assertStringContainsString('Compensación: Dir Directora añadió minutos a Ana Álvarez', $html);
+        $component->call('cancelCompensation', ['id' => $id]);
+        self::assertStringContainsString('No se ha encontrado', $component->component()->error);
+    }
+
+    public function testACompensationFollowsTheTurnInASubstitution(): void
+    {
+        $this->makeCompensationHistory();
+        $this->loginAs($this->admin, $this->centre);
+        $this->compensate($this->ana, [$this->library->getId()->toRfc4122() => 15], 'Motivo');
+
+        $replacement = self::getContainer()->get(\App\Service\TeacherReplacement::class);
+        $replacement->start(
+            $this->em->find(Teacher::class, $this->ana->getId()),
+            $this->em->find(Teacher::class, $this->outsider->getId()),
+            $this->em->find(AcademicYear::class, $this->year->getId()),
+        );
+        $this->flush();
+        self::assertSame(['Carla' => [25, 0], 'Otto' => [25, 15], 'Beto' => [40, 0]], $this->ranking());
+
+        // Quien está sustituida no aparece para compensarla: su turno lo ocupa otro.
+        $html = (string) $this->slotComponent()->call('toggleCompensation')->render();
+        self::assertStringNotContainsString('Álvarez, Ana', $html);
+        self::assertStringContainsString('Ortega, Otto', $html);
+    }
+
+    /** Biblioteca, el lunes anterior: Ana 10 min, Beto 40 y Carla 25 (Carla se añade a las guardias del tramo). */
+    private function makeCompensationHistory(): void
+    {
+        $carla = $this->teacher('Carla', 'Cano');
+        $carla->addAcademicYear($this->year);
+        $this->slot->addGuard($carla);
+        $coverage = (new \App\Entity\GuardCoverage($this->slot, new \DateTimeImmutable('2099-02-23'), \App\Entity\GuardCoverageKind::Post))->setGuardPost($this->library);
+        $this->persist($coverage, new GuardShift($coverage, $this->ana, 10), new GuardShift($coverage, $this->beto, 40), new GuardShift($coverage, $carla, 25));
+    }
+
+    /**
+     * Rellena y envía el formulario de compensación.
+     *
+     * @param array<string, int> $minutes
+     * @return string el error que queda en pantalla
+     */
+    private function compensate(Teacher $teacher, array $minutes, string $reason): string
+    {
+        return $this->slotComponent()->call('toggleCompensation')
+            ->set('compensationTeacherId', $teacher->getId()->toRfc4122())
+            ->set('compensationMinutes', $minutes)
+            ->set('compensationReason', $reason)
+            ->call('saveCompensation')
+            ->component()->error;
+    }
+
+    /** @return array<string, array{int, int}> en la Biblioteca, por orden: minutos acumulados y cuántos son de compensación */
+    private function ranking(): array
+    {
+        $slot   = $this->em->find(TimeSlot::class, $this->slot->getId());
+        $post   = $this->em->find(GuardPost::class, $this->library->getId());
+        $result = [];
+        foreach (self::getContainer()->get(\App\Service\GuardRoster::class)->candidates($slot, new \DateTimeImmutable(self::DATE), $post) as $candidate) {
+            $result[$candidate->teacher->getName()->getFirstName()] = [$candidate->accumulatedMinutes, $candidate->compensationMinutes];
+        }
+
+        return $result;
+    }
+
     public function testTwoPeopleCanTakeTurnsAndTheSecondOnlyGetsWhatIsMissing(): void
     {
         $this->loginAs($this->ana, $this->centre);

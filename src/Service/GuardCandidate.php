@@ -27,6 +27,8 @@ final readonly class GuardCandidate
         /** Si no figura de guardia en el tramo y está ahí como refuerzo ese día. */
         public bool $reinforcement,
         public bool $recommended = false,
+        /** Qué parte de lo acumulado en el tramo es una compensación de la dirección, y no guardias hechas. */
+        public int $compensationMinutes = 0,
     ) {}
 
     public function isAvailable(): bool

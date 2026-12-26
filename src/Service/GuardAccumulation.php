@@ -9,6 +9,7 @@ use App\Entity\GuardPost;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
 use App\Entity\TimeSlot;
+use App\Repository\GuardCompensationRepository;
 use App\Repository\GuardShiftRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
@@ -34,26 +35,44 @@ final class GuardAccumulation implements ResetInterface
     public function __construct(
         private readonly GuardShiftRepository $shifts,
         private readonly TeacherSubstitutionRepository $substitutions,
+        private readonly GuardCompensationRepository $compensations,
     ) {}
 
     /**
      * Lo acumulado por cada docente en un tramo y tipo de puesto (`$post` null: las aulas) hasta una fecha.
      *
-     * @return array<string, array{minutes: int, last: ?\DateTimeImmutable}> por id (RFC 4122) del docente
+     * Incluye las compensaciones de la dirección, que se cuentan a quien ocupa el turno igual que las guardias; `compensation` es la
+     * parte de los minutos que sale de ellas.
+     *
+     * @return array<string, array{minutes: int, last: ?\DateTimeImmutable, compensation: int}> por id (RFC 4122) del docente
      */
     public function accumulated(TimeSlot $slot, ?GuardPost $post, \DateTimeImmutable $upTo): array
     {
-        $year   = $slot->getAcademicYear();
-        $totals = $this->shifts->accumulated($slot, $post, $upTo);
-        if ($this->startedBy($year, $upTo) === []) {
-            return $totals;
+        $year          = $slot->getAcademicYear();
+        $totals        = $this->shifts->accumulated($slot, $post, $upTo);
+        $substitutions = $this->startedBy($year, $upTo);
+        if ($substitutions !== []) {
+            $totals = $this->reassign($year, $totals, $this->shifts->minutesInSubstitutionsForSlot($slot, $post, $upTo), $upTo);
         }
 
-        return $this->reassign($year, $totals, $this->shifts->minutesInSubstitutionsForSlot($slot, $post, $upTo), $upTo);
+        $result = array_map(static fn (array $t): array => $t + ['compensation' => 0], $totals);
+        foreach ($this->compensations->findActiveForSlot($slot) as $compensation) {
+            $minutes = $compensation->minutesFor($post);
+            if ($minutes === 0 || $compensation->getDate() > $upTo) {
+                continue;
+            }
+            $holder = $this->holder($substitutions, self::idOf($compensation->getTeacher()), $slot->getId()->toRfc4122(), $compensation->getDate());
+            $id     = $this->occupant($substitutions, $holder, $upTo);
+            $result[$id] ??= ['minutes' => 0, 'last' => null, 'compensation' => 0];
+            $result[$id]['minutes']      += $minutes;
+            $result[$id]['compensation'] += $minutes;
+        }
+
+        return $result;
     }
 
     /**
-     * Los minutos de cada docente en todo el curso hasta una fecha, en cualquier tramo y puesto.
+     * Los minutos de cada docente en todo el curso hasta una fecha, en cualquier tramo y puesto (sin compensaciones: es un dato informativo).
      *
      * @return array<string, int> por id (RFC 4122) del docente
      */

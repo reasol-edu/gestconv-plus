@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Twig\Components;
 
 use App\Entity\Activity;
+use App\Entity\GuardCompensation;
 use App\Entity\GuardCoverage;
 use App\Entity\GuardCoverageKind;
 use App\Entity\GuardLogEntry;
@@ -13,12 +14,15 @@ use App\Entity\GuardShift;
 use App\Entity\Teacher;
 use App\Entity\TimeSlot;
 use App\Repository\ActivityRepository;
+use App\Repository\GuardCompensationRepository;
 use App\Repository\GuardCoverageRepository;
 use App\Repository\GuardLogEntryRepository;
 use App\Repository\GuardShiftRepository;
 use App\Repository\TeacherRepository;
 use App\Service\GuardBoardTarget;
 use App\Service\GuardCandidate;
+use App\Service\GuardCompensationRow;
+use App\Service\GuardCompensator;
 use App\Service\GuardRoster;
 use App\Service\GuardRosterException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -78,6 +82,19 @@ class GuardSlotComponent extends AbstractController
     public string $reinforcementId = '';
 
     #[LiveProp]
+    public bool $compensationOpen = false;
+
+    #[LiveProp(writable: true, onUpdated: 'proposeCompensation')]
+    public string $compensationTeacherId = '';
+
+    /** @var array<string, int|string> los minutos que se añadirán en cada categoría, tal como están en el formulario */
+    #[LiveProp(writable: true)]
+    public array $compensationMinutes = [];
+
+    #[LiveProp(writable: true)]
+    public string $compensationReason = '';
+
+    #[LiveProp]
     public string $error = '';
 
     /** @var list<GuardBoardTarget>|null */
@@ -85,6 +102,8 @@ class GuardSlotComponent extends AbstractController
 
     public function __construct(
         private readonly GuardRoster $roster,
+        private readonly GuardCompensator $compensator,
+        private readonly GuardCompensationRepository $compensations,
         private readonly GuardCoverageRepository $coverages,
         private readonly GuardShiftRepository $shifts,
         private readonly GuardLogEntryRepository $history,
@@ -252,6 +271,44 @@ class GuardSlotComponent extends AbstractController
         return $lines;
     }
 
+    /** @return list<Teacher> A quién se puede compensar en este tramo (vacío si no es de la dirección). */
+    public function getCompensationTeachers(): array
+    {
+        return $this->isManagement() ? $this->compensator->teachers($this->timeSlot, $this->day()) : [];
+    }
+
+    /** @return list<GuardCompensationRow> Las categorías del formulario de compensación para el docente elegido. */
+    public function getCompensationRows(): array
+    {
+        $teacher = $this->isManagement() && $this->compensationTeacherId !== '' ? $this->teacher($this->compensationTeacherId) : null;
+
+        return $teacher === null ? [] : $this->compensator->rows($this->timeSlot, $this->day(), $teacher);
+    }
+
+    /** Los minutos escritos en una categoría (0 si no hay un número). */
+    public function compensationValue(string $key): int
+    {
+        $value = $this->compensationMinutes[$key] ?? 0;
+
+        return is_numeric($value) ? (int) $value : 0;
+    }
+
+    /** @return list<GuardCompensation> Las compensaciones en vigor del tramo (vacío si no es de la dirección: llevan el motivo). */
+    public function getActiveCompensations(): array
+    {
+        return $this->isManagement() ? $this->compensations->findActiveForSlot($this->timeSlot) : [];
+    }
+
+    /** Al elegir docente, propone lo que le falta para igualar al compañero que menos lleva en cada categoría. */
+    public function proposeCompensation(): void
+    {
+        $this->error               = '';
+        $this->compensationMinutes = [];
+        foreach ($this->getCompensationRows() as $row) {
+            $this->compensationMinutes[$row->key] = $row->proposal();
+        }
+    }
+
     /**
      * Las opciones rápidas de minutos al ajustar una asignación: de mayor a menor, sin pasar de lo que puede tener.
      *
@@ -399,6 +456,50 @@ class GuardSlotComponent extends AbstractController
     }
 
     #[LiveAction]
+    public function toggleCompensation(): void
+    {
+        $this->error = '';
+        $open        = !$this->compensationOpen;
+        $this->resetCompensationForm();
+        $this->compensationOpen = $open;
+    }
+
+    /** Sube o baja de 5 en 5 los minutos de una categoría, sin pasar de 0. */
+    #[LiveAction]
+    public function stepCompensation(#[LiveArg] string $key, #[LiveArg] int $delta): void
+    {
+        $this->compensationMinutes[$key] = max(0, $this->compensationValue($key) + $delta);
+    }
+
+    #[LiveAction]
+    public function saveCompensation(): void
+    {
+        $this->attempt(function (): void {
+            $teacher = $this->teacher($this->compensationTeacherId);
+            if ($teacher === null) {
+                throw new GuardRosterException(GuardRosterException::NOT_FOUND);
+            }
+            $minutes = [];
+            foreach (array_keys($this->compensationMinutes) as $key) {
+                $minutes[$key] = $this->compensationValue($key);
+            }
+            $this->compensator->compensate($this->timeSlot, $this->day(), $teacher, $minutes, $this->compensationReason, $this->actor());
+            $this->resetCompensationForm();
+        });
+    }
+
+    #[LiveAction]
+    public function cancelCompensation(#[LiveArg] string $id): void
+    {
+        $this->attempt(fn () => $this->compensator->cancel($this->timeSlot, $id, $this->actor()));
+        if ($this->compensationTeacherId !== '') {
+            $error = $this->error;
+            $this->proposeCompensation();   // lo que lleva el docente elegido puede haber cambiado
+            $this->error = $error;
+        }
+    }
+
+    #[LiveAction]
     public function toggleHistory(): void
     {
         $this->showHistory = !$this->showHistory;
@@ -485,6 +586,27 @@ class GuardSlotComponent extends AbstractController
         $this->classNote     = '';
     }
 
+    private function resetCompensationForm(): void
+    {
+        $this->compensationOpen      = false;
+        $this->compensationTeacherId = '';
+        $this->compensationMinutes   = [];
+        $this->compensationReason    = '';
+    }
+
+    /**
+     * Las categorías de una compensación con sus minutos: «Aulas: 30, Biblioteca: 10».
+     *
+     * @param array<string, scalar|null> $data
+     */
+    private function compensationDetail(array $data): string
+    {
+        return implode(', ', array_filter([
+            is_int($data['classes'] ?? null) ? $this->translator->trans('guard.compensation.classes', [], 'admin') . ': ' . $data['classes'] : null,
+            is_string($data['posts'] ?? null) ? $data['posts'] : null,
+        ]));
+    }
+
     /** Una línea del historial, redactada con los datos guardados en la entrada (se lee aunque luego se borren personas o clases). */
     private function describeLog(GuardLogEntry $entry): string
     {
@@ -497,8 +619,13 @@ class GuardSlotComponent extends AbstractController
             '%minutes%' => (string) ($data['minutes'] ?? ''),
             '%from%'    => (string) ($data['from'] ?? ''),
             '%what%'    => $what,
+            '%detail%'  => $this->compensationDetail($data),
         ];
         $text = $this->translator->trans('guard.log.' . $entry->getAction(), $params, 'admin');
+        // El motivo de una compensación puede contar cosas personales: el resto del profesorado de guardia no lo lee.
+        if (is_string($data['reason'] ?? null) && $this->isManagement()) {
+            $text .= ' ' . $this->translator->trans('guard.log.compensation_reason', ['%reason%' => $data['reason']], 'admin');
+        }
 
         return ($data['reinforcement'] ?? false) === true ? $text . ' ' . $this->translator->trans('guard.log.reinforcement', [], 'admin') : $text;
     }

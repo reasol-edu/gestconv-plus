@@ -178,7 +178,7 @@
                                             <span class="min-w-0">
                                                 <span class="block break-words text-sm font-medium text-gray-900">{{ c.teacher.name.full }}</span>
                                                 <span class="block text-xs text-gray-500">
-                                                    {{ 'guard.candidates.accumulated'|trans({'%minutes%': c.accumulatedMinutes}, 'admin') }}
+                                                    {{ 'guard.candidates.accumulated'|trans({'%minutes%': c.accumulatedMinutes}, 'admin') }}{% if c.compensationMinutes > 0 %} {{ 'guard.candidates.compensation'|trans({'%minutes%': c.compensationMinutes}, 'admin') }}{% endif %}
                                                     · {{ 'guard.candidates.course'|trans({'%minutes%': c.courseMinutes}, 'admin') }}
                                                 </span>
                                             </span>
@@ -288,6 +288,90 @@
                         </button>
                     </div>
                 </form>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {# Compensación de minutos: solo la dirección y los administradores #}
+    {% if this.isManagement and timeSlot.guards is not empty %}
+        <div class="space-y-2">
+            <button type="button" data-action="live#action" data-live-action-param="toggleCompensation" aria-expanded="{{ this.compensationOpen ? 'true' : 'false' }}"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-gray-300 px-4 text-sm font-medium text-gray-700 hover:border-forest-400 hover:bg-forest-50">
+                {{ ux_icon(this.compensationOpen ? 'heroicons:x-mark' : 'heroicons:scale', {class: 'h-4 w-4'}) }}{{ 'guard.compensation.button'|trans({}, 'admin') }}
+            </button>
+
+            {% if this.compensationOpen %}
+                {% set rows = this.compensationRows %}
+                <form class="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3" data-action="live#action:prevent" data-live-action-param="saveCompensation" data-testid="compensation-form">
+                    <p class="text-xs text-gray-500">{{ 'guard.compensation.help'|trans({}, 'admin') }}</p>
+                    <div>
+                        <label for="compensation-teacher-{{ timeSlot.id }}" class="mb-1 block text-xs font-medium text-gray-600">{{ 'guard.compensation.teacher'|trans({}, 'admin') }}</label>
+                        <select id="compensation-teacher-{{ timeSlot.id }}" data-model="compensationTeacherId" class="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-900">
+                            <option value="">{{ 'guard.compensation.teacher_placeholder'|trans({}, 'admin') }}</option>
+                            {% for teacher in this.compensationTeachers %}
+                                <option value="{{ teacher.id }}" {{ this.compensationTeacherId == teacher.id.toRfc4122 ? 'selected' : '' }}>{{ teacher.name.sortable }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    {% if rows is not empty %}
+                        <ul class="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+                            {% for row in rows %}
+                                {% set label = row.name ?? 'guard.compensation.classes'|trans({}, 'admin') %}
+                                {% set value = this.compensationValue(row.key) %}
+                                <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5" data-testid="compensation-row">
+                                    <div class="min-w-0 basis-full sm:flex-1 sm:basis-0">
+                                        <p class="break-words text-sm font-medium text-gray-900">{{ label }}</p>
+                                        <p class="text-xs text-gray-500">
+                                            {{ 'guard.compensation.current'|trans({'%minutes%': row.current}, 'admin') }} · {{ row.lowest is null ? 'guard.compensation.no_peers'|trans({}, 'admin') : 'guard.compensation.lowest'|trans({'%minutes%': row.lowest}, 'admin') }}
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" data-action="live#action" data-live-action-param="stepCompensation" data-live-key-param="{{ row.key }}" data-live-delta-param="-5"
+                                                {{ value <= 0 ? 'disabled' : '' }} aria-label="{{ label }}: {{ 'guard.adjust.minus'|trans({}, 'admin') }}"
+                                                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-lg font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">−</button>
+                                        <input type="number" inputmode="numeric" min="0" step="5" data-model="on(change)|compensationMinutes[{{ row.key }}]" value="{{ value }}"
+                                               aria-label="{{ 'guard.compensation.minutes_for'|trans({'%name%': label}, 'admin') }}"
+                                               class="h-11 w-20 rounded-xl border border-gray-200 bg-white px-2 text-center text-base font-semibold tabular-nums text-gray-900">
+                                        <button type="button" data-action="live#action" data-live-action-param="stepCompensation" data-live-key-param="{{ row.key }}" data-live-delta-param="5"
+                                                aria-label="{{ label }}: {{ 'guard.adjust.plus'|trans({}, 'admin') }}"
+                                                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-lg font-semibold text-gray-700 hover:bg-gray-50">+</button>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <div>
+                            <label for="compensation-reason-{{ timeSlot.id }}" class="mb-1 block text-xs font-medium text-gray-600">{{ 'guard.compensation.reason'|trans({}, 'admin') }} <span class="text-red-500" aria-hidden="true">*</span></label>
+                            <textarea id="compensation-reason-{{ timeSlot.id }}" rows="2" maxlength="1000" required data-model="norender|compensationReason"
+                                      class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900">{{ this.compensationReason }}</textarea>
+                            <p class="mt-1 text-xs text-gray-500">{{ 'guard.compensation.reason_help'|trans({}, 'admin') }}</p>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-forest-600 px-4 text-sm font-semibold text-white hover:bg-forest-700 sm:w-auto">
+                                {{ 'guard.compensation.save'|trans({}, 'admin') }}
+                            </button>
+                        </div>
+                    {% endif %}
+                </form>
+
+                {% set active = this.activeCompensations %}
+                {% if active is not empty %}
+                    <p class="pt-1 text-xs font-semibold text-gray-500">{{ 'guard.compensation.active'|trans({}, 'admin') }}</p>
+                    <ul class="space-y-2">
+                        {% for compensation in active %}
+                            <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5" data-testid="compensation-active">
+                                <div class="min-w-0 basis-full sm:flex-1 sm:basis-0">
+                                    <p class="break-words text-sm text-gray-900"><span class="font-medium">{{ compensation.teacher.name.full }}</span> · {{ 'guard.compensation.total'|trans({'%minutes%': compensation.minutes|reduce((sum, m) => sum + m, 0)}, 'admin') }}</p>
+                                    <p class="break-words text-xs text-gray-500">{{ 'guard.compensation.since'|trans({'%date%': compensation.date|date('d/m/Y'), '%name%': compensation.createdByName}, 'admin') }} · {{ compensation.reason }}</p>
+                                </div>
+                                <button type="button" data-action="live#action" data-live-action-param="cancelCompensation" data-live-id-param="{{ compensation.id }}"
+                                        class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red-200 px-3 text-sm font-medium text-red-700 hover:bg-red-50">
+                                    {{ ux_icon('heroicons:trash', {class: 'h-4 w-4 shrink-0'}) }}{{ 'guard.compensation.cancel'|trans({}, 'admin') }}
+                                </button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
             {% endif %}
         </div>
     {% endif %}

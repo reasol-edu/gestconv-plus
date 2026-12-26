@@ -242,10 +242,36 @@ asignado.
   segunda recibe el aviso en lugar de pasarse.
 - La pantalla se **actualiza sola** cada pocos segundos cuando se mira el día de hoy.
 
+#### Compensar minutos a un docente {#compensar-minutos}
+
+Quien vuelve de una ausencia corta, sin sustituto, lleva menos tiempo acumulado que sus compañeros y le
+tocarían todos los turnos hasta alcanzarlos. Para evitarlo, la **dirección** y los administradores tienen
+en cada tramo el botón **Compensar minutos**:
+
+1. Elige a un docente con guardia en el tramo. Quien está sustituido no aparece: es su sustituto/a quien
+   ocupa el turno.
+2. En cada categoría (las **aulas** y cada **puesto** habilitado) se ve lo que lleva, el **mínimo de sus
+   compañeros** y los minutos que se le añadirán. Se propone lo que le falta para llegar a ese mínimo;
+   puedes subirlo o bajarlo de 5 en 5.
+3. Escribe el **motivo**, que es obligatorio, y pulsa **Añadir compensación**.
+
+![Formulario «Compensar minutos» con lo que lleva la docente, el mínimo de sus compañeros y los minutos propuestos](img/guardias/guardias-compensar.png)
+
+- Cuenta **desde el día que se esté viendo** y solo en **ese tramo semanal** (por ejemplo, los lunes a 3ª
+  hora). Si el docente tiene guardia en varios tramos, hay que hacerlo en cada uno.
+- Solo cambia el **orden del reparto**. Al asignar se indica qué parte del tiempo es de compensación, y el
+  [informe de guardias realizadas](#informe-de-guardias-realizadas) no la suma.
+- En el historial del tramo aparece como **Compensación**, con los minutos y quién la puso. El **motivo
+  solo lo leen la dirección y los administradores**.
+- Debajo del formulario están las **compensaciones en vigor** del tramo, con el botón **Anular**. Para
+  corregir una, anúlala y añade otra. La anulación también queda en el historial.
+
+![Compensación en vigor, con el botón «Anular», y su línea en el historial](img/guardias/guardias-compensar-historial.png)
+
 #### Historial
 
 **Historial** muestra, para ese tramo y día, **quién anotó cada cosa y qué cambió** (asignaciones,
-cambios de minutos, altas y bajas de clases), con la hora. Lo ve quien tiene guardia en el tramo, la
+cambios de minutos, altas y bajas de clases, compensaciones), con la hora. Lo ve quien tiene guardia en el tramo, la
 dirección y los administradores. Es independiente del
 [registro de actividad](13-administrar-la-plataforma.md#registro-de-actividad), que solo consulta la
 administración.

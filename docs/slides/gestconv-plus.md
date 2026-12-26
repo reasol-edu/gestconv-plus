@@ -1064,7 +1064,8 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
   varias personas a la vez.
 - **Cubrir una clase** sobrevenida, sin ausencia registrada.
 - Se anota el día de la guardia, días futuros y hasta el **siguiente día
-  lectivo**; la dirección, siempre, y solo ella añade **refuerzos**.
+  lectivo**; la dirección, siempre, y solo ella añade **refuerzos** y
+  **compensa minutos** a quien vuelve de una ausencia.
 - **Historial** del tramo y **informe de guardias realizadas** (por docente,
   puesto y mes, con Excel).
 
