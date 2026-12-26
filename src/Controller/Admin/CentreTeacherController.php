@@ -648,12 +648,20 @@ class CentreTeacherController extends AbstractController
 
         $year = $centre->getActiveAcademicYear();
         if ($year !== null && $year->getTeachers()->contains($teacher)) {
-            // Si estaba sustituyendo a alguien, la sustitución termina con su marcha.
-            $replaced = $this->replacement->endAllBy($teacher, $year, $this->currentTeacher());
-            $year->removeTeacher($teacher);
-            $this->em->flush();
-            foreach ($replaced as $returning) {
-                $this->addFlash('success', $this->translator->trans('centre_teachers.replacement.flash.ended_on_removal', ['%name%' => $returning->getName()->full()], 'admin'));
+            // Si estaba sustituyendo a alguien, la sustitución termina con su marcha o pasa a quien le sustituya a él.
+            $ended = $this->em->wrapInTransaction(function () use ($teacher, $year): array {
+                $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+                $ended = $this->replacement->endAllBy($teacher, $year, $this->currentTeacher());
+                $year->removeTeacher($teacher);
+
+                return $ended;
+            });
+            $message = 'centre_teachers.replacement.flash.' . ($ended['heir'] === null ? 'ended_on_removal' : 'handed_over');
+            foreach ($ended['replaced'] as $replaced) {
+                $this->addFlash('success', $this->translator->trans($message, [
+                    '%name%'       => $replaced->getName()->full(),
+                    '%substitute%' => $ended['heir']?->getName()->full() ?? '',
+                ], 'admin'));
             }
         }
 

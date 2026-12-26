@@ -285,6 +285,105 @@ class TeacherReplacementTest extends RepositoryTestCase
         self::assertFalse($this->slot->getGuards()->contains($fourth));
     }
 
+    public function testTheMiddleOfAChainComesBack(): void
+    {
+        $fourth = $this->makeChain();
+
+        self::mockTime('2026-01-26 10:00:00');
+        $this->end($this->new);
+
+        self::assertSame(['Nico' => 110], $this->minutes(), 'sigue sustituyendo a Ana');
+        self::assertTrue($this->slot->getGuards()->contains($this->new));
+        self::assertFalse($this->slot->getGuards()->contains($fourth));
+
+        $this->end($this->old);
+        self::assertSame(['Ana' => 110], $this->minutes());
+        self::assertFalse($this->slot->getGuards()->contains($this->new));
+    }
+
+    public function testWhenTheMiddleOfAChainLeavesTheLastOneReplacesTheFirstDirectly(): void
+    {
+        $this->giveEverything($this->old);
+        $fourth = $this->makeChain();
+
+        self::mockTime('2026-01-26 10:00:00');
+        self::assertSame(['replaced' => [$this->old], 'heir' => $fourth], $this->leave($this->new));
+
+        $open = $this->openSubstitutions();
+        self::assertCount(1, $open);
+        self::assertSame([$this->old, $fourth], [$open[0]->getReplaced(), $open[0]->getSubstitute()]);
+        self::assertSame(['Quim' => 110], $this->minutes());
+        self::assertTrue($this->slot->getGuards()->contains($fourth));
+        self::assertTrue($this->groupA->getTutors()->contains($fourth));
+        self::assertTrue($this->groupB->hasTeacherSubject($fourth, 'Física'));
+        self::assertFalse($this->slot->getGuards()->contains($this->new));
+        self::assertFalse($this->centre->getAdmins()->contains($this->new));
+        // Lo que ya valía en fechas pasadas no cambia.
+        self::assertSame(['Nico' => 90], $this->minutes('2026-01-13'));
+        self::assertSame(['Quim' => 110], $this->minutes('2026-01-20'));
+
+        // Al volver Ana recupera lo que hicieron los dos, también después del relevo, y a Quim no le queda nada suyo.
+        $this->shift($fourth, '2026-01-26', 5);
+        self::mockTime('2026-02-02 10:00:00');
+        $this->end($this->old);
+        self::assertSame(['Ana' => 115], $this->minutes());
+        self::assertFalse($this->slot->getGuards()->contains($fourth));
+        self::assertFalse($this->groupA->getTutors()->contains($fourth));
+        self::assertFalse($this->groupB->hasTeacherSubject($fourth, 'Física'));
+        self::assertFalse($this->centre->getAdmins()->contains($fourth));
+        self::assertSame([], $this->openSubstitutions());
+    }
+
+    public function testWhatTheLeaverHadOnTheirOwnIsStillCovered(): void
+    {
+        $this->slot2->addGuard($this->new);
+        $this->flush();
+        $fourth = $this->makeChain();
+
+        self::mockTime('2026-01-26 10:00:00');
+        $this->leave($this->new);
+        self::assertCount(2, $this->openSubstitutions(), 'la de Ana y la de Nico, por lo suyo');
+        self::assertTrue($this->slot->getGuards()->contains($fourth));
+        self::assertTrue($this->slot2->getGuards()->contains($fourth));
+
+        // Cada una termina por su lado y se lleva solo lo suyo.
+        $this->end($this->new);
+        self::assertTrue($this->slot->getGuards()->contains($fourth));
+        self::assertFalse($this->slot2->getGuards()->contains($fourth));
+        $this->end($this->old);
+        self::assertFalse($this->slot->getGuards()->contains($fourth));
+        self::assertSame(['Ana' => 110], $this->minutes());
+    }
+
+    public function testLeavingEndsSeveralReplacementsThatShareASlot(): void
+    {
+        $this->start($this->old, $this->new);
+        $this->start($this->third, $this->new);
+
+        $result = $this->leave($this->new);
+
+        self::assertCount(2, $result['replaced']);
+        self::assertNull($result['heir']);
+        self::assertFalse($this->slot->getGuards()->contains($this->new));
+        self::assertSame([], $this->openSubstitutions());
+    }
+
+    public function testSeveralReplacementsThatShareASlotAreHandedOver(): void
+    {
+        $this->start($this->third, $this->new);
+        $fourth = $this->makeChain();
+
+        self::mockTime('2026-01-26 10:00:00');
+        $this->leave($this->new);
+        self::assertCount(2, $this->openSubstitutions());
+        self::assertFalse($this->slot->getGuards()->contains($this->new));
+
+        $this->end($this->old);
+        self::assertTrue($this->slot->getGuards()->contains($fourth), 'lo sigue necesitando por Tere');
+        $this->end($this->third);
+        self::assertFalse($this->slot->getGuards()->contains($fourth));
+    }
+
     public function testTheReplacedTeacherIsNotOnDutyMeanwhile(): void
     {
         $this->start($this->old, $this->new);
@@ -334,6 +433,39 @@ class TeacherReplacementTest extends RepositoryTestCase
         $this->flush();
 
         return $result;
+    }
+
+    /** @return array{replaced: list<Teacher>, heir: Teacher|null} */
+    private function leave(Teacher $teacher): array
+    {
+        $result = $this->service()->endAllBy($teacher, $this->year);
+        $this->year->removeTeacher($teacher);
+        $this->flush();
+
+        return $result;
+    }
+
+    /** Nico sustituye a Ana (60 min) desde el 12 de enero y hace 30; Quim, a Nico desde el 19, y hace 20. */
+    private function makeChain(): Teacher
+    {
+        $this->shift($this->old, '2025-11-03', 60);
+        $this->start($this->old, $this->new);
+        $this->shift($this->new, '2026-01-12', 30);
+
+        self::mockTime('2026-01-19 10:00:00');
+        $fourth = (new Teacher(new PersonName('Quim', 'Cuarto')))->setUsername('cuarto');
+        $this->persist($fourth);
+        $this->year->addTeacher($fourth);
+        $this->start($this->new, $fourth);
+        $this->shift($fourth, '2026-01-19', 20);
+
+        return $fourth;
+    }
+
+    /** @return list<TeacherSubstitution> */
+    private function openSubstitutions(): array
+    {
+        return array_values($this->em->getRepository(TeacherSubstitution::class)->findBy(['endedOn' => null]));
     }
 
     private function giveEverything(Teacher $teacher): void

@@ -406,6 +406,8 @@ centre_teachers.replacement.flash.ended: 'Sustitución terminada: %name% recuper
 centre_teachers.replacement.flash.kept: '%substitute% conserva %count% materia(s) porque tienen tareas de sanción. Puedes revisarlas en el botón «Materias» de su fila.'
 centre_teachers.replacement.flash.not_replaced: 'A %name% no le sustituye nadie ahora mismo.'
 centre_teachers.replacement.flash.ended_on_removal: 'También ha terminado la sustitución de %name%, que recupera su tiempo de guardia acumulado.'
+centre_teachers.replacement.flash.handed_over: 'Ahora %substitute% sustituye directamente a %name% y conserva lo que había heredado, con su tiempo de guardia acumulado.'
+centre_teachers.replacement.end_of: 'Terminar la sustitución de %name%'
 centre_teachers.replaces.label: 'Sustituye a (opcional)'
 centre_teachers.replaces.placeholder: 'Busca un docente del curso…'
 centre_teachers.replaces.help: 'Hereda una copia de los perfiles del centro, tutorías, materias y guardias del otro docente, y su tiempo de guardia acumulado. Cuando el sustituido vuelva, «Terminar sustitución» en el listado de docentes lo deshace.'

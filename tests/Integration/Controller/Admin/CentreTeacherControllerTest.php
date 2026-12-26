@@ -268,6 +268,44 @@ class CentreTeacherControllerTest extends ControllerTestCase
         self::assertCount(1, $slot->getGuards());
     }
 
+    public function testRemovingTheMiddleOfAChainHandsTheReplacementOver(): void
+    {
+        $w    = $this->makeReplacement();
+        $last = (new Teacher(new PersonName('Quim', 'Cuarto')))->setUsername('cuarto.fin');
+        $this->persist($last);
+        $this->em->find(AcademicYear::class, $w['year']->getId())->addTeacher($last);
+        $this->flush();
+        $page  = $w['url'] . '/' . $last->getId()->toRfc4122() . '/sustituir';
+        $token = $this->client->request('GET', $page)->filter('form [name="_token"]')->first()->attr('value');
+        $this->client->request('POST', $page, ['_token' => $token, 'replaces' => $w['new']->getId()->toRfc4122()]);
+        self::assertResponseRedirects($w['url']);
+
+        $url = $w['url'] . '/' . $w['new']->getId()->toRfc4122() . '/quitar';
+        $this->client->submit($this->client->request('GET', $w['url'])->filter('form[action="' . $url . '"]')->form());
+
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Ahora Quim Cuarto sustituye directamente a ' . $w['old']->getName()->full());
+        self::assertSelectorTextContains('[data-testid="replaced-by"]', 'Le sustituye Quim Cuarto');
+        self::assertSelectorCount(1, '[data-testid="replaces"]');
+    }
+
+    public function testTheReplacementOfSomeoneWhoLeftIsEndedFromTheSubstitutesRow(): void
+    {
+        $w   = $this->makeReplacement();
+        $url = $w['url'] . '/' . $w['old']->getId()->toRfc4122();
+        $this->client->submit($this->client->request('GET', $w['url'])->filter('form[action="' . $url . '/quitar"]')->form());
+
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorNotExists('[data-testid="replaced-by"]', 'ya no tiene fila');
+        $form = $crawler->filter('form[action="' . $url . '/terminar-sustitucion"]');
+        self::assertStringContainsString('Terminar la sustitución de ' . $w['old']->getName()->full(), $form->text());
+
+        $this->client->submit($form->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Sustitución terminada');
+        self::assertSelectorNotExists('[data-testid="replaces"]');
+    }
+
     /**
      * Un docente con una guardia al que otro sustituye, registrado desde la pantalla «Sustituir».
      *

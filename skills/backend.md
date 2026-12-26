@@ -158,3 +158,7 @@ trying to pass content directly.
 that. Guard shifts are **never rewritten**: `GuardAccumulation` works out, from the substitutions, who each shift counts
 for on a given date. Order candidates with `GuardAccumulation`, not with `GuardShiftRepository::accumulated()` directly;
 the guard report uses the raw shifts on purpose (who actually did each one).
+
+Substitutions can be chained (A ← B ← C). When B leaves the year, `endAllBy()` hands A over to C with a new substitution;
+B ← C stays open only if B had assignments of their own. No method flushes, so queries inside the service still return
+substitutions that were ended a moment ago: check `isOpen()`.

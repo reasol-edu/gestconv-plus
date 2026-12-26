@@ -128,6 +128,21 @@
                                             {{ 'centre_teachers.action.replace'|trans({}, 'admin') }}
                                         </a>
                                     {% endif %}
+                                    {% for orphan in substitutions.orphans[teacher_id] ?? [] %}
+                                        <form method="post"
+                                              action="{{ path('app_centre_teachers_end_replacement', {centreId: centre.id, teacherId: orphan.replaced.id}) }}"
+                                              class="js-confirm-form"
+                                              data-confirm-label="{{ 'centre_teachers.replacement.end'|trans({}, 'admin')|e('html_attr') }}"
+                                              data-confirm="{{ 'centre_teachers.replacement.end_confirm'|trans({'%name%': orphan.replaced.name.full(), '%substitute%': teacher.name.full()}, 'admin')|e('html_attr') }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('end_replacement_' ~ orphan.replaced.id) }}">
+                                            <button type="submit"
+                                                    class="js-confirm-trigger inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium
+                                                           text-amber-700 hover:bg-amber-50 transition-colors">
+                                                {{ ux_icon('heroicons:arrow-uturn-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
+                                                {{ 'centre_teachers.replacement.end_of'|trans({'%name%': orphan.replaced.name.full()}, 'admin') }}
+                                            </button>
+                                        </form>
+                                    {% endfor %}
                                     <form method="post"
                                           action="{{ path('app_centre_teachers_remove', {centreId: centre.id, teacherId: teacher.id}) }}"
                                           class="js-confirm-form"

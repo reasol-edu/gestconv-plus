@@ -110,6 +110,24 @@ El sustituto/a **sigue en el curso** por si tiene algo pendiente. Si ya no está
 **Quitar del curso académico** en su fila; hacerlo directamente, sin terminar antes la sustitución,
 también la termina.
 
+#### Cuando al sustituto/a también le sustituyen {#sustituciones-encadenadas}
+
+Las sustituciones se pueden **encadenar**. Por ejemplo, Ana está de baja y la sustituye Nico; después Nico
+cae enfermo y llega Quim. En la fila de Quim, pulsa **Sustituir** y elige a **Nico**: Quim hereda lo que
+tenga Nico, también lo de Ana, y se le cuenta el tiempo de guardia acumulado de los tres. A partir de ahí:
+
+| Qué ocurre | Qué hay que hacer | Resultado |
+|---|---|---|
+| Vuelve Nico | **Terminar sustitución** en la fila de Nico | Nico recupera el acumulado y sigue sustituyendo a Ana. A Quim se le quita lo heredado. |
+| Vuelve Ana | **Terminar sustitución** en la fila de Ana | Ana recupera el acumulado, incluido lo que hicieron Nico y Quim por ella, y a los dos se les quita lo que heredaron de ella. |
+| Nico deja el centro | **Quitar del curso académico** en la fila de Nico | Quim pasa a sustituir **directamente a Ana**, sin perder nada de lo heredado de ella. |
+
+En los dos últimos casos, si Nico tenía además algo **por su cuenta** (una guardia o una tutoría propias),
+Quim lo sigue cubriendo: su sustitución de Nico continúa hasta que se termine.
+
+Si el docente sustituido **ya no está en el curso**, no tiene fila en el listado: su sustitución se termina
+con el botón **Terminar la sustitución de…**, en la fila de quien le sustituye.
+
 ![Listado de docentes del centro tras la importación](img/centro/centro-docentes.png)
 
 El listado muestra el usuario y el **correo electrónico** de cada docente (con un aviso *Pendiente de
