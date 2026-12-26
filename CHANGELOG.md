@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.49.0] - 2026-12-26
+
+### Added
+
+- **Compensar minutos de guardia.** Para quien vuelve de una ausencia corta sin sustituto y se ha quedado atrás en el reparto. En cada tramo, el equipo directivo y los administradores tienen el botón **Compensar minutos**: eligen a un docente y añaden minutos en las aulas y en cada puesto. Se propone lo que le falta para igualar al compañero que menos lleva, y se puede subir o bajar. El motivo es obligatorio y solo lo leen ellos. La compensación queda en el historial del tramo, se puede anular y solo cambia el orden del reparto: no suma en el informe de guardias. El manual incluye un ejemplo práctico. Migración 098 (tabla `guard_compensation`).
+
+No hace falta ninguna acción al actualizar.
+
 ## [1.48.0] - 2026-12-26
 
 ### Added
