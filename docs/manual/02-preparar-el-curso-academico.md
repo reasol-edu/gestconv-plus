@@ -88,16 +88,23 @@ indicar también:
 
 Cada docente solo puede tener un sustituto/a a la vez.
 
+![Formulario «Sustituir a un docente», con el docente elegido y la fecha desde la que le sustituye](img/centro/centro-docentes-sustituir.png)
+
 #### Terminar una sustitución {#terminar-una-sustitucion}
 
-El listado señala en cada fila **quién sustituye a quién y desde cuándo**. Cuando vuelva el docente
-sustituido, pulsa **Terminar sustitución** en su fila y confirma:
+El listado señala en cada fila **quién sustituye a quién y desde cuándo**.
+
+![Listado de docentes con la fila de la docente sustituida, el botón «Terminar sustitución» y la fila de su sustituto](img/centro/centro-docentes-sustituciones.png)
+
+Cuando vuelva el docente sustituido, pulsa **Terminar sustitución** en su fila y confirma:
 
 - recupera su **tiempo de guardia acumulado**, incluido el que ha hecho el sustituto/a en su lugar
   (se explica en [Asignar a alguien](08-ausencias-y-guardias.md#asignar-a-alguien));
 - al sustituto/a **se le quitan** los perfiles, tutorías, materias y guardias que se le añadieron, y solo
   esos: lo que ya tenía por su cuenta se conserva. Las materias con **tareas de sanción** tampoco se
   quitan, para no perder las tareas; un aviso indica cuántas son.
+
+![Confirmación antes de terminar la sustitución](img/centro/centro-docentes-terminar-sustitucion.png)
 
 El sustituto/a **sigue en el curso** por si tiene algo pendiente. Si ya no está en el centro, usa
 **Quitar del curso académico** en su fila; hacerlo directamente, sin terminar antes la sustitución,

@@ -99,7 +99,7 @@
                             </td>
                             {% if can_write %}
                             <td class="px-6 py-4">
-                                <div class="flex flex-wrap items-center justify-end gap-2">
+                                <div class="flex flex-wrap items-center justify-end gap-2 md:flex-nowrap">
                                     <a href="{{ path('app_centre_teachers_subjects', {centreId: centre.id, teacherId: teacher.id}) }}"
                                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium
                                               text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition-colors">
@@ -110,12 +110,13 @@
                                         <form method="post"
                                               action="{{ path('app_centre_teachers_end_replacement', {centreId: centre.id, teacherId: teacher.id}) }}"
                                               class="js-confirm-form"
+                                              data-confirm-label="{{ 'centre_teachers.replacement.end'|trans({}, 'admin')|e('html_attr') }}"
                                               data-confirm="{{ 'centre_teachers.replacement.end_confirm'|trans({'%name%': teacher.name.full(), '%substitute%': replaced_by.substitute.name.full()}, 'admin')|e('html_attr') }}">
                                             <input type="hidden" name="_token" value="{{ csrf_token('end_replacement_' ~ teacher.id) }}">
                                             <button type="submit"
                                                     class="js-confirm-trigger inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium
                                                            text-amber-700 hover:bg-amber-50 transition-colors">
-                                                {{ ux_icon('heroicons:arrow-uturn-left', {class: 'h-3.5 w-3.5'}) }}
+                                                {{ ux_icon('heroicons:arrow-uturn-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
                                                 {{ 'centre_teachers.replacement.end'|trans({}, 'admin') }}
                                             </button>
                                         </form>
