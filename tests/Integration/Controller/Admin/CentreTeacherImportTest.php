@@ -285,6 +285,25 @@ class CentreTeacherImportTest extends ControllerTestCase
         self::assertTrue($groupNow->hasTeacherSubject($oldAgain, 'Matemáticas'));
     }
 
+    public function testOnlyOneOfTheImportedTeachersCanReplaceTheSamePerson(): void
+    {
+        [$old, $group] = $this->makeTeacherWithAssignments();
+
+        $crawler = $this->upload(self::HEADER . "\"Garcia, Juan\",\"juan.garcia\",\"\"\n\"Lopez, Ana\",\"ana.lopez\",\"\"\n");
+        $this->confirm($crawler, [
+            'usernames' => ['juan.garcia', 'ana.lopez'],
+            'replaces'  => ['juan.garcia' => $old->getId()->toRfc4122(), 'ana.lopez' => $old->getId()->toRfc4122()],
+        ]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'ya le sustituye Juan Garcia');
+
+        $this->em->clear();
+        $groupNow = $this->em->find(Group::class, $group->getId());
+        self::assertTrue($groupNow->getTutors()->contains($this->teacher('juan.garcia')));
+        self::assertFalse($groupNow->getTutors()->contains($this->teacher('ana.lopez')), 'se incorpora, pero sin heredar nada');
+        self::assertSame(1, $this->em->getRepository(\App\Entity\TeacherSubstitution::class)->count([]));
+    }
+
     public function testTheReplacedTeacherMustBelongToTheYearAndTheRowMustBeSelected(): void
     {
         [$old, $group] = $this->makeTeacherWithAssignments();

@@ -23,6 +23,7 @@ use App\Repository\AbsenceRepository;
 use App\Repository\GuardCoverageRepository;
 use App\Repository\GuardLogEntryRepository;
 use App\Repository\GuardShiftRepository;
+use App\Service\GuardAccumulation;
 use App\Service\GuardRoster;
 use App\Service\GuardRosterException;
 use App\Service\NonWorkingDayChecker;
@@ -464,6 +465,7 @@ class GuardRosterTest extends RepositoryTestCase
             $this->em,
             $this->coverages(),
             $this->shiftRepo(),
+            $container->get(GuardAccumulation::class),
             $container->get(AbsenceRepository::class),
             $container->get(NonWorkingDayChecker::class),
             new MockClock($now),

@@ -8,9 +8,11 @@ use App\Entity\AcademicYear;
 use App\Entity\GuardPost;
 use App\Entity\GuardShift;
 use App\Entity\Teacher;
+use App\Entity\TeacherSubstitution;
 use App\Entity\TimeSlot;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
 
@@ -135,6 +137,68 @@ class GuardShiftRepository extends ServiceEntityRepository
         foreach ($rows as $row) {
             if ($row['id'] instanceof Uuid) {
                 $result[$row['id']->toRfc4122()] = (int) $row['minutes'];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Las guardias, una a una, de quienes intervienen en alguna sustitución del curso, en un tramo y tipo de puesto (`$post` null: las
+     * aulas) hasta una fecha. Con ellas {@see \App\Service\GuardAccumulation} corrige lo que da {@see accumulated()}.
+     *
+     * @return list<array{teacherId: string, slotId: string, date: \DateTimeImmutable, minutes: int}>
+     */
+    public function minutesInSubstitutionsForSlot(TimeSlot $slot, ?GuardPost $post, \DateTimeImmutable $upTo): array
+    {
+        $qb = $this->substitutionMinutesQuery($slot->getAcademicYear(), $upTo)
+            ->andWhere('c.timeSlot = :slot')
+            ->setParameter('slot', $slot->getId(), 'uuid');
+
+        if ($post === null) {
+            $qb->andWhere('c.guardPost IS NULL');
+        } else {
+            $qb->andWhere('c.guardPost = :post')->setParameter('post', $post->getId(), 'uuid');
+        }
+
+        return $this->substitutionMinutes($qb);
+    }
+
+    /**
+     * Lo mismo en todo el curso, en cualquier tramo y puesto (corrige {@see courseMinutes()}).
+     *
+     * @return list<array{teacherId: string, slotId: string, date: \DateTimeImmutable, minutes: int}>
+     */
+    public function minutesInSubstitutions(AcademicYear $year, \DateTimeImmutable $upTo): array
+    {
+        return $this->substitutionMinutes($this->substitutionMinutesQuery($year, $upTo));
+    }
+
+    private function substitutionMinutesQuery(AcademicYear $year, \DateTimeImmutable $upTo): QueryBuilder
+    {
+        return $this->createQueryBuilder('s')
+            ->select('t.id AS id', 'ts.id AS slotId', 'c.date AS day', 'SUM(s.minutes) AS minutes')
+            ->join('s.coverage', 'c')
+            ->join('c.timeSlot', 'ts')
+            ->join('s.teacher', 't')
+            ->where('ts.academicYear = :year')
+            ->andWhere('c.date <= :upTo')
+            ->andWhere('EXISTS (SELECT 1 FROM ' . TeacherSubstitution::class . ' ps WHERE ps.academicYear = :year AND (ps.replaced = t OR ps.substitute = t))')
+            ->groupBy('t.id', 'ts.id', 'c.date')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('upTo', $upTo, Types::DATE_IMMUTABLE);
+    }
+
+    /** @return list<array{teacherId: string, slotId: string, date: \DateTimeImmutable, minutes: int}> */
+    private function substitutionMinutes(QueryBuilder $qb): array
+    {
+        /** @var list<array{id: mixed, slotId: mixed, day: mixed, minutes: numeric-string|int|float}> $rows */
+        $rows = $qb->getQuery()->getResult();
+
+        $result = [];
+        foreach ($rows as $row) {
+            if ($row['id'] instanceof Uuid && $row['slotId'] instanceof Uuid && $row['day'] instanceof \DateTimeImmutable) {
+                $result[] = ['teacherId' => $row['id']->toRfc4122(), 'slotId' => $row['slotId']->toRfc4122(), 'date' => $row['day'], 'minutes' => (int) $row['minutes']];
             }
         }
 

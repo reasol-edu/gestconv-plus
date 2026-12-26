@@ -36,7 +36,8 @@ use function Symfony\Component\String\u;
  *  - Pueden estar varias personas a la vez en un puesto.
  *  - Candidatos: quien figura de guardia en el tramo y no está ausente ese día, más los refuerzos que añadió la dirección.
  *  - Se ordenan de menos a más tiempo acumulado en ese tramo semanal y tipo de puesto (aulas, o cada puesto rotatorio) a lo
- *    largo del curso; a igualdad, quien lleva más sin turno (o nunca lo ha tenido) y, por último, el orden alfabético.
+ *    largo del curso; a igualdad, quien lleva más sin turno (o nunca lo ha tenido) y, por último, el orden alfabético. Mientras un
+ *    docente sustituye a otro se le cuenta también lo del sustituido, que no es candidato ({@see GuardAccumulation}).
  *  - Asigna cualquiera de guardia en el tramo ese día (o con asignación como refuerzo) o la dirección y los administradores; el
  *    profesorado, el día de la guardia, los futuros y hasta el siguiente día lectivo. La dirección, siempre. Solo la dirección
  *    puede añadir refuerzos.
@@ -58,6 +59,7 @@ final class GuardRoster implements ResetInterface
         private readonly EntityManagerInterface $em,
         private readonly GuardCoverageRepository $coverages,
         private readonly GuardShiftRepository $shifts,
+        private readonly GuardAccumulation $accumulation,
         private readonly AbsenceRepository $absences,
         private readonly NonWorkingDayChecker $workingDays,
         private readonly ClockInterface $clock,
@@ -156,8 +158,8 @@ final class GuardRoster implements ResetInterface
     {
         $cap         = $this->slotMinutes($slot);
         $used        = $this->shifts->minutesByTeacher($slot, $date);
-        $accumulated = $this->shifts->accumulated($slot, $post, $date);
-        $course      = $this->shifts->courseMinutes($slot->getAcademicYear(), $date);
+        $accumulated = $this->accumulation->accumulated($slot, $post, $date);
+        $course      = $this->accumulation->courseMinutes($slot->getAcademicYear(), $date);
 
         $candidates = [];
         foreach ($this->roster($slot, $date) as $teacher) {
@@ -506,10 +508,10 @@ final class GuardRoster implements ResetInterface
     }
 
     /**
-     * Quién no hace su guardia ese día por una ausencia. Es el mismo dato para todos los tramos del día y la pantalla de guardias
-     * monta uno por tramo: se resuelve una vez por curso y día y se recuerda hasta el final de la petición.
+     * Quién no hace su guardia ese día por una ausencia o porque alguien le sustituye. Es el mismo dato para todos los tramos del día
+     * y la pantalla de guardias monta uno por tramo: se resuelve una vez por curso y día y se recuerda hasta el final de la petición.
      *
-     * @return array<string, true> ids de los docentes que ese día no hacen su guardia por una ausencia
+     * @return array<string, true> ids de los docentes que ese día no hacen su guardia
      */
     private function absentIds(TimeSlot $slot, \DateTimeImmutable $date): array
     {

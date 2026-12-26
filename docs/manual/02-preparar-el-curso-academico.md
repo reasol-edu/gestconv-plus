@@ -63,8 +63,9 @@ La vista previa ofrece:
   a otro del curso —una baja, una sustitución—, búscalo en la lista con autocompletar (escribe al
   menos 2 letras). Al importar, el nuevo **hereda una copia de todo lo que tenía el sustituido**:
   sus perfiles del centro (administración, comisión de convivencia, orientación y coordinación de
-  actividades), sus tutorías, sus materias en cada grupo y sus guardias. El sustituido conserva lo
-  suyo hasta que se lo quites; no se copia la condición de administrador de la plataforma.
+  actividades), sus tutorías, sus materias en cada grupo y sus guardias, con el **tiempo de guardia
+  acumulado**. El sustituido conserva lo suyo; no se copia la condición de administrador de la
+  plataforma. Más abajo se explica [cómo terminar la sustitución](#terminar-una-sustitucion).
 - Solo se aplica lo que está marcado al pulsar **Importar la selección**.
 
 ![Panel de docentes que se retirarían del curso al activar la opción de retirada](img/centro/centro-docentes-importar-retirar.png)
@@ -76,7 +77,31 @@ perfiles, tutorías, materias y guardias, igual que en la importación.
 
 Y para un docente que **ya está en el listado** (por ejemplo, el que llega después a cubrir una
 baja), cada fila del listado tiene el botón **Sustituir**: elige con el buscador a qué docente del
-curso sustituye y se le copia toda su información, sin quitarle lo que ya tuviera.
+curso sustituye y se le copia toda su información, sin quitarle lo que ya tuviera. Aquí se puede
+indicar también:
+
+- **Desde el día**: hoy, si no se cambia. Si empezó antes, pon la fecha real para que las guardias que
+  haya hecho desde entonces en los tramos heredados cuenten como parte de la sustitución.
+- **Ya se le habían copiado cosas para esta sustitución**: márcalo si ya tenía las guardias, tutorías,
+  materias o perfiles del otro docente solo por sustituirle (por ejemplo, porque se le asignaron a mano
+  o con una versión anterior). Al terminar se le quitará también lo que tengan en común.
+
+Cada docente solo puede tener un sustituto/a a la vez.
+
+#### Terminar una sustitución {#terminar-una-sustitucion}
+
+El listado señala en cada fila **quién sustituye a quién y desde cuándo**. Cuando vuelva el docente
+sustituido, pulsa **Terminar sustitución** en su fila y confirma:
+
+- recupera su **tiempo de guardia acumulado**, incluido el que ha hecho el sustituto/a en su lugar
+  (se explica en [Asignar a alguien](08-ausencias-y-guardias.md#asignar-a-alguien));
+- al sustituto/a **se le quitan** los perfiles, tutorías, materias y guardias que se le añadieron, y solo
+  esos: lo que ya tenía por su cuenta se conserva. Las materias con **tareas de sanción** tampoco se
+  quitan, para no perder las tareas; un aviso indica cuántas son.
+
+El sustituto/a **sigue en el curso** por si tiene algo pendiente. Si ya no está en el centro, usa
+**Quitar del curso académico** en su fila; hacerlo directamente, sin terminar antes la sustitución,
+también la termina.
 
 ![Listado de docentes del centro tras la importación](img/centro/centro-docentes.png)
 

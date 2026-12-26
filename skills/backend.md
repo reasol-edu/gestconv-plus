@@ -151,3 +151,10 @@ template (stored as bytes via the generic file-storage pattern, see
 bytes — and cleans it up in a `finally` block. Any new PDF feature that reuses
 mPDF templates must follow the same temp-file-then-unlink pattern rather than
 trying to pass content directly.
+
+## Substitutions and accumulated guard time (`TeacherSubstitution`)
+
+`TeacherReplacement::start()`/`end()` record who replaces whom and what was added, so ending it removes that and only
+that. Guard shifts are **never rewritten**: `GuardAccumulation` works out, from the substitutions, who each shift counts
+for on a given date. Order candidates with `GuardAccumulation`, not with `GuardShiftRepository::accumulated()` directly;
+the guard report uses the raw shifts on purpose (who actually did each one).

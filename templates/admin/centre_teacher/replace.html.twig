@@ -29,12 +29,29 @@
                 <label for="teacher-replaces" class="block text-sm font-medium text-gray-700 mb-1.5">
                     {{ 'centre_teachers.replace.label'|trans({}, 'admin') }} <span class="text-red-500" aria-hidden="true">*</span>
                 </label>
-                {% include 'admin/centre_teacher/_replaces_select.html.twig' with {name: 'replaces', id: 'teacher-replaces', year: centre.activeAcademicYear} only %}
+                {% include 'admin/centre_teacher/_replaces_select.html.twig' with {name: 'replaces', id: 'teacher-replaces', year: centre.activeAcademicYear, selected: replaced} only %}
                 {% if error %}
                     <p class="mt-1.5 text-xs text-red-600">{{ error }}</p>
                 {% endif %}
                 <p class="mt-1.5 text-xs text-gray-500">{{ 'centre_teachers.replaces.help'|trans({}, 'admin') }}</p>
             </div>
+
+            <div>
+                <label for="replacement-starts-on" class="block text-sm font-medium text-gray-700 mb-1.5">{{ 'centre_teachers.replace.starts_on'|trans({}, 'admin') }}</label>
+                <input type="date" id="replacement-starts-on" name="starts_on" value="{{ startsOn }}" max="{{ today }}" required
+                       class="block w-full sm:w-auto rounded-xl border border-gray-200 bg-gray-50 py-2.5 px-3.5 text-sm text-gray-900
+                              focus:border-forest-500 focus:bg-white focus:outline-none focus:ring-3 focus:ring-forest-500/20 transition-colors">
+                <p class="mt-1.5 text-xs text-gray-500">{{ 'centre_teachers.replace.starts_on_help'|trans({}, 'admin') }}</p>
+            </div>
+
+            <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" name="adopt" value="1" {{ adopt ? 'checked' }}
+                       class="mt-0.5 h-4 w-4 rounded border-gray-300 text-forest-600 focus:ring-forest-500">
+                <span class="text-sm text-gray-700">
+                    {{ 'centre_teachers.replace.adopt'|trans({}, 'admin') }}
+                    <span class="mt-0.5 block text-xs text-gray-500">{{ 'centre_teachers.replace.adopt_help'|trans({'%name%': teacher.name.full()}, 'admin') }}</span>
+                </span>
+            </label>
 
             <div class="flex items-center justify-end gap-3 pt-2">
                 <a href="{{ path('app_centre_teachers_index', {centreId: centre.id}) }}"

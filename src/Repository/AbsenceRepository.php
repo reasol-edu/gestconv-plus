@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\AcademicYear;
 use App\Entity\Absence;
 use App\Entity\Teacher;
+use App\Entity\TeacherSubstitution;
 use App\Service\DateInput;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -148,7 +149,8 @@ class AbsenceRepository extends ServiceEntityRepository
     }
 
     /**
-     * Quién tiene un día una ausencia cubierta por docente sustituto/a. Esas personas no hacen su guardia ese día.
+     * Quién tiene un día docente sustituto/a: porque lo dice su ausencia o porque hay una sustitución en curso
+     * ({@see TeacherSubstitution}). Esas personas no hacen su guardia ese día.
      *
      * @return array<string, true> ids (RFC 4122) de los docentes
      */
@@ -168,8 +170,21 @@ class AbsenceRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
+        /** @var list<array{id: mixed}> $replaced */
+        $replaced = $this->getEntityManager()->createQueryBuilder()
+            ->select('t.id AS id')
+            ->from(TeacherSubstitution::class, 's')
+            ->join('s.replaced', 't')
+            ->where('s.academicYear = :year')
+            ->andWhere('s.startsOn <= :date')
+            ->andWhere('s.endedOn IS NULL OR s.endedOn > :date')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+
         $result = [];
-        foreach ($rows as $row) {
+        foreach ([...$rows, ...$replaced] as $row) {
             if ($row['id'] instanceof \Symfony\Component\Uid\Uuid) {
                 $result[$row['id']->toRfc4122()] = true;
             }

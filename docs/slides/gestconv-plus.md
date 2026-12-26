@@ -671,7 +671,8 @@ el centro**, no solo de sus propios grupos:
   correo y si se retira del curso a quienes ya no figuran y no tienen
   ninguna vinculación.
 - Un docente nuevo puede **sustituir a otro**: hereda una copia de sus
-  perfiles, tutorías, materias y guardias.
+  perfiles, tutorías, materias y guardias (con su tiempo acumulado), y
+  **Terminar sustitución** lo deshace.
 - A partir de la oferta formativa se crean los **grupos** (2º ESO A, 1º
   Bachillerato B…); tutores y docentes se asignan desde el panel del grupo.
 - La **oferta formativa** se **exporta e importa en JSON** para pasarla al

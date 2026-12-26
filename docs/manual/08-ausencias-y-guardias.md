@@ -193,7 +193,15 @@ El orden y el recomendado se calculan así:
 3. Si sigue el empate, el orden alfabético.
 
 Quien ya no tiene tiempo libre en el tramo aparece al final como **Completo**. No figuran el
-profesorado ausente ese día, ni quien tiene una ausencia con sustituto.
+profesorado ausente ese día, ni quien tiene una ausencia con sustituto o alguien que le sustituya en el
+curso.
+
+Cuando un docente [sustituye a otro](02-preparar-el-curso-academico.md#terminar-una-sustitucion), ocupa
+su lugar en el turno: **se le cuenta el tiempo que el otro llevaba acumulado** en cada tramo y tipo de
+puesto. Al terminar la sustitución, ese tiempo vuelve al docente sustituido, junto con el que haya hecho
+su sustituto/a en esas guardias. Esto solo afecta al orden: el **informe de guardias** sigue diciendo
+quién hizo cada una. Las guardias ya asignadas para días futuros no se mueven: revísalas al empezar o
+terminar una sustitución.
 
 #### Minutos y turnos
 

@@ -194,6 +194,109 @@ class CentreTeacherControllerTest extends ControllerTestCase
         self::assertTrue($slotNow->getGuards()->contains($newAgain));
     }
 
+    public function testAReplacementIsShownInTheListAndEndedFromIt(): void
+    {
+        $w = $this->makeReplacement();
+
+        $crawler = $this->client->request('GET', $w['url']);
+        self::assertSelectorTextContains('[data-testid="replaced-by"]', 'Le sustituye ' . $w['new']->getName()->full());
+        self::assertSelectorTextContains('[data-testid="replaces"]', 'Sustituye a ' . $w['old']->getName()->full());
+        $endUrl = $w['url'] . '/' . $w['old']->getId()->toRfc4122() . '/terminar-sustitucion';
+        self::assertSelectorExists('form.js-confirm-form[action="' . $endUrl . '"]');
+        self::assertSelectorNotExists('a[href="' . $w['url'] . '/' . $w['old']->getId()->toRfc4122() . '/sustituir"]', 'quien está sustituido no sustituye');
+
+        $this->client->submit($crawler->filter('form[action="' . $endUrl . '"]')->form());
+        self::assertResponseRedirects($w['url']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Sustitución terminada');
+        self::assertSelectorNotExists('[data-testid="replaced-by"]');
+
+        $this->em->clear();
+        $slot = $this->em->find(\App\Entity\TimeSlot::class, $w['slot']->getId());
+        self::assertSame(['sustituido.fin'], array_values(array_map(static fn (Teacher $t): string => $t->getUsername(), $slot->getGuards()->toArray())));
+    }
+
+    public function testEndingAReplacementNeedsAValidTokenAndSomeoneReplaced(): void
+    {
+        $w   = $this->makeReplacement();
+        $url = $w['url'] . '/' . $w['old']->getId()->toRfc4122() . '/terminar-sustitucion';
+
+        $this->client->request('POST', $url, ['_token' => 'invalido']);
+        self::assertResponseStatusCodeSame(403);
+
+        // Dos pestañas abiertas: la segunda vez ya no hay nada que terminar.
+        $form = $this->client->request('GET', $w['url'])->filter('form[action="' . $url . '"]')->form();
+        $this->client->submit($form);
+        $this->client->submit($form);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'no le sustituye nadie');
+    }
+
+    public function testATeacherCannotHaveTwoSubstitutesAndTheFormKeepsWhatWasTyped(): void
+    {
+        $w     = $this->makeReplacement();
+        $other = $this->makeTeacher('otra.fin');
+        $this->persist($other);
+        $this->em->find(AcademicYear::class, $w['year']->getId())->addTeacher($other);
+        $this->flush();
+
+        $url  = $w['url'] . '/' . $other->getId()->toRfc4122() . '/sustituir';
+        $form = $this->client->request('GET', $url)->filter('form[method="post"]')->last()->form();
+        $this->client->request('POST', $url, ['_token' => $form->get('_token')->getValue(), 'replaces' => $w['old']->getId()->toRfc4122(), 'starts_on' => '2020-01-02', 'adopt' => '1']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'ya le sustituye ' . $w['new']->getName()->full());
+        self::assertInputValueSame('starts_on', '2020-01-02');
+        self::assertSelectorExists('input[name="adopt"][checked]');
+        self::assertSelectorExists('select[name="replaces"] option[selected][value="' . $w['old']->getId()->toRfc4122() . '"]');
+
+        $this->client->request('POST', $url, ['_token' => $form->get('_token')->getValue(), 'replaces' => $w['old']->getId()->toRfc4122(), 'starts_on' => 'ayer']);
+        self::assertSelectorTextContains('body', 'Escribe una fecha válida');
+    }
+
+    public function testRemovingTheSubstituteFromTheYearEndsTheReplacement(): void
+    {
+        $w   = $this->makeReplacement();
+        $url = $w['url'] . '/' . $w['new']->getId()->toRfc4122() . '/quitar';
+
+        $this->client->submit($this->client->request('GET', $w['url'])->filter('form[action="' . $url . '"]')->form());
+
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'También ha terminado la sustitución de ' . $w['old']->getName()->full());
+        $this->em->clear();
+        $slot = $this->em->find(\App\Entity\TimeSlot::class, $w['slot']->getId());
+        self::assertCount(1, $slot->getGuards());
+    }
+
+    /**
+     * Un docente con una guardia al que otro sustituye, registrado desde la pantalla «Sustituir».
+     *
+     * @return array{url: string, year: AcademicYear, old: Teacher, new: Teacher, slot: \App\Entity\TimeSlot}
+     */
+    private function makeReplacement(): array
+    {
+        [$admin, $centre, $year] = $this->makeCentreWithYear();
+        $old  = (new Teacher(new PersonName('Ana', 'Antigua')))->setUsername('sustituido.fin');
+        $new  = (new Teacher(new PersonName('Nico', 'Nuevo')))->setUsername('sustituto.fin');
+        $slot = (new \App\Entity\TimeSlot())->setName('3ª')->setDayOfWeek(1)->setAcademicYear($year)
+            ->setStartTime(new \DateTimeImmutable('10:00'))->setEndTime(new \DateTimeImmutable('11:00'));
+        $this->persist($admin, $centre, $year, $old, $new, $slot);
+        $centre->setActiveAcademicYear($year);
+        $year->addTeacher($old);
+        $year->addTeacher($new);
+        $slot->addGuard($old);
+        $this->flush();
+        $this->loginAs($admin);
+
+        $url   = '/centro/' . $centre->getId()->toRfc4122() . '/docentes-curso';
+        $page  = $url . '/' . $new->getId()->toRfc4122() . '/sustituir';
+        $token = $this->client->request('GET', $page)->filter('form [name="_token"]')->first()->attr('value');
+        $this->client->request('POST', $page, ['_token' => $token, 'replaces' => $old->getId()->toRfc4122()]);
+        self::assertResponseRedirects($url);
+
+        return ['url' => $url, 'year' => $year, 'old' => $old, 'new' => $new, 'slot' => $slot];
+    }
+
     public function testReplaceActionRejectsATeacherOutsideTheYearAndABadToken(): void
     {
         [$admin, $centre, $year] = $this->makeCentreWithYear();
