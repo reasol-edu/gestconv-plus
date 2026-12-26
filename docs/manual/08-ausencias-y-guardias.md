@@ -192,6 +192,8 @@ El orden y el recomendado se calculan así:
 2. A igualdad, quien **lleva más tiempo sin turno** (o no lo ha tenido nunca): así la rotación es real.
 3. Si sigue el empate, el orden alfabético.
 
+La dirección puede [compensar minutos](#compensar-minutos) a quien se ha quedado atrás por una ausencia.
+
 Quien ya no tiene tiempo libre en el tramo aparece al final como **Completo**. No figuran el
 profesorado ausente ese día, ni quien tiene una ausencia con sustituto o alguien que le sustituya en el
 curso.
@@ -266,7 +268,46 @@ en cada tramo el botón **Compensar minutos**:
 - Debajo del formulario están las **compensaciones en vigor** del tramo, con el botón **Anular**. Para
   corregir una, anúlala y añade otra. La anulación también queda en el historial.
 
+- Solo sirve para **añadir** minutos, no para quitarlos: el mínimo es 0 y el máximo, 3000 por categoría.
+
 ![Compensación en vigor, con el botón «Anular», y su línea en el historial](img/guardias/guardias-compensar-historial.png)
+
+##### Ejemplo práctico {#ejemplo-compensar-minutos}
+
+Ana, Beto y Carla tienen guardia los lunes a 3ª hora, un tramo de 55 minutos, y cada lunes uno de los tres
+atiende la Biblioteca. Ana hace la primera guardia y después falta **seis lunes seguidos** por una
+enfermedad, sin sustituto. Mientras tanto, Beto y Carla se turnan y hacen tres guardias cada uno. Cuando
+Ana vuelve, la Biblioteca está así:
+
+| Docente | Acumulado al volver Ana | Con la compensación propuesta |
+|---|---|---|
+| Ana | 55 min | **165 min** (110 de compensación) |
+| Beto | 165 min | 165 min |
+| Carla | 165 min | 165 min |
+
+**Sin compensar**, Ana sería la recomendada **dos lunes seguidos**, hasta igualar a sus compañeros. Y no
+solo en la Biblioteca: le pasaría lo mismo en las aulas y en cada puesto en el que se haya quedado atrás.
+
+**Con la compensación**, la jefatura de estudios:
+
+1. Abre en **Guardias** el lunes en que vuelve Ana, va al tramo de 3ª hora y pulsa **Compensar minutos**.
+2. Elige a Ana. En la Biblioteca se lee «Lleva 55 min · mínimo de sus compañeros: 165 min», y se proponen
+   **110 minutos**.
+3. Escribe el motivo, por ejemplo «Reincorporación tras una ausencia sin sustituto», y pulsa **Añadir
+   compensación**.
+
+Los tres quedan igualados y vuelve la rotación normal: uno de cada tres lunes para cada uno. En el empate
+va primero quien lleva más tiempo sin turno, así que **el primer lunes todavía le toca a Ana**, y los
+siguientes a Beto y a Carla. Si se prefiere que no empiece ella, basta con **subir la propuesta 5 minutos**
+(115 en lugar de 110): empezarán sus compañeros y Ana irá la tercera.
+
+También se puede **bajar la propuesta**, por ejemplo si se acuerda que Ana recupere solo una de las dos
+guardias: con 55 minutos en lugar de 110 se queda a una guardia de sus compañeros.
+
+!!! tip "¿Compensar o sustituir?"
+    Si alguien cubre al docente ausente, no hace falta compensar: registra la
+    [sustitución](02-preparar-el-curso-academico.md#terminar-una-sustitucion). El sustituto/a ocupa su
+    turno y, al terminarla, el docente recupera el tiempo acumulado con lo que se haya hecho en su lugar.
 
 #### Historial
 

@@ -225,6 +225,69 @@ class GuardSlotComponentTest extends ControllerTestCase
         self::assertStringContainsString('Ortega, Otto', $html);
     }
 
+    /** El ejemplo del manual (capítulo «Ausencias y guardias», «Compensar minutos a un docente»): si esto cambia, hay que corregirlo. */
+    public function testTheExampleInTheManualIsTrue(): void
+    {
+        // Ana hace la primera guardia y falta seis lunes; Beto y Carla se reparten la Biblioteca (55 min cada vez).
+        $carla = $this->teacher('Carla', 'Cano');
+        $carla->addAcademicYear($this->year);
+        $this->slot->addGuard($carla);
+        $this->flush();
+        foreach (['2099-01-12' => $this->ana, '2099-01-19' => $this->beto, '2099-01-26' => $carla, '2099-02-02' => $this->beto, '2099-02-09' => $carla, '2099-02-16' => $this->beto, '2099-02-23' => $carla] as $day => $teacher) {
+            $this->libraryShift($teacher, $day);
+        }
+        self::assertSame(['Ana' => [55, 0], 'Beto' => [165, 0], 'Carla' => [165, 0]], $this->ranking());
+
+        // Sin compensar, le tocan los dos lunes siguientes.
+        self::assertSame(['Ana', 'Ana', 'Beto', 'Carla', 'Ana'], $this->nextMondays(5));
+
+        // Con lo que se propone (110) entra en la rotación normal: uno de cada tres.
+        $this->loginAs($this->admin, $this->centre);
+        $component = $this->slotComponent()->call('toggleCompensation')->set('compensationTeacherId', $this->ana->getId()->toRfc4122());
+        self::assertSame(110, $component->component()->compensationMinutes[$this->library->getId()->toRfc4122()]);
+        $this->compensate($this->ana, [$this->library->getId()->toRfc4122() => 110], 'Motivo');
+        self::assertSame(['Ana', 'Beto', 'Carla', 'Ana'], $this->nextMondays(4));
+
+        // Con 5 minutos más, empiezan sus compañeros.
+        $this->compensate($this->ana, [$this->library->getId()->toRfc4122() => 5], 'Motivo');
+        self::assertSame(['Beto', 'Carla', 'Ana', 'Beto'], $this->nextMondays(4));
+    }
+
+    private function libraryShift(Teacher $teacher, string $day): void
+    {
+        $coverage = (new \App\Entity\GuardCoverage($this->em->find(TimeSlot::class, $this->slot->getId()), new \DateTimeImmutable($day), \App\Entity\GuardCoverageKind::Post))
+            ->setGuardPost($this->em->find(GuardPost::class, $this->library->getId()));
+        $this->persist($coverage, new GuardShift($coverage, $this->em->find(Teacher::class, $teacher->getId()), 55));
+    }
+
+    /**
+     * A quién se recomienda en la Biblioteca los próximos lunes si cada vez se asigna al recomendado (sin dejarlo guardado).
+     *
+     * @return list<string>
+     */
+    private function nextMondays(int $count): array
+    {
+        $names = [];
+        $added = [];
+        $day   = new \DateTimeImmutable(self::DATE);
+        for ($i = 0; $i < $count; ++$i, $day = $day->modify('+1 week')) {
+            $slot  = $this->em->find(TimeSlot::class, $this->slot->getId());
+            $post  = $this->em->find(GuardPost::class, $this->library->getId());
+            $first = self::getContainer()->get(\App\Service\GuardRoster::class)->candidates($slot, $day, $post)[0];
+            $names[] = $first->teacher->getName()->getFirstName();
+            $coverage = (new \App\Entity\GuardCoverage($slot, $day, \App\Entity\GuardCoverageKind::Post))->setGuardPost($post);
+            $this->persist($coverage, new GuardShift($coverage, $first->teacher, 55));
+            $added[] = $coverage;
+        }
+        foreach ($added as $coverage) {
+            $this->em->refresh($coverage);
+            $this->em->remove($coverage);
+        }
+        $this->flush();
+
+        return $names;
+    }
+
     /** Biblioteca, el lunes anterior: Ana 10 min, Beto 40 y Carla 25 (Carla se añade a las guardias del tramo). */
     private function makeCompensationHistory(): void
     {

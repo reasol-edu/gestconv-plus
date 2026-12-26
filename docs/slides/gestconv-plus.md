@@ -1063,9 +1063,19 @@ está disponible para un docente normal, para el tutor/a, o para ambos.
 - Minutos de **5 en 5**; nadie suma más que la duración del tramo. Turnos y
   varias personas a la vez.
 - **Cubrir una clase** sobrevenida, sin ausencia registrada.
+
+
+---
+
+## Guardias: plazos, compensaciones e historial
+
+![bg right:35% fit](../manual/img/guardias/guardias-compensar.png)
+
 - Se anota el día de la guardia, días futuros y hasta el **siguiente día
-  lectivo**; la dirección, siempre, y solo ella añade **refuerzos** y
-  **compensa minutos** a quien vuelve de una ausencia.
+  lectivo**; la dirección, siempre, y solo ella añade **refuerzos**.
+- **Compensar minutos**: la dirección iguala con sus compañeros a quien
+  vuelve de una ausencia corta, para que no le toquen todos los turnos.
+  Con **motivo** obligatorio, y se puede anular.
 - **Historial** del tramo y **informe de guardias realizadas** (por docente,
   puesto y mes, con Excel).
 
