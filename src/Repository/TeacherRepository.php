@@ -57,6 +57,11 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
 
     public function findByAcademicYearAndId(AcademicYear $year, string $id): ?Teacher
     {
+        // Puede venir de un formulario o de la dirección, que nadie ha comprobado antes.
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+
         $result = $this->createQueryBuilder('t')
             ->join('t.academicYears', 'ay')
             ->where('t.id = :id')

@@ -160,5 +160,15 @@ for on a given date. Order candidates with `GuardAccumulation`, not with `GuardS
 the guard report uses the raw shifts on purpose (who actually did each one).
 
 Substitutions can be chained (A ← B ← C). When B leaves the year, `endAllBy()` hands A over to C with a new substitution;
-B ← C stays open only if B had assignments of their own. No method flushes, so queries inside the service still return
-substitutions that were ended a moment ago: check `isOpen()`.
+B ← C stays open only if B had assignments of their own. No method flushes and all of them query the database: **flush
+between two calls that depend on each other**, inside a transaction with a pessimistic lock on the year.
+
+- **General roles are not inherited** (centre admins = «equipo directivo», global admin). `profile:admin` is still understood
+  when withdrawing, because older substitutions did copy it.
+- **A substitution belongs to one academic year**: activating another one ends those still open (`endAll()`), because the copied
+  profiles belong to the centre and would otherwise stay with the substitute.
+- **`inherited` vs `lost`**: `InheritedAssignmentListener` (onFlush) notes in `lost` whatever the substitute stops having, with
+  the day. `getInherited()` leaves it out (given again, it is theirs), but `hadInherited($key, $date)` still says whose the
+  earlier guard shifts were: never delete keys from `inherited`.
+- **Whatever deletes a teacher must end their open substitutions first** (`TeacherController::endSubstitutionsOf()`): the row,
+  with the record of what to take away, is deleted in cascade.

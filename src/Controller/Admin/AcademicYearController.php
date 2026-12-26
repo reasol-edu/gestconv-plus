@@ -7,12 +7,15 @@ namespace App\Controller\Admin;
 use App\Controller\TranslatorTrait;
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\Teacher;
 use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\ActivityLogService;
 use App\Service\StudentAnonymizer;
+use App\Service\TeacherReplacement;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +35,7 @@ class AcademicYearController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ActivityLogService $activityLog,
         private readonly StudentAnonymizer $anonymizer,
+        private readonly TeacherReplacement $replacement,
     ) {}
 
     #[Route('', name: 'app_centre_years_index')]
@@ -235,10 +239,25 @@ class AcademicYearController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $centre->setActiveAcademicYear($year);
-        $this->em->flush();
+        // Una sustitución es de un solo curso: las que sigan abiertas en el que deja de ser el activo terminan con él.
+        $ended = $this->em->wrapInTransaction(function () use ($centre, $year): int {
+            $previous = $centre->getActiveAcademicYear();
+            $user     = $this->getUser();
+            $ended    = 0;
+            if ($previous !== null && $previous !== $year) {
+                $this->em->lock($previous, LockMode::PESSIMISTIC_WRITE);
+                $ended = $this->replacement->endAll($previous, $user instanceof Teacher ? $user : null);
+                $this->em->flush();
+            }
+            $centre->setActiveAcademicYear($year);
+
+            return $ended;
+        });
 
         $this->addFlash('success', $this->t('year.flash.activated'));
+        if ($ended > 0) {
+            $this->addFlash('success', $this->translator->trans('year.flash.substitutions_ended', ['%count%' => $ended], 'admin'));
+        }
 
         return $this->redirectToRoute('app_centre_years_index', ['centreId' => $centreId]);
     }

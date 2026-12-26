@@ -306,6 +306,78 @@ class CentreTeacherControllerTest extends ControllerTestCase
         self::assertSelectorNotExists('[data-testid="replaces"]');
     }
 
+    public function testTheDateOfAReplacementIsCorrectedByRepeatingIt(): void
+    {
+        $w     = $this->makeReplacement();
+        $page  = $w['url'] . '/' . $w['new']->getId()->toRfc4122() . '/sustituir';
+        $token = $this->client->request('GET', $page)->filter('form [name="_token"]')->first()->attr('value');
+        $post  = ['_token' => $token, 'replaces' => $w['old']->getId()->toRfc4122()];
+
+        $this->client->request('POST', $page, $post + ['starts_on' => '2020-01-10']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Sustituye a ' . $w['old']->getName()->full() . ' desde el 10/01/2020');
+
+        // La fecha de hoy, que es la que trae el formulario, no pisa la que ya tenía.
+        $this->client->request('POST', $page, $post + ['starts_on' => \Symfony\Component\Clock\now()->format('Y-m-d')]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-testid="replaces"]', '10/01/2020');
+    }
+
+    public function testClearingTheChosenTeacherWhenRegisteringCancelsTheReplacement(): void
+    {
+        $w   = $this->makeReplacement();
+        $url = $w['url'] . '/registrar?username=otro.nuevo&replaces=' . $w['new']->getId()->toRfc4122();
+        $token = $this->client->request('GET', $url)->filterXPath('//form[.//*[@id="teacher-replaces"]]//input[@name="_token"]')->attr('value');
+
+        $this->client->request('POST', $url, [
+            '_token' => $token, 'first_name' => 'Otro', 'last_name' => 'Nuevo', 'username' => 'otro.nuevo',
+            'active' => '1', 'auth_method' => 'external', 'replaces' => '',
+        ]);
+
+        self::assertResponseRedirects($w['url']);
+        self::assertSame(1, $this->em->getRepository(\App\Entity\TeacherSubstitution::class)->count([]), 'solo la que ya había');
+    }
+
+    public function testAMalformedTeacherToReplaceIsIgnored(): void
+    {
+        $w = $this->makeReplacement();
+
+        $this->client->request('GET', $w['url'] . '/registrar?replaces=abc');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testActivatingAnotherYearEndsTheOpenReplacements(): void
+    {
+        $w = $this->makeReplacement();
+        $this->em->clear();
+        $centre = $this->em->find(AcademicYear::class, $w['year']->getId())->getEducationalCentre();
+        $next   = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
+        $this->persist($next);
+        $years = str_replace('/docentes-curso', '/cursos', $w['url']);
+
+        $this->client->submit($this->client->request('GET', $years)->filter('form[action$="/' . $next->getId()->toRfc4122() . '/activar"]')->form());
+
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Han terminado 1 sustitución(es)');
+        $this->em->clear();
+        self::assertSame(0, $this->em->getRepository(\App\Entity\TeacherSubstitution::class)->count(['endedOn' => null]));
+        self::assertCount(1, $this->em->find(\App\Entity\TimeSlot::class, $w['slot']->getId())->getGuards());
+        self::assertSame('2025-2026', $this->em->find(EducationalCentre::class, $centre->getId())->getActiveAcademicYear()?->getName());
+    }
+
+    public function testDeletingAnAccountEndsItsReplacementsFirst(): void
+    {
+        $w      = $this->makeReplacement();
+        $page   = '/admin/usuarios/' . $w['old']->getId()->toRfc4122();
+        $slotId = $w['slot']->getId();
+
+        $this->client->submit($this->client->request('GET', $page)->filter('form[action$="/eliminar"]')->form());
+
+        $this->em->clear();
+        self::assertNull($this->em->find(Teacher::class, $w['old']->getId()));
+        self::assertCount(0, $this->em->find(\App\Entity\TimeSlot::class, $slotId)?->getGuards() ?? [1]);
+    }
+
     /**
      * Un docente con una guardia al que otro sustituye, registrado desde la pantalla «Sustituir».
      *

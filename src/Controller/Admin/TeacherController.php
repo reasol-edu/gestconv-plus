@@ -10,8 +10,11 @@ use App\Entity\Teacher;
 use App\Pagination\Paginator;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\TeacherRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Service\ActivityLogService;
 use App\Service\EntityChangeTracker;
+use App\Service\TeacherReplacement;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -39,6 +42,8 @@ class TeacherController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ActivityLogService $activityLog,
         private readonly EntityChangeTracker $changeTracker,
+        private readonly TeacherReplacement $replacement,
+        private readonly TeacherSubstitutionRepository $substitutions,
     ) {}
 
     #[Route('', name: 'app_admin_teachers_index')]
@@ -274,8 +279,10 @@ class TeacherController extends AbstractController
         $username = $teacher->getUsername();
 
         try {
-            $this->em->remove($teacher);
-            $this->em->flush();
+            $this->em->wrapInTransaction(function () use ($teacher, $currentUser): void {
+                $this->endSubstitutionsOf($teacher, $currentUser instanceof Teacher ? $currentUser : null);
+                $this->em->remove($teacher);
+            });
 
             $this->activityLog->log('teacher.deleted', [
                 'entityId' => $entityId,
@@ -288,6 +295,22 @@ class TeacherController extends AbstractController
         }
 
         return $this->redirectToRoute('app_admin_teachers_index');
+    }
+
+    /**
+     * Termina, en todos los centros, las sustituciones que hace el docente y las que le hacen: con la cuenta se borra lo que hay anotado
+     * en ellas, y quien sustituye se quedaría para siempre con lo que se le copió.
+     */
+    private function endSubstitutionsOf(Teacher $teacher, ?Teacher $actor): void
+    {
+        foreach ($this->substitutions->findOpenInvolving($teacher) as $substitution) {
+            $year = $substitution->getAcademicYear();
+            $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+            $this->replacement->endAllBy($teacher, $year, $actor);
+            $this->em->flush();
+            $this->replacement->end($teacher, $year, $actor);
+            $this->em->flush();
+        }
     }
 
     /**

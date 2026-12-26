@@ -143,7 +143,7 @@ final class GuardAccumulation implements ResetInterface
                 if (self::idOf($s->getSubstitute()) === $teacherId
                     && $s->getStartsOn() <= $date
                     && ($s->getEndedOn() === null || $date <= $s->getEndedOn())
-                    && in_array(TeacherReplacement::GUARD . $slotId, $s->getInherited(), true)
+                    && $s->hadInherited(TeacherReplacement::GUARD . $slotId, $date)
                 ) {
                     $teacherId = self::idOf($s->getReplaced());
                     continue 2;

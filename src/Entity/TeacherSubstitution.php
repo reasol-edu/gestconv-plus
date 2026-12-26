@@ -56,6 +56,15 @@ class TeacherSubstitution
     #[ORM\Column(type: Types::JSON)]
     private array $inherited = [];
 
+    /**
+     * De lo heredado, lo que el sustituto/a dejó de tener antes de terminar, y qué día. Al terminar ya no se le quita, pero hace falta
+     * para saber de quién eran las guardias que hizo hasta entonces.
+     *
+     * @var array<string, string>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $lost = null;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Teacher $createdBy;
@@ -120,16 +129,44 @@ class TeacherSubstitution
         return $this;
     }
 
-    /** @return list<string> */
+    public function setStartsOn(\DateTimeImmutable $startsOn): static
+    {
+        $this->startsOn = $startsOn->setTime(0, 0);
+
+        return $this;
+    }
+
+    /**
+     * Lo que el sustituto/a tiene por esta sustitución y se le quitará al terminar.
+     *
+     * @return list<string>
+     */
     public function getInherited(): array
     {
-        return $this->inherited;
+        return array_values(array_diff($this->inherited, array_keys($this->lost ?? [])));
+    }
+
+    /** Si en una fecha el sustituto/a tenía algo por esta sustitución (no mira cuándo empezó ni cuándo terminó). */
+    public function hadInherited(string $key, \DateTimeImmutable $on): bool
+    {
+        $lostOn = $this->lost[$key] ?? null;
+
+        return in_array($key, $this->inherited, true) && ($lostOn === null || $on->format('Y-m-d') <= $lostOn);
     }
 
     /** @param list<string> $keys */
     public function addInherited(array $keys): static
     {
         $this->inherited = array_values(array_unique([...$this->inherited, ...$keys]));
+        $this->lost      = array_diff_key($this->lost ?? [], array_flip($keys)) ?: null;
+
+        return $this;
+    }
+
+    /** @param list<string> $keys lo heredado que el sustituto/a deja de tener: si se le vuelve a dar, será suyo */
+    public function markLost(array $keys, \DateTimeImmutable $day): static
+    {
+        $this->lost = [...($this->lost ?? []), ...array_fill_keys($keys, $day->format('Y-m-d'))] ?: null;
 
         return $this;
     }

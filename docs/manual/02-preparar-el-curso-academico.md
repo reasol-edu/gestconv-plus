@@ -62,10 +62,11 @@ La vista previa ofrece:
 - **Sustituye a** (columna de cada docente que se incorpora, opcional): si un docente nuevo cubre
   a otro del curso —una baja, una sustitución—, búscalo en la lista con autocompletar (escribe al
   menos 2 letras). Al importar, el nuevo **hereda una copia de todo lo que tenía el sustituido**:
-  sus perfiles del centro (administración, comisión de convivencia, orientación y coordinación de
-  actividades), sus tutorías, sus materias en cada grupo y sus guardias, con el **tiempo de guardia
-  acumulado**. El sustituido conserva lo suyo; no se copia la condición de administrador de la
-  plataforma. Más abajo se explica [cómo terminar la sustitución](#terminar-una-sustitucion).
+  sus perfiles del centro (comisión de convivencia, orientación y coordinación de actividades), sus
+  tutorías, sus materias en cada grupo y sus guardias, con el **tiempo de guardia acumulado**. El
+  sustituido conserva lo suyo. **No se heredan los roles generales**: ni el **equipo directivo** ni la
+  administración de la plataforma. Si el sustituto/a va a encargarse de eso, añádelo a mano al equipo
+  directivo. Más abajo se explica [cómo terminar la sustitución](#terminar-una-sustitucion).
 - Solo se aplica lo que está marcado al pulsar **Importar la selección**.
 
 ![Panel de docentes que se retirarían del curso al activar la opción de retirada](img/centro/centro-docentes-importar-retirar.png)
@@ -81,7 +82,9 @@ curso sustituye y se le copia toda su información, sin quitarle lo que ya tuvie
 indicar también:
 
 - **Desde el día**: hoy, si no se cambia. Si empezó antes, pon la fecha real para que las guardias que
-  haya hecho desde entonces en los tramos heredados cuenten como parte de la sustitución.
+  haya hecho desde entonces en los tramos heredados cuenten como parte de la sustitución. Para
+  corregir la fecha de una sustitución en marcha, repite **Sustituir** con el mismo docente y la otra
+  fecha.
 - **Ya se le habían copiado cosas para esta sustitución**: márcalo si ya tenía las guardias, tutorías,
   materias o perfiles del otro docente solo por sustituirle (por ejemplo, porque se le asignaron a mano
   o con una versión anterior). Al terminar se le quitará también lo que tengan en común.
@@ -102,7 +105,10 @@ Cuando vuelva el docente sustituido, pulsa **Terminar sustitución** en su fila 
   (se explica en [Asignar a alguien](08-ausencias-y-guardias.md#asignar-a-alguien));
 - al sustituto/a **se le quitan** los perfiles, tutorías, materias y guardias que se le añadieron, y solo
   esos: lo que ya tenía por su cuenta se conserva. Las materias con **tareas de sanción** tampoco se
-  quitan, para no perder las tareas; un aviso indica cuántas son.
+  quitan, para no perder las tareas; un aviso indica cuántas son. Si durante la sustitución se le quitó
+  algo heredado y después se le asignó de nuevo, ya es suyo y también se conserva.
+
+Si se **borra la cuenta** de uno de los dos docentes, la sustitución termina antes.
 
 ![Confirmación antes de terminar la sustitución](img/centro/centro-docentes-terminar-sustitucion.png)
 
@@ -127,6 +133,13 @@ Quim lo sigue cubriendo: su sustitución de Nico continúa hasta que se termine.
 
 Si el docente sustituido **ya no está en el curso**, no tiene fila en el listado: su sustitución se termina
 con el botón **Terminar la sustitución de…**, en la fila de quien le sustituye.
+
+#### Al cambiar de curso {#sustituciones-cambio-de-curso}
+
+Una sustitución es de **un solo curso académico**. Al **establecer otro curso como activo**, las que sigan
+abiertas **terminan solas**, igual que si se pulsara **Terminar sustitución** en cada una; un aviso indica
+cuántas eran. Si alguna continúa, vuelve a registrarla con **Sustituir** cuando el docente sustituido tenga
+ya sus tutorías, materias y guardias del curso nuevo.
 
 ![Listado de docentes del centro tras la importación](img/centro/centro-docentes.png)
 

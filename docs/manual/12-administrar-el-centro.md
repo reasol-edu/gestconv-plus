@@ -39,6 +39,8 @@ eliminarlos y establecer cuál es el activo.
   sanciones y demás datos nuevos se asocian a él. El curso anterior queda disponible como
   histórico (ver
   [Cambio de curso académico](03-usar-la-aplicacion.md#cambio-de-curso-academico-administradores)).
+  Las [sustituciones entre docentes](02-preparar-el-curso-academico.md#sustituciones-cambio-de-curso)
+  que sigan abiertas en el curso anterior terminan.
 - **Editar** — permite corregir el nombre de un curso y sus fechas de comienzo y de fin. Estas
   fechas son las que las pantallas con rangos de fechas (la
   [analítica](06-convivencia-administracion.md#analitica-de-convivencia) y los demás informes)

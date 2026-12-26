@@ -21,16 +21,25 @@ use Symfony\Component\Clock\ClockInterface;
 
 /**
  * Cuando un docente sustituye a otro (una baja, un cambio de plaza…), hereda lo que tenía el sustituido en el curso: los perfiles del
- * centro (administración, comisión de convivencia, orientación y coordinación de actividades), las tutorías, las materias que imparte
- * en cada grupo y las guardias, con su tiempo acumulado ({@see GuardAccumulation}). Es una **copia**: el docente sustituido conserva
- * lo suyo. No se copia la condición de administrador global, que es de la cuenta y no del curso.
+ * centro (comisión de convivencia, orientación y coordinación de actividades), las tutorías, las materias que imparte en cada grupo y
+ * las guardias, con su tiempo acumulado ({@see GuardAccumulation}). Es una **copia**: el docente sustituido conserva lo suyo. No se
+ * copian los roles generales, el equipo directivo (administración del centro) y la administración global: son de la persona.
  *
  * Queda anotado qué se añadió ({@see TeacherSubstitution}) y al terminar la sustitución se le quita al sustituto/a eso y solo eso.
  *
- * Ningún método hace flush.
+ * Una sustitución es de un solo curso: al activar otro terminan las que sigan abiertas ({@see endAll()}). Si no, el sustituto/a se
+ * quedaría con los perfiles, que son del centro y no del curso.
+ *
+ * Ningún método hace flush y todos consultan la base de datos: hay que guardar entre dos llamadas que dependan una de la otra.
  */
 final class TeacherReplacement
 {
+    /** Los perfiles del centro que puede tener anotados una sustitución. */
+    public const array PROFILES = [self::CENTRE_ADMIN, 'committee', 'counselor', 'activities'];
+
+    /** El equipo directivo ya no se hereda, pero las sustituciones que empezaron antes sí lo copiaron y hay que quitarlo al terminar. */
+    private const string CENTRE_ADMIN = 'admin';
+
     /** Las claves con que se anota cada cosa heredada: el prefijo y el identificador de lo que sea. */
     public const string PROFILE = 'profile:';
     public const string TUTOR   = 'tutor:';
@@ -51,13 +60,14 @@ final class TeacherReplacement
 
     /**
      * Empieza la sustitución de $from por $to (los dos del curso) y le copia lo que tenía. Si ya le estaba sustituyendo, completa lo
-     * que falte.
+     * que falte y, si se da un día, corrige desde cuándo.
      *
-     * @param \DateTimeImmutable|null $startsOn desde cuándo le sustituye (por defecto, hoy)
+     * @param \DateTimeImmutable|null $startsOn desde cuándo le sustituye (por defecto, hoy o el día que ya tuviera)
      * @param bool                    $adopt    si lo que ambos ya tenían en común es también de la sustitución (se le copió antes a mano
      *                                          o con una versión anterior): se le quitará al terminar
      *
-     * @return array{profiles: int, tutorships: int, subjects: int, guards: int} lo que se ha copiado (sin contar lo que $to ya tenía)
+     * @return array{profiles: int, tutorships: int, subjects: int, guards: int, since: \DateTimeImmutable} lo que se ha copiado (sin
+     *         contar lo que $to ya tenía) y desde cuándo le sustituye
      *
      * @throws TeacherReplacementException
      */
@@ -67,8 +77,7 @@ final class TeacherReplacement
             throw new TeacherReplacementException(TeacherReplacementException::SAME_TEACHER);
         }
         $today = $this->clock->now()->setTime(0, 0);
-        $startsOn ??= $today;
-        if ($startsOn > $today) {
+        if ($startsOn !== null && $startsOn > $today) {
             throw new TeacherReplacementException(TeacherReplacementException::FUTURE_START);
         }
 
@@ -83,13 +92,15 @@ final class TeacherReplacement
         }
 
         if ($substitution === null) {
-            $substitution = new TeacherSubstitution($year, $from, $to, $startsOn, $actor);
+            $substitution = new TeacherSubstitution($year, $from, $to, $startsOn ?? $today, $actor);
             $this->em->persist($substitution);
+        } elseif ($startsOn !== null) {
+            $substitution->setStartsOn($startsOn);
         }
 
         $copied    = ['profiles' => 0, 'tutorships' => 0, 'subjects' => 0, 'guards' => 0];
         $inherited = [];
-        foreach ($this->assignmentsOf($from, $year) as $key => $item) {
+        foreach ($this->inheritableFrom($from, $year) as $key => $item) {
             if ($this->has($to, $key, $item, $year)) {
                 if ($adopt) {
                     $inherited[] = $key;
@@ -102,7 +113,7 @@ final class TeacherReplacement
         }
         $substitution->addInherited($inherited);
 
-        return $copied;
+        return $copied + ['since' => $substitution->getStartsOn()];
     }
 
     /**
@@ -117,6 +128,21 @@ final class TeacherReplacement
         $substitution = $this->substitutions->findOpenByReplaced($year, $replaced);
 
         return $substitution === null ? null : $this->finish($substitution, $actor);
+    }
+
+    /**
+     * Termina todas las sustituciones en curso de un curso académico (porque se activa otro).
+     *
+     * @return int cuántas eran
+     */
+    public function endAll(AcademicYear $year, ?Teacher $actor = null): int
+    {
+        $open = $this->substitutions->findOpenByAcademicYear($year);
+        foreach ($open as $substitution) {
+            $this->finish($substitution, $actor);
+        }
+
+        return count($open);
     }
 
     /**
@@ -156,14 +182,17 @@ final class TeacherReplacement
         $year   = $next->getAcademicYear();
         $leaver = $next->getReplaced();
         $heir   = $next->getSubstitute();
-        $own    = array_keys($this->assignmentsOf($leaver, $year));
+        $own    = array_keys($this->inheritableFrom($leaver, $year));
 
         $handedOver = [];
         foreach ($ending as $substitution) {
             $replaced = $substitution->getReplaced();
             // Lo que tiene el sustituido y al heredero le llegó por el docente que se va, aunque este lo tuviera ya por su cuenta.
-            $covered = [...$substitution->getInherited(), ...array_keys($this->assignmentsOf($replaced, $year))];
-            $keys    = array_values(array_intersect($next->getInherited(), $covered));
+            $covered = array_diff(
+                [...$substitution->getInherited(), ...array_keys($this->inheritableFrom($replaced, $year))],
+                [self::PROFILE . self::CENTRE_ADMIN],
+            );
+            $keys = array_values(array_intersect($next->getInherited(), $covered));
 
             $direct = new TeacherSubstitution($year, $replaced, $heir, $this->clock->now(), $actor);
             $this->em->persist($direct->addInherited($keys));
@@ -207,11 +236,10 @@ final class TeacherReplacement
     private function withdraw(Teacher $teacher, array $keys, TeacherSubstitution $ended, AcademicYear $year, bool $cascade = true): array
     {
         foreach ($this->substitutions->findOpenBySubstitute($year, $teacher) as $other) {
-            // Las que se acaban de terminar sin guardar todavía siguen saliendo en la consulta.
-            if ($other === $ended || !$other->isOpen()) {
+            if ($other === $ended) {
                 continue;
             }
-            $stillNeeded = array_values(array_intersect($keys, array_keys($this->assignmentsOf($other->getReplaced(), $year))));
+            $stillNeeded = array_values(array_intersect($keys, array_keys($this->inheritableFrom($other->getReplaced(), $year))));
             $other->addInherited($stillNeeded);
             $keys = array_values(array_diff($keys, $stillNeeded));
         }
@@ -234,6 +262,16 @@ final class TeacherReplacement
     }
 
     /**
+     * Lo que hereda quien sustituye a un docente en el curso: todo lo que tiene menos los roles generales.
+     *
+     * @return array<string, Group|GroupTeacher|TimeSlot|null>
+     */
+    private function inheritableFrom(Teacher $teacher, AcademicYear $year): array
+    {
+        return array_diff_key($this->assignmentsOf($teacher, $year), [self::PROFILE . self::CENTRE_ADMIN => true]);
+    }
+
+    /**
      * Lo que tiene un docente en el curso, por clave.
      *
      * @return array<string, Group|GroupTeacher|TimeSlot|null> (los perfiles no tienen más dato que su clave)
@@ -242,8 +280,8 @@ final class TeacherReplacement
     {
         $centre = $year->getEducationalCentre();
         $result = [];
-        foreach (['admin', 'committee', 'counselor', 'activities'] as $profile) {
-            if ($this->hasProfile($teacher, $profile, $centre)) {
+        foreach (self::PROFILES as $profile) {
+            if (self::hasProfile($teacher, $profile, $centre)) {
                 $result[self::PROFILE . $profile] = null;
             }
         }
@@ -251,13 +289,18 @@ final class TeacherReplacement
             $result[self::TUTOR . $group->getId()->toRfc4122()] = $group;
         }
         foreach ($this->groupTeachers->findByTeacherAndAcademicYearOrdered($teacher, $year) as $assignment) {
-            $result[self::SUBJECT . $assignment->getGroup()->getId()->toRfc4122() . ':' . $assignment->getSubject()] = $assignment;
+            $result[self::subjectKey($assignment)] = $assignment;
         }
         foreach ($this->timeSlots->findGuardedByTeacherInYear($teacher, $year) as $slot) {
             $result[self::GUARD . $slot->getId()->toRfc4122()] = $slot;
         }
 
         return $result;
+    }
+
+    public static function subjectKey(GroupTeacher $assignment): string
+    {
+        return self::SUBJECT . $assignment->getGroup()->getId()->toRfc4122() . ':' . $assignment->getSubject();
     }
 
     private static function kindOf(string $key): string
@@ -272,7 +315,7 @@ final class TeacherReplacement
             $item instanceof Group        => $item->getTutors()->contains($teacher),
             $item instanceof GroupTeacher => $item->getGroup()->hasTeacherSubject($teacher, $item->getSubject()),
             $item instanceof TimeSlot     => $item->getGuards()->contains($teacher),
-            default                       => $this->hasProfile($teacher, substr($key, strlen(self::PROFILE)), $year->getEducationalCentre()),
+            default                       => self::hasProfile($teacher, substr($key, strlen(self::PROFILE)), $year->getEducationalCentre()),
         };
     }
 
@@ -283,7 +326,6 @@ final class TeacherReplacement
             $item instanceof Group          => $item->addTutor($teacher),
             $item instanceof GroupTeacher   => $item->getGroup()->addTeacher($teacher, $item->getSubject()),
             $item instanceof TimeSlot       => $item->addGuard($teacher),
-            $key === self::PROFILE . 'admin'      => $centre->addAdmin($teacher),
             $key === self::PROFILE . 'committee'  => $centre->addCommitteeMember($teacher),
             $key === self::PROFILE . 'counselor'  => $centre->addCounselor($teacher),
             default                               => $centre->addActivityCoordinator($teacher),
@@ -302,7 +344,7 @@ final class TeacherReplacement
             $item instanceof Group          => $item->removeTutor($teacher),
             $item instanceof GroupTeacher   => $item->getGroup()->removeTeacherAssignment($item),
             $item instanceof TimeSlot       => $item->removeGuard($teacher),
-            $key === self::PROFILE . 'admin'      => $centre->removeAdmin($teacher),
+            $key === self::PROFILE . self::CENTRE_ADMIN => $centre->removeAdmin($teacher),
             $key === self::PROFILE . 'committee'  => $centre->removeCommitteeMember($teacher),
             $key === self::PROFILE . 'counselor'  => $centre->removeCounselor($teacher),
             default                               => $centre->removeActivityCoordinator($teacher),
@@ -311,10 +353,10 @@ final class TeacherReplacement
         return true;
     }
 
-    private function hasProfile(Teacher $teacher, string $profile, EducationalCentre $centre): bool
+    public static function hasProfile(Teacher $teacher, string $profile, EducationalCentre $centre): bool
     {
         return match ($profile) {
-            'admin'     => $centre->getAdmins()->contains($teacher),
+            self::CENTRE_ADMIN => $centre->getAdmins()->contains($teacher),
             'committee' => $centre->getCommitteeMembers()->contains($teacher),
             'counselor' => $centre->getCounselors()->contains($teacher),
             default     => $centre->getActivityCoordinators()->contains($teacher),

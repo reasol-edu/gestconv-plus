@@ -42,10 +42,27 @@ class TeacherSubstitutionRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /**
+     * Las sustituciones en curso de un curso académico.
+     *
+     * @return list<TeacherSubstitution>
+     */
+    public function findOpenByAcademicYear(AcademicYear $year): array
+    {
+        // En memoria: la que se acaba de terminar sin guardar todavía consta como abierta en la base de datos.
+        return array_values(array_filter($this->findByAcademicYear($year), static fn (TeacherSubstitution $s): bool => $s->isOpen()));
+    }
+
     /** La sustitución en curso de un docente (quién le sustituye ahora), si la hay. */
     public function findOpenByReplaced(AcademicYear $year, Teacher $replaced): ?TeacherSubstitution
     {
-        return $this->findOneBy(['academicYear' => $year, 'replaced' => $replaced, 'endedOn' => null]);
+        foreach ($this->findOpenByAcademicYear($year) as $substitution) {
+            if ($substitution->getReplaced() === $replaced) {
+                return $substitution;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -55,6 +72,27 @@ class TeacherSubstitutionRepository extends ServiceEntityRepository
      */
     public function findOpenBySubstitute(AcademicYear $year, Teacher $substitute): array
     {
-        return $this->findBy(['academicYear' => $year, 'substitute' => $substitute, 'endedOn' => null]);
+        return array_values(array_filter(
+            $this->findOpenByAcademicYear($year),
+            static fn (TeacherSubstitution $s): bool => $s->getSubstitute() === $substitute,
+        ));
+    }
+
+    /**
+     * Las sustituciones en curso en que participa un docente, de un lado o del otro y en cualquier centro.
+     *
+     * @return list<TeacherSubstitution>
+     */
+    public function findOpenInvolving(Teacher $teacher): array
+    {
+        /** @var list<TeacherSubstitution> $result */
+        $result = $this->createQueryBuilder('s')
+            ->where('s.replaced = :teacher OR s.substitute = :teacher')
+            ->andWhere('s.endedOn IS NULL')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->getQuery()
+            ->getResult();
+
+        return $result;
     }
 }

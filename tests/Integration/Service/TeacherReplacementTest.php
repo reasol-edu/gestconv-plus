@@ -77,10 +77,10 @@ class TeacherReplacementTest extends RepositoryTestCase
     {
         $this->giveEverything($this->old);
 
-        self::assertSame(['profiles' => 4, 'tutorships' => 1, 'subjects' => 3, 'guards' => 1], $this->start($this->old, $this->new));
+        self::assertSame(['profiles' => 3, 'tutorships' => 1, 'subjects' => 3, 'guards' => 1], $this->start($this->old, $this->new));
         self::assertTrue($this->slot->getGuards()->contains($this->new), 'guardia copiada');
         self::assertFalse($this->slot2->getGuards()->contains($this->new), 'solo donde el sustituido tenía guardia');
-        self::assertTrue($this->centre->getAdmins()->contains($this->new));
+        self::assertFalse($this->centre->getAdmins()->contains($this->new), 'el equipo directivo no se hereda');
         self::assertTrue($this->centre->getActivityCoordinators()->contains($this->new));
         self::assertTrue($this->groupA->getTutors()->contains($this->new));
         self::assertTrue($this->groupB->hasTeacherSubject($this->new, 'Física'));
@@ -103,7 +103,7 @@ class TeacherReplacementTest extends RepositoryTestCase
         $this->start($this->old, $this->new);
         $result = $this->end($this->old);
 
-        self::assertSame(7, $result['removed'] ?? null, '3 perfiles, 1 tutoría, 2 materias y 1 guardia');
+        self::assertSame(6, $result['removed'] ?? null, '2 perfiles, 1 tutoría, 2 materias y 1 guardia');
         self::assertSame(0, $result['kept'] ?? null);
         $this->reloadAll();
         self::assertFalse($this->centre->getAdmins()->contains($this->new));
@@ -384,6 +384,116 @@ class TeacherReplacementTest extends RepositoryTestCase
         self::assertFalse($this->slot->getGuards()->contains($fourth));
     }
 
+    // ── Roles generales, lo que se pierde por el camino, fechas y fin de curso ─
+
+    public function testTheManagementRoleCopiedByAnOlderVersionIsStillTakenAway(): void
+    {
+        $this->centre->addAdmin($this->old);
+        $this->start($this->old, $this->new);
+        // Así quedaban las sustituciones hasta la 1.49.0.
+        $this->centre->addAdmin($this->new);
+        $this->openSubstitutions()[0]->addInherited([TeacherReplacement::PROFILE . 'admin']);
+        $this->flush();
+
+        $this->end($this->old);
+        self::assertFalse($this->centre->getAdmins()->contains($this->new));
+        self::assertTrue($this->centre->getAdmins()->contains($this->old));
+    }
+
+    public function testWhatIsTakenAwayByHandAndGivenAgainIsTheirOwn(): void
+    {
+        $this->giveEverything($this->old);
+        $this->start($this->old, $this->new);
+        $this->shift($this->new, '2026-01-12', 30);
+
+        self::mockTime('2026-01-13 10:00:00');
+        $this->slot->removeGuard($this->new);
+        $this->groupA->removeTutor($this->new);
+        $this->groupB->removeTeacher($this->new, 'Física');
+        $this->centre->removeCounselor($this->new);
+        $this->flush();
+        self::assertSame(['Nico' => 30], $this->minutes(), 'lo que hizo sigue siendo de la sustitución');
+
+        $this->slot->addGuard($this->new);
+        $this->groupA->addTutor($this->new);
+        $this->groupB->addTeacher($this->new, 'Física');
+        $this->centre->addCounselor($this->new);
+        $this->flush();
+        $this->shift($this->new, '2026-01-19', 7);
+
+        self::mockTime('2026-01-26 10:00:00');
+        $this->end($this->old);
+        self::assertTrue($this->slot->getGuards()->contains($this->new));
+        self::assertTrue($this->groupA->getTutors()->contains($this->new));
+        self::assertTrue($this->groupB->hasTeacherSubject($this->new, 'Física'));
+        self::assertTrue($this->centre->getCounselors()->contains($this->new));
+        self::assertFalse($this->centre->getCommitteeMembers()->contains($this->new), 'lo que nunca perdió sí se le quita');
+        self::assertFalse($this->groupA->hasTeacherSubject($this->new, 'Matemáticas'));
+        self::assertSame(['Ana' => 30, 'Nico' => 7], $this->minutes(), 'cada uno con lo suyo');
+    }
+
+    public function testReplacingAWholeListDoesNotLoseWhatStaysInIt(): void
+    {
+        $this->start($this->old, $this->new);
+        // Vaciar y volver a rellenar la lista en el mismo guardado no es quitárselo a quien sigue en ella.
+        $this->slot->getGuards()->clear();
+        $this->slot->addGuard($this->old)->addGuard($this->new);
+        $this->flush();
+
+        $this->end($this->old);
+        self::assertFalse($this->slot->getGuards()->contains($this->new));
+    }
+
+    public function testWhatIsGivenAgainAfterACascadeIsTheirOwn(): void
+    {
+        $fourth = $this->makeChain();
+        self::mockTime('2026-01-26 10:00:00');
+        $this->end($this->old);
+        self::assertFalse($this->slot->getGuards()->contains($fourth));
+
+        $this->slot->addGuard($fourth);
+        $this->flush();
+        $this->end($this->new);
+        self::assertTrue($this->slot->getGuards()->contains($fourth));
+        self::assertSame(['Ana' => 110], $this->minutes());
+    }
+
+    public function testStartingAgainWithADayCorrectsSinceWhenAndWithoutItKeepsIt(): void
+    {
+        $this->shift($this->new, '2026-01-05', 15);
+        $this->start($this->old, $this->new, new \DateTimeImmutable('2026-01-12'));
+
+        $this->start($this->old, $this->new, new \DateTimeImmutable('2026-01-02'));
+        self::assertSame('2026-01-02', $this->openSubstitutions()[0]->getStartsOn()->format('Y-m-d'));
+        $this->start($this->old, $this->new);
+        self::assertSame('2026-01-02', $this->openSubstitutions()[0]->getStartsOn()->format('Y-m-d'));
+
+        $this->end($this->old);
+        self::assertSame(['Ana' => 15], $this->minutes(), 'con la fecha corregida, esa guardia es de la sustitución');
+    }
+
+    public function testAllTheReplacementsOfAYearEndTogether(): void
+    {
+        $this->giveEverything($this->old);
+        // Nico sustituye a Tere y a Ana, que comparten el tramo, y Quim a Nico.
+        $this->start($this->third, $this->new);
+        $fourth = $this->makeChain();
+
+        self::assertSame(3, $this->service()->endAll($this->year));
+        $this->flush();
+
+        self::assertSame([], $this->openSubstitutions());
+        self::assertSame(['Ana' => 60, 'Tere' => 50], $this->minutes(), 'Nico tenía el tramo por Tere, a quien empezó a sustituir antes');
+        foreach ([$this->new, $fourth] as $substitute) {
+            self::assertFalse($this->slot->getGuards()->contains($substitute));
+            self::assertFalse($this->centre->getCommitteeMembers()->contains($substitute));
+            self::assertFalse($this->groupA->getTutors()->contains($substitute));
+            self::assertFalse($this->groupB->hasTeacherSubject($substitute, 'Física'));
+        }
+        self::assertTrue($this->centre->getCommitteeMembers()->contains($this->old));
+        self::assertSame(0, $this->service()->endAll($this->year));
+    }
+
     public function testTheReplacedTeacherIsNotOnDutyMeanwhile(): void
     {
         $this->start($this->old, $this->new);
@@ -411,6 +521,7 @@ class TeacherReplacementTest extends RepositoryTestCase
     {
         $copied = $this->service()->start($from, $to, $this->year, null, $startsOn, $adopt);
         $this->flush();
+        unset($copied['since']);
 
         return $copied;
     }

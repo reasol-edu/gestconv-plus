@@ -152,18 +152,21 @@ class CentreTeacherController extends AbstractController
                 return $this->redirectToRoute('app_centre_teachers_import', ['centreId' => $centre->getId()]);
             }
 
-            $plan    = $this->importer->plan($year, $parsed['rows']);
-            $summary = $this->importer->apply(
-                $year,
-                $plan,
-                $this->stringList($request->request->all('usernames')),
-                $request->request->getBoolean('import_email'),
-                $request->request->getBoolean('remove_missing'),
-                $this->stringList($request->request->all('remove_teachers')),
-                $currentUser,
-                $this->replacementsFromRequest($request),
-            );
-            $this->em->flush();
+            // Con el curso bloqueado, como al sustituir desde el listado: nadie más puede dejar otro sustituto/a a la vez.
+            $summary = $this->em->wrapInTransaction(function () use ($year, $parsed, $request, $currentUser): array {
+                $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+
+                return $this->importer->apply(
+                    $year,
+                    $this->importer->plan($year, $parsed['rows']),
+                    $this->stringList($request->request->all('usernames')),
+                    $request->request->getBoolean('import_email'),
+                    $request->request->getBoolean('remove_missing'),
+                    $this->stringList($request->request->all('remove_teachers')),
+                    $currentUser,
+                    $this->replacementsFromRequest($request),
+                );
+            });
 
             $this->addFlash('success', $this->translator->trans('centre_teachers.import.flash.summary', [
                 '%created%' => $summary['created'],
@@ -285,6 +288,7 @@ class CentreTeacherController extends AbstractController
         $copied = $result;
         $this->addFlash('success', $this->translator->trans('centre_teachers.flash.replacement_copied', [
             '%name%'       => $replaced->getName()->full(),
+            '%date%'       => $copied['since']->format('d/m/Y'),
             '%profiles%'   => $copied['profiles'],
             '%tutorships%' => $copied['tutorships'],
             '%subjects%'   => $copied['subjects'],
@@ -463,7 +467,8 @@ class CentreTeacherController extends AbstractController
         $flags = ['admin' => false, 'active' => true, 'external' => true];
 
         $registerYear = $centre->getActiveAcademicYear();
-        $replacesId   = trim($request->request->getString('replaces') ?: $request->query->getString('replaces'));
+        // Al enviar solo cuenta el formulario: la dirección conserva el docente con que se llegó, aunque se haya vaciado el campo.
+        $replacesId   = trim(($request->isMethod('POST') ? $request->request : $request->query)->getString('replaces'));
         $replacedTeacher = $registerYear !== null ? $this->findReplacedTeacher($registerYear, $replacesId) : null;
 
         if ($request->isMethod('POST')) {
@@ -576,7 +581,8 @@ class CentreTeacherController extends AbstractController
             $error    = match (true) {
                 $replaced === null || $replaced === $teacher => $this->t('centre_teachers.replace.error.required'),
                 $day === null                                => $this->t('centre_teachers.replace.error.date'),
-                default                                      => $this->startReplacement($year, $teacher, $replaced, $day, $adopt),
+                // Con la fecha de hoy (la que trae el formulario) una sustitución ya empezada conserva la suya.
+                default                                      => $this->startReplacement($year, $teacher, $replaced, $startsOn === $today ? null : $day, $adopt),
             };
             if ($error === null) {
                 return $this->redirectToRoute('app_centre_teachers_index', ['centreId' => $centre->getId()]);

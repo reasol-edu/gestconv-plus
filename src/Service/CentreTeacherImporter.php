@@ -142,7 +142,8 @@ final class CentreTeacherImporter
     }
 
     /**
-     * Aplica la importación solo a los docentes seleccionados. No hace flush.
+     * Aplica la importación solo a los docentes seleccionados. Guarda tras cada sustitución y cada retirada, porque la siguiente puede
+     * depender de ella (cadenas): quien llama lo envuelve en una transacción, que guarda el resto.
      *
      * @param list<TeacherImportRow> $plan
      * @param list<string>           $selectedUsernames docentes a crear, añadir o actualizar
@@ -200,6 +201,7 @@ final class CentreTeacherImporter
                             throw new TeacherReplacementException(TeacherReplacementException::ALREADY_REPLACED, $replaced, $alreadyReplaced[$replacedId]);
                         }
                         $this->replacement->start($replaced, $teacher, $year, $except);
+                        $this->em->flush();
                         $alreadyReplaced[$replacedId] = $teacher;
                         ++$summary['replaced'];
                     } catch (TeacherReplacementException $e) {
@@ -220,6 +222,7 @@ final class CentreTeacherImporter
             if (isset($toRemove[$teacher->getId()->toRfc4122()])) {
                 $this->replacement->endAllBy($teacher, $year, $except);
                 $year->removeTeacher($teacher);
+                $this->em->flush();
                 ++$summary['removed'];
             }
         }
