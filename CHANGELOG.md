@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.48.0] - 2026-12-26
+
+### Added
+
+- **Sustituciones con el tiempo de guardia acumulado.** Al indicar que un docente sustituye a otro, hereda también los minutos acumulados en cada tramo y tipo de puesto y ocupa su lugar en el reparto. El sustituido deja de salir como candidato. El listado de docentes señala quién sustituye a quién, y el botón **Terminar sustitución** devuelve el acumulado (con lo que haya hecho el sustituto/a) y quita al sustituto/a solo lo que se le añadió. El informe de guardias sigue diciendo quién hizo cada una. Migración 097 (tabla `teacher_substitution`).
+- Al pulsar **Sustituir** se puede indicar desde qué día, y si ya se le habían copiado asignaciones antes.
+
+Para una sustitución que ya esté en marcha, pulsa **Sustituir** en la fila del sustituto/a, elige al docente, pon la fecha real de comienzo y marca «Ya se le habían copiado cosas para esta sustitución».
+
+### Changed
+
+- Cada docente solo puede tener un sustituto/a a la vez. Quitar del curso al sustituto/a termina también la sustitución.
+
+### Fixed
+
+- Las listas con viñetas de los textos escritos con el editor anterior ya no aparecen numeradas en las páginas, los PDF y los correos.
+
+### Security
+
+- Los textos con formato ya no admiten estilos, clases ni identificadores. Manipulando el formulario, un texto podía tapar la página o cargar una imagen externa.
+
 ## [1.47.6] - 2026-12-24
 
 Versión de correcciones, fruto de una revisión completa del código. No hace falta ninguna acción al actualizar.
