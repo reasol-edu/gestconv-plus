@@ -23,6 +23,7 @@ use App\Repository\AbsenceRepository;
 use App\Service\GuardAccumulation;
 use App\Service\GuardRoster;
 use App\Service\GuardStatisticsService;
+use App\Service\InheritableAssignment;
 use App\Service\TeacherReplacement;
 use App\Service\TeacherReplacementException;
 use App\Tests\Integration\RepositoryTestCase;
@@ -472,6 +473,97 @@ class TeacherReplacementTest extends RepositoryTestCase
         self::assertSame(['Ana' => 15], $this->minutes(), 'con la fecha corregida, esa guardia es de la sustitución');
     }
 
+    public function testStartingAgainDoesNotGiveBackWhatWasTakenAway(): void
+    {
+        $this->giveEverything($this->old);
+        $this->start($this->old, $this->new);
+        $this->slot->removeGuard($this->new);
+        $this->groupB->removeTeacher($this->new, 'Física');
+        $this->flush();
+        // Esto, en cambio, se le ha asignado a Ana después: sí se completa.
+        $this->groupB->addTutor($this->old);
+        $this->flush();
+
+        $result = $this->service()->start($this->old, $this->new, $this->year, null, new \DateTimeImmutable('2026-01-02'));
+        $this->flush();
+
+        self::assertSame(2, $result['withheld'] ?? null);
+        self::assertSame(['profiles' => 0, 'tutorships' => 1, 'subjects' => 0, 'guards' => 0], array_intersect_key($result, self::NOTHING));
+        self::assertFalse($this->slot->getGuards()->contains($this->new));
+        self::assertFalse($this->groupB->hasTeacherSubject($this->new, 'Física'));
+        self::assertTrue($this->groupB->getTutors()->contains($this->new));
+    }
+
+    public function testTheHeirKeepsWhatTheDirectReplacementRecordedEvenIfTheReplacedNoLongerHasIt(): void
+    {
+        $this->slot2->addGuard($this->new);
+        $this->flush();
+        $fourth = $this->makeChain();
+        $this->slot->removeGuard($this->old);
+        $this->flush();
+        $this->leave($this->new);
+
+        $this->end($this->new);
+        self::assertTrue($this->slot->getGuards()->contains($fourth), 'es de su sustitución de Ana, que sigue');
+        self::assertFalse($this->slot2->getGuards()->contains($fourth));
+        $this->end($this->old);
+        self::assertFalse($this->slot->getGuards()->contains($fourth));
+    }
+
+    public function testTheStartOfTheFirstReplacementOfAChainCanBeCorrectedWithoutTouchingAssignments(): void
+    {
+        $fourth = $this->makeChain();
+        $this->slot2->addGuard($this->old);
+        $this->flush();
+
+        $changed = $this->service()->changeStart($this->old, $this->year, new \DateTimeImmutable('2026-01-07'));
+        $this->flush();
+        self::assertSame('2026-01-07', $changed?->getStartsOn()->format('Y-m-d'));
+        self::assertFalse($this->slot2->getGuards()->contains($this->new));
+        self::assertFalse($this->slot2->getGuards()->contains($fourth));
+
+        self::assertNull($this->service()->changeStart($this->third, $this->year, new \DateTimeImmutable('2026-01-07')));
+        $this->expectExceptionMessage(TeacherReplacementException::FUTURE_START);
+        $this->service()->changeStart($this->old, $this->year, new \DateTimeImmutable('2026-01-20'));
+    }
+
+    public function testTheBreakdownTellsWhatIsOwnInheritedAndLost(): void
+    {
+        $this->giveEverything($this->old);
+        $this->centre->addAdmin($this->new);
+        $this->groupA->addTeacher($this->new, 'Música');
+        $this->slot2->addGuard($this->third);
+        $this->slot->removeGuard($this->third);
+        $this->flush();
+        $this->start($this->old, $this->new);
+        $this->start($this->third, $this->new);
+
+        self::mockTime('2026-01-13 10:00:00');
+        $this->slot->removeGuard($this->new);
+        $this->groupA->removeTutor($this->new);
+        $this->groupB->removeTeacher($this->new, 'Física');
+        $this->centre->removeCounselor($this->new);
+        $this->flush();
+        // Lo que se le vuelve a dar deja de estar perdido: es suyo.
+        $this->centre->addCounselor($this->new);
+        $this->flush();
+
+        $substitution = array_find($this->openSubstitutions(), fn (TeacherSubstitution $s): bool => $s->getReplaced() === $this->old);
+        self::assertNotNull($substitution);
+        $breakdown = $this->service()->breakdown($substitution);
+
+        $labels = static fn (array $items): array => array_map(
+            static fn (InheritableAssignment $a): string => implode(' ', array_filter([
+                $a->kind, $a->profile, $a->group?->getName(), $a->subject, $a->slot?->getName(), $a->from?->getName()->getFirstName(), $a->lostOn?->format('Y-m-d'),
+            ])),
+            $items,
+        );
+        self::assertSame(['profile admin', 'profile counselor', 'subject 1ºA Música'], $labels($breakdown['own']));
+        self::assertSame(['guard 2ª Tere'], $labels($breakdown['others']));
+        self::assertSame(['profile committee', 'profile activities', 'subject 1ºA Matemáticas', 'subject 1ºA Tutoría'], $labels($breakdown['inherited']));
+        self::assertSame(['tutor 1ºA 2026-01-13', 'subject 1ºB Física 2026-01-13', 'guard 1ª 2026-01-13'], $labels($breakdown['lost']));
+    }
+
     public function testAllTheReplacementsOfAYearEndTogether(): void
     {
         $this->giveEverything($this->old);
@@ -521,7 +613,7 @@ class TeacherReplacementTest extends RepositoryTestCase
     {
         $copied = $this->service()->start($from, $to, $this->year, null, $startsOn, $adopt);
         $this->flush();
-        unset($copied['since']);
+        unset($copied['since'], $copied['withheld']);
 
         return $copied;
     }

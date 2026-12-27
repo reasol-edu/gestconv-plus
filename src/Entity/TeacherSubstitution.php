@@ -146,6 +146,16 @@ class TeacherSubstitution
         return array_values(array_diff($this->inherited, array_keys($this->lost ?? [])));
     }
 
+    /**
+     * Lo heredado que el sustituto/a dejó de tener antes de terminar, y qué día (Y-m-d).
+     *
+     * @return array<string, string>
+     */
+    public function getLost(): array
+    {
+        return $this->lost ?? [];
+    }
+
     /** Si en una fecha el sustituto/a tenía algo por esta sustitución (no mira cuándo empezó ni cuándo terminó). */
     public function hadInherited(string $key, \DateTimeImmutable $on): bool
     {

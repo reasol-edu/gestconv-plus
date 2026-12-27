@@ -1,6 +1,6 @@
 /**
  * Captura la sustitución de un docente por otro (manual, capítulo «Preparar el curso académico»): el formulario «Sustituir», las
- * filas del listado que señalan quién sustituye a quién y la confirmación de «Terminar sustitución».
+ * filas del listado que señalan quién sustituye a quién, la pantalla «Gestionar sustitución» y la confirmación al terminarla.
  *
  * Necesita un servidor ya arrancado en SHOTS_BASE_URL con los fixtures y `tmp:seed-shots` (ver skills/screenshots.md) y el id del
  * centro en SHOTS_CENTRE_ID. Añade a Alfonso Serrano al curso y registra la sustitución: ejecutar sobre una BD recién sembrada.
@@ -67,7 +67,11 @@ await open(bothUrl);
 await page.locator('[data-testid="replaced-by"]').scrollIntoViewIfNeeded();
 await page.screenshot({ path: `${root}/centro-docentes-sustituciones.png` });
 
-// La confirmación al terminarla.
+// La pantalla de la sustitución y la confirmación al terminarla.
+await page.getByRole('link', { name: 'Gestionar sustitución' }).click();
+await settle();
+const manageUrl = page.url();
+await page.screenshot({ path: `${root}/centro-docentes-gestionar-sustitucion.png` });
 await page.getByRole('button', { name: 'Terminar sustitución' }).click();
 await page.waitForSelector('[role="dialog"]');
 await page.waitForTimeout(300);
@@ -76,7 +80,7 @@ await page.screenshot({ path: `${root}/centro-docentes-terminar-sustitucion.png`
 // Comprobaciones: no se desborda en móvil y, al confirmar, deja de aparecer.
 for (const width of [320, 390, 768]) {
     const mobile = await browser.newPage({ viewport: { width, height: 900 }, locale: 'es-ES', storageState: await page.context().storageState() });
-    for (const url of [formUrl, bothUrl]) {
+    for (const url of [formUrl, manageUrl, bothUrl]) {
         await mobile.goto(url);
         await mobile.waitForLoadState('networkidle');
         console.log(width, await mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'px de desborde');

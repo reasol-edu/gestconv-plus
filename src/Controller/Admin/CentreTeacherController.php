@@ -11,9 +11,11 @@ use App\Entity\EducationalCentre;
 use App\Entity\Group;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
+use App\Entity\TeacherSubstitution;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\GroupRepository;
 use App\Repository\TeacherRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Service\CentreTeacherImporter;
 use App\Service\CsvReader;
 use App\Service\DateInput;
@@ -53,6 +55,7 @@ class CentreTeacherController extends AbstractController
         private readonly CentreTeacherImporter $importer,
         private readonly UploadLimits $uploadLimits,
         private readonly TeacherReplacement $replacement,
+        private readonly TeacherSubstitutionRepository $substitutions,
         private readonly PendingImportStore $pendingImports,
         private readonly ClockInterface $clock,
     ) {}
@@ -153,8 +156,10 @@ class CentreTeacherController extends AbstractController
             }
 
             // Con el curso bloqueado, como al sustituir desde el listado: nadie más puede dejar otro sustituto/a a la vez.
-            $summary = $this->em->wrapInTransaction(function () use ($year, $parsed, $request, $currentUser): array {
-                $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+            $summary = $this->em->wrapInTransaction(function () use ($centre, $year, $parsed, $request, $currentUser): ?array {
+                if (!$this->lockActiveYear($centre, $year)) {
+                    return null;
+                }
 
                 return $this->importer->apply(
                     $year,
@@ -167,6 +172,11 @@ class CentreTeacherController extends AbstractController
                     $this->replacementsFromRequest($request),
                 );
             });
+            if ($summary === null) {
+                $this->addFlash('error', $this->t('centre_teachers.import.error.active_year_changed'));
+
+                return $this->redirectToRoute('app_centre_teachers_import', ['centreId' => $centre->getId()]);
+            }
 
             $this->addFlash('success', $this->translator->trans('centre_teachers.import.flash.summary', [
                 '%created%' => $summary['created'],
@@ -274,7 +284,9 @@ class CentreTeacherController extends AbstractController
     {
         // La excepción no sale de la transacción: si saliera, se cerraría el EntityManager.
         $result = $this->em->wrapInTransaction(function () use ($year, $new, $replaced, $startsOn, $adopt): array|string {
-            $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+            if (!$this->lockActiveYear($year->getEducationalCentre(), $year)) {
+                return $this->t('centre_teachers.replace.error.active_year_changed');
+            }
             try {
                 return $this->replacement->start($replaced, $new, $year, $this->currentTeacher(), $startsOn, $adopt);
             } catch (TeacherReplacementException $e) {
@@ -294,8 +306,25 @@ class CentreTeacherController extends AbstractController
             '%subjects%'   => $copied['subjects'],
             '%guards%'     => $copied['guards'],
         ], 'admin'));
+        if ($copied['withheld'] > 0) {
+            $this->addFlash('error', $this->translator->trans('centre_teachers.flash.replacement_withheld', [
+                '%count%'      => $copied['withheld'],
+                '%substitute%' => $new->getName()->full(),
+            ], 'admin'));
+        }
 
         return null;
+    }
+
+    /**
+     * Bloquea el curso hasta el final de la transacción y comprueba que sigue siendo el activo: al activar otro terminan sus
+     * sustituciones, y una que se registrara después se quedaría abierta sin que nadie pudiera terminarla.
+     */
+    private function lockActiveYear(EducationalCentre $centre, AcademicYear $year): bool
+    {
+        $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+
+        return $this->centres->isActiveYear($centre, $year);
     }
 
     /**
@@ -597,6 +626,75 @@ class CentreTeacherController extends AbstractController
             'startsOn' => $startsOn,
             'today'    => $today,
             'adopt'    => $adopt,
+        ]);
+    }
+
+    /**
+     * «Gestionar sustitución» del docente sustituido: qué tiene su sustituto/a y de dónde le viene, corregir desde cuándo le sustituye y
+     * terminarla. El sustituido puede no estar ya en el curso.
+     */
+    #[Route('/{teacherId}/sustitucion', name: 'app_centre_teachers_replacement', methods: ['GET', 'POST'])]
+    public function manageReplacement(string $centreId, string $teacherId, Request $request): Response
+    {
+        $centre = $this->requireCentreWithActiveYear($centreId);
+        $this->denyIfViewingPastYear($centre);
+        $teacher = $this->teachers->findById($teacherId);
+        $year    = $centre->getActiveAcademicYear();
+        if ($teacher === null || $year === null) {
+            throw $this->createNotFoundException();
+        }
+
+        $error    = null;
+        $startsOn = null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('change_replacement_' . $teacherId, $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $startsOn = trim($request->request->getString('starts_on'));
+            $day      = DateInput::parse($startsOn);
+            $changed  = null;
+            if ($day === null) {
+                $error = $this->t('centre_teachers.replace.error.date');
+            } else {
+                $changed = $this->em->wrapInTransaction(function () use ($teacher, $year, $day): TeacherSubstitution|string|null {
+                    $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+                    try {
+                        return $this->replacement->changeStart($teacher, $year, $day);
+                    } catch (TeacherReplacementException $e) {
+                        return $this->replacementError($e);
+                    }
+                });
+            }
+            if (is_string($changed)) {
+                $error = $changed;
+            } elseif ($changed !== null) {
+                $this->addFlash('success', $this->translator->trans('centre_teachers.replacement.flash.date_changed', [
+                    '%name%'       => $teacher->getName()->full(),
+                    '%substitute%' => $changed->getSubstitute()->getName()->full(),
+                    '%date%'       => $changed->getStartsOn()->format('d/m/Y'),
+                ], 'admin'));
+
+                return $this->redirectToRoute('app_centre_teachers_replacement', ['centreId' => $centre->getId(), 'teacherId' => $teacherId]);
+            }
+        }
+
+        $substitution = $this->substitutions->findOpenByReplaced($year, $teacher);
+        if ($substitution === null) {
+            $this->addFlash('error', $this->translator->trans('centre_teachers.replacement.flash.not_replaced', ['%name%' => $teacher->getName()->full()], 'admin'));
+
+            return $this->redirectToRoute('app_centre_teachers_index', ['centreId' => $centre->getId()]);
+        }
+
+        return $this->render('admin/centre_teacher/replacement.html.twig', [
+            'centre'       => $centre,
+            'substitution' => $substitution,
+            'breakdown'    => $this->replacement->breakdown($substitution),
+            // Si al sustituto/a también le sustituyen, quien da las clases y hace las guardias es otra persona.
+            'next'         => $this->substitutions->findOpenByReplaced($year, $substitution->getSubstitute()),
+            'startsOn'     => $startsOn ?? $substitution->getStartsOn()->format('Y-m-d'),
+            'today'        => $this->clock->now()->format('Y-m-d'),
+            'error'        => $error,
         ]);
     }
 

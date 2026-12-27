@@ -10,6 +10,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\ActivityLogService;
 use App\Service\StudentAnonymizer;
@@ -36,6 +37,7 @@ class AcademicYearController extends AbstractController
         private readonly ActivityLogService $activityLog,
         private readonly StudentAnonymizer $anonymizer,
         private readonly TeacherReplacement $replacement,
+        private readonly TeacherSubstitutionRepository $substitutions,
     ) {}
 
     #[Route('', name: 'app_centre_years_index')]
@@ -43,11 +45,14 @@ class AcademicYearController extends AbstractController
     {
         $centre = $this->requireCentre($centreId);
 
-        $years = $this->years->findByCentreOrderedByName($centre);
+        $years  = $this->years->findByCentreOrderedByName($centre);
+        $active = $centre->getActiveAcademicYear();
 
         return $this->render('admin/academic_year/index.html.twig', [
             'centre'       => $centre,
             'years'        => $years,
+            // Las que terminarán al activar otro curso: se avisa antes.
+            'openSubstitutions' => $active !== null ? count($this->substitutions->findOpenByAcademicYear($active)) : 0,
             // Los cursos cuyo alumnado se puede anonimizar (ya terminados y que no son el activo).
             'anonymizable' => array_values(array_map(
                 static fn (AcademicYear $y): string => $y->getId()->toRfc4122(),
@@ -240,12 +245,16 @@ class AcademicYearController extends AbstractController
         }
 
         // Una sustitución es de un solo curso: las que sigan abiertas en el que deja de ser el activo terminan con él.
-        $ended = $this->em->wrapInTransaction(function () use ($centre, $year): int {
+        $ended = $this->em->wrapInTransaction(function () use ($centre, $year): ?int {
             $previous = $centre->getActiveAcademicYear();
             $user     = $this->getUser();
             $ended    = 0;
             if ($previous !== null && $previous !== $year) {
                 $this->em->lock($previous, LockMode::PESSIMISTIC_WRITE);
+                // Otra persona ha podido activar otro mientras se esperaba: las sustituciones que hay que terminar serían las de ese.
+                if (!$this->centres->isActiveYear($centre, $previous)) {
+                    return null;
+                }
                 $ended = $this->replacement->endAll($previous, $user instanceof Teacher ? $user : null);
                 $this->em->flush();
             }
@@ -253,6 +262,12 @@ class AcademicYearController extends AbstractController
 
             return $ended;
         });
+
+        if ($ended === null) {
+            $this->addFlash('error', $this->t('year.flash.active_changed'));
+
+            return $this->redirectToRoute('app_centre_years_index', ['centreId' => $centreId]);
+        }
 
         $this->addFlash('success', $this->t('year.flash.activated'));
         if ($ended > 0) {

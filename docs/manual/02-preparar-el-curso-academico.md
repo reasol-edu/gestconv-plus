@@ -82,24 +82,44 @@ curso sustituye y se le copia toda su información, sin quitarle lo que ya tuvie
 indicar también:
 
 - **Desde el día**: hoy, si no se cambia. Si empezó antes, pon la fecha real para que las guardias que
-  haya hecho desde entonces en los tramos heredados cuenten como parte de la sustitución. Para
-  corregir la fecha de una sustitución en marcha, repite **Sustituir** con el mismo docente y la otra
-  fecha.
+  haya hecho desde entonces en los tramos heredados cuenten como parte de la sustitución. Se puede
+  corregir después, en [Gestionar sustitución](#gestionar-una-sustitucion).
 - **Ya se le habían copiado cosas para esta sustitución**: márcalo si ya tenía las guardias, tutorías,
   materias o perfiles del otro docente solo por sustituirle (por ejemplo, porque se le asignaron a mano
   o con una versión anterior). Al terminar se le quitará también lo que tengan en común.
 
 Cada docente solo puede tener un sustituto/a a la vez.
 
+Si después se le asigna algo más al docente sustituido, repite **Sustituir** con los dos mismos docentes
+para copiarle lo que falte al sustituto/a. Lo que se le hubiera quitado durante la sustitución **no se le
+devuelve**: un aviso indica cuántas cosas son, y se le pueden asignar a mano.
+
 ![Formulario «Sustituir a un docente», con el docente elegido y la fecha desde la que le sustituye](img/centro/centro-docentes-sustituir.png)
+
+#### Gestionar una sustitución {#gestionar-una-sustitucion}
+
+El listado señala en cada fila **quién sustituye a quién y desde cuándo**. En la fila del docente
+sustituido, el botón **Gestionar sustitución** abre una pantalla donde se puede:
+
+- **Cambiar la fecha** desde la que le sustituyen. Solo cambia a quién se le cuentan las guardias hechas
+  desde ese día: no añade ni quita asignaciones a nadie.
+- Ver **qué tiene el sustituto/a y de dónde le viene**:
+
+    | Apartado | Qué contiene | Al terminar |
+    |---|---|---|
+    | **Heredado** | Lo que tiene por esta sustitución. | Se le quita, salvo las materias con tareas de sanción y lo que necesite para otra sustitución. |
+    | **Suyo** | Lo que tiene por su cuenta. | Lo conserva. |
+    | **Heredado que ya no tiene** | Lo que se le quitó durante la sustitución, y qué día. | Nada que quitar. Si se le vuelve a asignar, pasa a ser suyo. |
+    | **De otras sustituciones** | Lo que tiene por sustituir también a otra persona (solo aparece si lo hay). | Lo conserva hasta que termine la otra. |
+
+- **Terminar la sustitución**.
+
+![Listado de docentes con la fila de la docente sustituida, el botón «Gestionar sustitución» y la fila de su sustituto](img/centro/centro-docentes-sustituciones.png)
 
 #### Terminar una sustitución {#terminar-una-sustitucion}
 
-El listado señala en cada fila **quién sustituye a quién y desde cuándo**.
-
-![Listado de docentes con la fila de la docente sustituida, el botón «Terminar sustitución» y la fila de su sustituto](img/centro/centro-docentes-sustituciones.png)
-
-Cuando vuelva el docente sustituido, pulsa **Terminar sustitución** en su fila y confirma:
+Cuando vuelva el docente sustituido, pulsa **Gestionar sustitución** en su fila, después **Terminar
+sustitución** y confirma:
 
 - recupera su **tiempo de guardia acumulado**, incluido el que ha hecho el sustituto/a en su lugar
   (se explica en [Asignar a alguien](08-ausencias-y-guardias.md#asignar-a-alguien));
@@ -124,22 +144,22 @@ tenga Nico, también lo de Ana, y se le cuenta el tiempo de guardia acumulado de
 
 | Qué ocurre | Qué hay que hacer | Resultado |
 |---|---|---|
-| Vuelve Nico | **Terminar sustitución** en la fila de Nico | Nico recupera el acumulado y sigue sustituyendo a Ana. A Quim se le quita lo heredado. |
-| Vuelve Ana | **Terminar sustitución** en la fila de Ana | Ana recupera el acumulado, incluido lo que hicieron Nico y Quim por ella, y a los dos se les quita lo que heredaron de ella. |
+| Vuelve Nico | **Gestionar sustitución** en la fila de Nico y **Terminar sustitución** | Nico recupera el acumulado y sigue sustituyendo a Ana. A Quim se le quita lo heredado. |
+| Vuelve Ana | **Gestionar sustitución** en la fila de Ana y **Terminar sustitución** | Ana recupera el acumulado, incluido lo que hicieron Nico y Quim por ella, y a los dos se les quita lo que heredaron de ella. |
 | Nico deja el centro | **Quitar del curso académico** en la fila de Nico | Quim pasa a sustituir **directamente a Ana**, sin perder nada de lo heredado de ella. |
 
 En los dos últimos casos, si Nico tenía además algo **por su cuenta** (una guardia o una tutoría propias),
 Quim lo sigue cubriendo: su sustitución de Nico continúa hasta que se termine.
 
-Si el docente sustituido **ya no está en el curso**, no tiene fila en el listado: su sustitución se termina
-con el botón **Terminar la sustitución de…**, en la fila de quien le sustituye.
+Si el docente sustituido **ya no está en el curso**, no tiene fila en el listado: su sustitución se abre
+con el botón **Gestionar la sustitución de…**, en la fila de quien le sustituye.
 
 #### Al cambiar de curso {#sustituciones-cambio-de-curso}
 
 Una sustitución es de **un solo curso académico**. Al **establecer otro curso como activo**, las que sigan
-abiertas **terminan solas**, igual que si se pulsara **Terminar sustitución** en cada una; un aviso indica
-cuántas eran. Si alguna continúa, vuelve a registrarla con **Sustituir** cuando el docente sustituido tenga
-ya sus tutorías, materias y guardias del curso nuevo.
+abiertas **terminan solas**, igual que si se pulsara **Terminar sustitución** en cada una. Antes se pide
+confirmación, indicando cuántas son, porque volver después al curso anterior **no las recupera**. Si alguna
+continúa, vuelve a registrarla con **Sustituir** cuando el docente sustituido tenga ya sus tutorías, materias y guardias del curso nuevo.
 
 ![Listado de docentes del centro tras la importación](img/centro/centro-docentes.png)
 

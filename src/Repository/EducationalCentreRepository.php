@@ -51,6 +51,22 @@ class EducationalCentreRepository extends ServiceEntityRepository
         return $result instanceof EducationalCentre ? $result : null;
     }
 
+    /**
+     * Si un curso sigue siendo el activo del centro **en la base de datos**: el que tiene el objeto en memoria se leyó antes de esperar
+     * a un bloqueo y otra persona ha podido activar otro entretanto.
+     */
+    public function isActiveYear(EducationalCentre $centre, AcademicYear $year): bool
+    {
+        return (int) $this->createQueryBuilder('ec')
+            ->select('COUNT(ec.id)')
+            ->where('ec.id = :centre')
+            ->andWhere('ec.activeAcademicYear = :year')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
     public function countAll(): int
     {
         return (int) $this->createQueryBuilder('ec')

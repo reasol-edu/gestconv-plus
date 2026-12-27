@@ -107,19 +107,12 @@
                                         {{ 'centre_teachers.action.edit_subjects'|trans({}, 'admin') }}
                                     </a>
                                     {% if replaced_by %}
-                                        <form method="post"
-                                              action="{{ path('app_centre_teachers_end_replacement', {centreId: centre.id, teacherId: teacher.id}) }}"
-                                              class="js-confirm-form"
-                                              data-confirm-label="{{ 'centre_teachers.replacement.end'|trans({}, 'admin')|e('html_attr') }}"
-                                              data-confirm="{{ 'centre_teachers.replacement.end_confirm'|trans({'%name%': teacher.name.full(), '%substitute%': replaced_by.substitute.name.full()}, 'admin')|e('html_attr') }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('end_replacement_' ~ teacher.id) }}">
-                                            <button type="submit"
-                                                    class="js-confirm-trigger inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium
-                                                           text-amber-700 hover:bg-amber-50 transition-colors">
-                                                {{ ux_icon('heroicons:arrow-uturn-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
-                                                {{ 'centre_teachers.replacement.end'|trans({}, 'admin') }}
-                                            </button>
-                                        </form>
+                                        <a href="{{ path('app_centre_teachers_replacement', {centreId: centre.id, teacherId: teacher.id}) }}"
+                                           class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium
+                                                  text-amber-700 hover:bg-amber-50 transition-colors">
+                                            {{ ux_icon('heroicons:arrows-right-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
+                                            {{ 'centre_teachers.replacement.manage'|trans({}, 'admin') }}
+                                        </a>
                                     {% else %}
                                         <a href="{{ path('app_centre_teachers_replace', {centreId: centre.id, teacherId: teacher.id}) }}"
                                            class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium
@@ -129,19 +122,12 @@
                                         </a>
                                     {% endif %}
                                     {% for orphan in substitutions.orphans[teacher_id] ?? [] %}
-                                        <form method="post"
-                                              action="{{ path('app_centre_teachers_end_replacement', {centreId: centre.id, teacherId: orphan.replaced.id}) }}"
-                                              class="js-confirm-form"
-                                              data-confirm-label="{{ 'centre_teachers.replacement.end'|trans({}, 'admin')|e('html_attr') }}"
-                                              data-confirm="{{ 'centre_teachers.replacement.end_confirm'|trans({'%name%': orphan.replaced.name.full(), '%substitute%': teacher.name.full()}, 'admin')|e('html_attr') }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('end_replacement_' ~ orphan.replaced.id) }}">
-                                            <button type="submit"
-                                                    class="js-confirm-trigger inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium
-                                                           text-amber-700 hover:bg-amber-50 transition-colors">
-                                                {{ ux_icon('heroicons:arrow-uturn-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
-                                                {{ 'centre_teachers.replacement.end_of'|trans({'%name%': orphan.replaced.name.full()}, 'admin') }}
-                                            </button>
-                                        </form>
+                                        <a href="{{ path('app_centre_teachers_replacement', {centreId: centre.id, teacherId: orphan.replaced.id}) }}"
+                                           class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium
+                                                  text-amber-700 hover:bg-amber-50 transition-colors">
+                                            {{ ux_icon('heroicons:arrows-right-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
+                                            {{ 'centre_teachers.replacement.manage_of'|trans({'%name%': orphan.replaced.name.full()}, 'admin') }}
+                                        </a>
                                     {% endfor %}
                                     <form method="post"
                                           action="{{ path('app_centre_teachers_remove', {centreId: centre.id, teacherId: teacher.id}) }}"

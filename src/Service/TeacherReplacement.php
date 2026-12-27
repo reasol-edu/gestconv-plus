@@ -60,14 +60,14 @@ final class TeacherReplacement
 
     /**
      * Empieza la sustitución de $from por $to (los dos del curso) y le copia lo que tenía. Si ya le estaba sustituyendo, completa lo
-     * que falte y, si se da un día, corrige desde cuándo.
+     * que falte (menos lo que se le quitó por el camino, que no se le devuelve) y, si se da un día, corrige desde cuándo.
      *
      * @param \DateTimeImmutable|null $startsOn desde cuándo le sustituye (por defecto, hoy o el día que ya tuviera)
      * @param bool                    $adopt    si lo que ambos ya tenían en común es también de la sustitución (se le copió antes a mano
      *                                          o con una versión anterior): se le quitará al terminar
      *
-     * @return array{profiles: int, tutorships: int, subjects: int, guards: int, since: \DateTimeImmutable} lo que se ha copiado (sin
-     *         contar lo que $to ya tenía) y desde cuándo le sustituye
+     * @return array{profiles: int, tutorships: int, subjects: int, guards: int, withheld: int, since: \DateTimeImmutable} lo que se
+     *         ha copiado (sin contar lo que $to ya tenía), cuántas cosas no se le devuelven y desde cuándo le sustituye
      *
      * @throws TeacherReplacementException
      */
@@ -100,11 +100,17 @@ final class TeacherReplacement
 
         $copied    = ['profiles' => 0, 'tutorships' => 0, 'subjects' => 0, 'guards' => 0];
         $inherited = [];
+        $withheld  = 0;
+        $lost      = $substitution->getLost();
         foreach ($this->inheritableFrom($from, $year) as $key => $item) {
             if ($this->has($to, $key, $item, $year)) {
                 if ($adopt) {
                     $inherited[] = $key;
                 }
+                continue;
+            }
+            if (isset($lost[$key])) {
+                ++$withheld;
                 continue;
             }
             $this->add($to, $key, $item, $year);
@@ -113,7 +119,90 @@ final class TeacherReplacement
         }
         $substitution->addInherited($inherited);
 
-        return $copied + ['since' => $substitution->getStartsOn()];
+        return $copied + ['withheld' => $withheld, 'since' => $substitution->getStartsOn()];
+    }
+
+    /**
+     * Corrige desde cuándo se sustituye a un docente, sin tocar las asignaciones de nadie (también si su sustituto/a está sustituido).
+     *
+     * @return TeacherSubstitution|null la sustitución corregida (null: nadie le sustituye)
+     *
+     * @throws TeacherReplacementException
+     */
+    public function changeStart(Teacher $replaced, AcademicYear $year, \DateTimeImmutable $startsOn): ?TeacherSubstitution
+    {
+        if ($startsOn > $this->clock->now()->setTime(0, 0)) {
+            throw new TeacherReplacementException(TeacherReplacementException::FUTURE_START);
+        }
+
+        return $this->substitutions->findOpenByReplaced($year, $replaced)?->setStartsOn($startsOn);
+    }
+
+    /**
+     * Lo que tiene el sustituto/a de una sustitución en curso, según de dónde le viene, y lo que heredó y ya no tiene.
+     *
+     * @return array{own: list<InheritableAssignment>, others: list<InheritableAssignment>, inherited: list<InheritableAssignment>, lost: list<InheritableAssignment>}
+     */
+    public function breakdown(TeacherSubstitution $substitution): array
+    {
+        $year   = $substitution->getAcademicYear();
+        $result = ['own' => [], 'others' => [], 'inherited' => [], 'lost' => []];
+
+        /** @var array<string, Teacher> $others */
+        $others = [];
+        foreach ($this->substitutions->findOpenBySubstitute($year, $substitution->getSubstitute()) as $other) {
+            if ($other !== $substitution) {
+                $others += array_fill_keys($other->getInherited(), $other->getReplaced());
+            }
+        }
+
+        $inherited = array_flip($substitution->getInherited());
+        $current   = $this->assignmentsOf($substitution->getSubstitute(), $year);
+        foreach ($current as $key => $item) {
+            $source = match (true) {
+                isset($inherited[$key]) => 'inherited',
+                isset($others[$key])    => 'others',
+                default                 => 'own',
+            };
+            $result[$source][] = self::describe($key, $item instanceof GroupTeacher ? $item->getGroup() : $item, $source === 'others' ? $others[$key] : null);
+        }
+
+        // Lo que falta solo se conoce por su clave: el grupo o el tramo hay que buscarlo (si se ha borrado, no se enseña).
+        $gone = array_diff_key(array_fill_keys(array_keys($inherited), null) + $substitution->getLost(), $current);
+        if ($gone !== []) {
+            $items = [];
+            foreach ([
+                ...$this->groups->findByActiveYearOfCentreOrderedByName($year->getEducationalCentre(), $year),
+                ...$this->timeSlots->findByAcademicYearOrdered($year),
+            ] as $item) {
+                $items[$item->getId()->toRfc4122()] = $item;
+            }
+            foreach (array_keys(self::COUNTERS) as $kind) {
+                foreach ($gone as $key => $day) {
+                    $item = $items[explode(':', $key, 3)[1] ?? ''] ?? null;
+                    if (self::kindOf($key) === $kind && ($kind === self::PROFILE || $item !== null)) {
+                        $result['lost'][] = self::describe($key, $item, lostOn: $day !== null ? new \DateTimeImmutable($day) : null);
+                    }
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    private static function describe(string $key, Group|TimeSlot|null $item, ?Teacher $from = null, ?\DateTimeImmutable $lostOn = null): InheritableAssignment
+    {
+        $kind = self::kindOf($key);
+
+        return new InheritableAssignment(
+            rtrim($kind, ':'),
+            profile: $kind === self::PROFILE ? substr($key, strlen(self::PROFILE)) : null,
+            group: $item instanceof Group ? $item : null,
+            subject: $kind === self::SUBJECT ? explode(':', $key, 3)[2] ?? null : null,
+            slot: $item instanceof TimeSlot ? $item : null,
+            from: $from,
+            lostOn: $lostOn,
+        );
     }
 
     /**
@@ -239,7 +328,11 @@ final class TeacherReplacement
             if ($other === $ended) {
                 continue;
             }
-            $stillNeeded = array_values(array_intersect($keys, array_keys($this->inheritableFrom($other->getReplaced(), $year))));
+            // También lo que esa otra ya tiene anotado, aunque el sustituido haya dejado de tenerlo: se le quitará cuando termine ella.
+            $stillNeeded = array_values(array_intersect(
+                $keys,
+                [...$other->getInherited(), ...array_keys($this->inheritableFrom($other->getReplaced(), $year))],
+            ));
             $other->addInherited($stillNeeded);
             $keys = array_values(array_diff($keys, $stillNeeded));
         }

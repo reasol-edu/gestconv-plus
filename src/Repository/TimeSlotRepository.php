@@ -154,6 +154,8 @@ class TimeSlotRepository extends ServiceEntityRepository
             ->andWhere(':teacher MEMBER OF t.guards')
             ->setParameter('year', $year->getId(), 'uuid')
             ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->orderBy('t.dayOfWeek', \SortDirection::Ascending)
+            ->addOrderBy('t.startTime', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
