@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0] - 2026-12-27
+
+### Added
+
+- **Gestionar una sustitución.** En la fila del docente sustituido, **Gestionar sustitución** reemplaza al botón de terminarla y abre una pantalla que muestra qué ha heredado el sustituto/a, qué es suyo y qué heredó y ya no tiene. Desde ella se corrige la fecha de comienzo y se termina la sustitución.
+- **Sustituciones encadenadas.** Si un sustituto/a al que también sustituyen deja el curso, quien le sustituye pasa a sustituir directamente al primer docente y conserva lo heredado de él, con su tiempo de guardia acumulado.
+
+### Changed
+
+- **El equipo directivo ya no se hereda** al sustituir a un docente. Si el sustituto/a va a encargarse de ello, hay que añadirlo a mano. En las sustituciones ya empezadas lo conserva hasta que terminen.
+- **Las sustituciones son de un solo curso académico.** Al activar otro curso terminan las que sigan abiertas. Antes se pide confirmación, porque volver al curso anterior no las recupera.
+
+### Fixed
+
+- Lo que se le quita a un sustituto/a y después se le vuelve a asignar es suyo: al terminar la sustitución ya no se le quita. Repetir **Sustituir** tampoco le devuelve lo que se le había quitado, y avisa de ello.
+- Se puede terminar la sustitución de un docente que ya no está en el curso, desde la fila de su sustituto/a.
+- Al borrar la cuenta de un docente se terminan antes sus sustituciones, para que el sustituto/a no se quede con lo heredado.
+- Si alguien activa otro curso mientras otra persona registra una sustitución o importa docentes, la operación se detiene y lo explica.
+
+Incluye la migración 099 (columna `lost` en `teacher_substitution`). No hace falta ninguna acción al actualizar.
+
 ## [1.49.0] - 2026-12-26
 
 ### Added
