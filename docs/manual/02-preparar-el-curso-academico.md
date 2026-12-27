@@ -116,6 +116,8 @@ sustituido, el botón **Gestionar sustitución** abre una pantalla donde se pued
 
 ![Listado de docentes con la fila de la docente sustituida, el botón «Gestionar sustitución» y la fila de su sustituto](img/centro/centro-docentes-sustituciones.png)
 
+![Pantalla «Gestionar sustitución», con la fecha, lo heredado, lo suyo y lo que ya no tiene el sustituto](img/centro/centro-docentes-gestionar-sustitucion.png)
+
 #### Terminar una sustitución {#terminar-una-sustitucion}
 
 Cuando vuelva el docente sustituido, pulsa **Gestionar sustitución** en su fila, después **Terminar

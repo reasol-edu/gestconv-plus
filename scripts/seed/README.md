@@ -23,6 +23,8 @@ Material **temporal** para regenerar las capturas del manual, de las fichas y de
   una ausencia ya anotadas), una sanción de tres días a la sala y dos semanas de visitas anteriores. Se ejecuta
   **después** de `tmp:seed-shots`. Lo usa `capture-referrals-shots.mjs` (manual y ficha
   `atender-expulsados.md`), que necesita `SHOTS_REPORT_ID`, `SHOTS_STUDENT_ID` y `SHOTS_CENTRE_ID`.
+- `seed-teacher-replacement.php` — qué tienen la docente sustituida y su sustituto para la pantalla «Gestionar sustitución».
+  La ejecuta el propio `capture-teacher-replacement-shots.mjs`, que por eso necesita las variables de entorno del servidor.
 - `router-clock.php` + `index-clock.php` — router del servidor PHP integrado con el reloj de la aplicación fijado
   (`Clock::set(MockClock)`, variable `SHOTS_NOW`), para que «hoy» sea un día lectivo aunque se capture en fin de
   semana. Usar con `php -S ... -t public scripts/seed/router-clock.php`.

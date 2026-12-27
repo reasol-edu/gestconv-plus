@@ -51,8 +51,11 @@
     </section>
 
     <h2 class="mb-3 text-lg font-semibold text-gray-900">{{ 'centre_teachers.manage.breakdown'|trans(names, 'admin') }}</h2>
-    <div class="mb-6 grid gap-4 md:grid-cols-2">
-        {% for source in ['inherited', 'own', 'lost', 'others'] %}
+    {# Lo heredado, que suele ser lo más largo, en su columna; lo demás, apilado en la otra. #}
+    <div class="mb-6 grid items-start gap-4 md:grid-cols-2">
+        {% for sources in [['inherited'], ['own', 'lost', 'others']] %}
+        <div class="space-y-4">
+        {% for source in sources %}
             {% set items = breakdown[source] %}
             {% if items is not empty or source != 'others' %}
                 <section class="rounded-2xl border border-gray-200 bg-white px-6 py-5 shadow-xs" data-testid="breakdown-{{ source }}">
@@ -72,7 +75,7 @@
                                     {% elseif item.kind == 'subject' %}
                                         {{ item.subject }} · {{ item.group.name }}
                                     {% else %}
-                                        {{ ('weekday.' ~ (item.slot.dayOfWeek + 1))|trans({}, 'calendar') }} · {{ item.slot.name }} ({{ item.slot.startTime|date('H:i') }}–{{ item.slot.endTime|date('H:i') }})
+                                        {{ ('weekday.' ~ (item.slot.dayOfWeek + 1))|trans({}, 'calendar') }} · {{ item.slot.name }} <span class="whitespace-nowrap">({{ item.slot.startTime|date('H:i') }}–{{ item.slot.endTime|date('H:i') }})</span>
                                     {% endif %}
                                     {% if item.from %}<span class="block text-xs text-gray-500">{{ 'centre_teachers.manage.from'|trans({'%name%': item.from.name.full()}, 'admin') }}</span>{% endif %}
                                     {% if item.lostOn %}<span class="block text-xs text-gray-500">{{ 'centre_teachers.manage.lost_on'|trans({'%date%': item.lostOn|date('d/m/Y')}, 'admin') }}</span>{% endif %}
@@ -82,6 +85,8 @@
                     {% endif %}
                 </section>
             {% endif %}
+        {% endfor %}
+        </div>
         {% endfor %}
     </div>
 
