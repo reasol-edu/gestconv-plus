@@ -165,7 +165,8 @@ must belong to one open substitution, or `withdraw()` believes the other one sti
 between two calls that depend on each other**, inside a transaction with a pessimistic lock on the year.
 
 - **General roles are not inherited** (centre admins = «equipo directivo», global admin). `profile:admin` is still understood
-  when withdrawing, because older substitutions did copy it.
+  when withdrawing, because older substitutions did copy it; it moves to the substitute's other open substitution if that
+  one replaces a centre admin too (older versions only recorded it in the first).
 - **A substitution belongs to one academic year**: activating another one ends those still open (`endAll()`), because the copied
   profiles belong to the centre and would otherwise stay with the substitute.
 - **`inherited` vs `lost`**: `InheritedAssignmentListener` (onFlush) notes in `lost` whatever the substitute stops having, with

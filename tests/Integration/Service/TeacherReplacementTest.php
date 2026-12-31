@@ -470,6 +470,26 @@ class TeacherReplacementTest extends RepositoryTestCase
         self::assertTrue($this->centre->getAdmins()->contains($this->old));
     }
 
+    public function testTheManagementRoleCopiedByAnOlderVersionIsKeptWhileAnotherManagerIsReplaced(): void
+    {
+        $this->centre->addAdmin($this->old)->addAdmin($this->third);
+        $this->start($this->old, $this->new);
+        $this->start($this->third, $this->new);
+        // Hasta la 1.49.0 solo quedaba anotado en la primera: al empezar la segunda ya lo tenía.
+        $this->centre->addAdmin($this->new);
+        foreach ($this->openSubstitutions() as $substitution) {
+            if ($substitution->getReplaced() === $this->old) {
+                $substitution->addInherited([TeacherReplacement::PROFILE . 'admin']);
+            }
+        }
+        $this->flush();
+
+        $this->end($this->old);
+        self::assertTrue($this->centre->getAdmins()->contains($this->new), 'sigue sustituyendo a Tere');
+        $this->end($this->third);
+        self::assertFalse($this->centre->getAdmins()->contains($this->new));
+    }
+
     public function testWhatIsTakenAwayByHandAndGivenAgainIsTheirOwn(): void
     {
         $this->giveEverything($this->old);

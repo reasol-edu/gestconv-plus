@@ -336,9 +336,10 @@ final class TeacherReplacement
                 continue;
             }
             // También lo que esa otra ya tiene anotado, aunque el sustituido haya dejado de tenerlo: se le quitará cuando termine ella.
+            // Y el equipo directivo, que solo puede venir de una sustitución anterior a la 1.50.0: esas lo conservan hasta que terminen.
             $stillNeeded = array_values(array_intersect(
                 $keys,
-                [...$other->getInherited(), ...array_keys($this->inheritableFrom($other->getReplaced(), $year))],
+                [...$other->getInherited(), ...array_keys($this->assignmentsOf($other->getReplaced(), $year))],
             ));
             $other->addInherited($stillNeeded);
             $keys = array_values(array_diff($keys, $stillNeeded));
