@@ -79,6 +79,28 @@ class TeacherSubstitutionRepository extends ServiceEntityRepository
     }
 
     /**
+     * Los cursos con sustituciones en curso aunque su centro ya tenga otro activo.
+     *
+     * @return list<AcademicYear>
+     */
+    public function findInactiveYearsWithOpen(): array
+    {
+        /** @var list<AcademicYear> $result */
+        $result = $this->getEntityManager()->createQueryBuilder()
+            ->select('y')
+            ->from(AcademicYear::class, 'y')
+            ->join('y.educationalCentre', 'c')
+            ->where('c.activeAcademicYear IS NOT NULL')
+            ->andWhere('c.activeAcademicYear != y')
+            ->andWhere('EXISTS (SELECT s.id FROM ' . TeacherSubstitution::class . ' s WHERE s.academicYear = y AND s.endedOn IS NULL)')
+            ->orderBy('y.id')
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
+    /**
      * Los cursos, de cualquier centro, con sustituciones en curso en que participa un docente, de un lado o del otro.
      *
      * Devuelve los cursos y no las sustituciones para poder bloquearlos antes de leerlas: las que ya estén en memoria no se

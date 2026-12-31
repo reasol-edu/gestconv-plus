@@ -220,7 +220,7 @@ final class TeacherReplacement
     }
 
     /**
-     * Termina todas las sustituciones en curso de un curso académico (porque se activa otro).
+     * Termina todas las sustituciones en curso de un curso académico (porque se activa otro, o porque ya no es el activo).
      *
      * @return int cuántas eran
      */
@@ -331,7 +331,13 @@ final class TeacherReplacement
      */
     private function withdraw(Teacher $teacher, array $keys, TeacherSubstitution $ended, AcademicYear $year, bool $cascade = true): array
     {
-        foreach ($this->substitutions->findOpenBySubstitute($year, $teacher) as $other) {
+        $others = $this->substitutions->findOpenBySubstitute($year, $teacher);
+        // Los perfiles son del centro: al terminar una sustitución de un curso anterior, puede necesitarlos por otra del activo.
+        $active = $year->getEducationalCentre()->getActiveAcademicYear();
+        if ($active !== null && $active !== $year) {
+            $others = [...$others, ...$this->substitutions->findOpenBySubstitute($active, $teacher)];
+        }
+        foreach ($others as $other) {
             if ($other === $ended) {
                 continue;
             }
@@ -339,7 +345,7 @@ final class TeacherReplacement
             // Y el equipo directivo, que solo puede venir de una sustitución anterior a la 1.50.0: esas lo conservan hasta que terminen.
             $stillNeeded = array_values(array_intersect(
                 $keys,
-                [...$other->getInherited(), ...array_keys($this->assignmentsOf($other->getReplaced(), $year))],
+                [...$other->getInherited(), ...array_keys($this->assignmentsOf($other->getReplaced(), $other->getAcademicYear()))],
             ));
             $other->addInherited($stillNeeded);
             $keys = array_values(array_diff($keys, $stillNeeded));

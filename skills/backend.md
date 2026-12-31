@@ -168,7 +168,8 @@ between two calls that depend on each other**, inside a transaction with a pessi
   when withdrawing, because older substitutions did copy it; it moves to the substitute's other open substitution if that
   one replaces a centre admin too (older versions only recorded it in the first).
 - **A substitution belongs to one academic year**: activating another one ends those still open (`endAll()`), because the copied
-  profiles belong to the centre and would otherwise stay with the substitute.
+  profiles belong to the centre and would otherwise stay with the substitute. Those left open by versions up to 1.49.0 are ended
+  overnight (`EndPastSubstitutionsHandler`); a profile the substitute also needs in the active year moves to that substitution.
 - **`inherited` vs `lost`**: `InheritedAssignmentListener` (onFlush) notes in `lost` whatever the substitute stops having, with
   the day. `getInherited()` leaves it out (given again, it is theirs), but `hadInherited($key, $date)` still says whose the
   earlier guard shifts were: never delete keys from `inherited`.

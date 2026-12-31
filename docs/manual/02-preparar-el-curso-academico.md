@@ -167,6 +167,11 @@ abiertas **terminan solas**, igual que si se pulsara **Terminar sustitución** e
 confirmación, indicando cuántas son, porque volver después al curso anterior **no las recupera**. Si alguna
 continúa, vuelve a registrarla con **Sustituir** cuando el docente sustituido tenga ya sus tutorías, materias y guardias del curso nuevo.
 
+Hasta la versión 1.49.0, cambiar de curso no las terminaba. Las que quedaron abiertas en un curso que ya no
+es el activo **se terminan solas durante la noche**. El sustituto/a pierde entonces los perfiles que heredó
+(también el de equipo directivo), salvo los que necesite para otra sustitución del curso activo. Si debe
+conservar alguno, vuelve a dárselo a mano.
+
 ![Listado de docentes del centro tras la importación](img/centro/centro-docentes.png)
 
 El listado muestra el usuario y el **correo electrónico** de cada docente (con un aviso *Pendiente de

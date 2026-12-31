@@ -10,6 +10,7 @@ use App\Message\CloseFinishedReferralsMessage;
 use App\Message\CloseForgottenExitsMessage;
 use App\Message\CreateAutomaticBackupMessage;
 use App\Message\DeactivateExpiredDailyNotesMessage;
+use App\Message\EndPastSubstitutionsMessage;
 use App\Message\HeartbeatMessage;
 use App\Message\IssueOverdueReminderMessage;
 use App\Message\NotifyLongExitsMessage;
@@ -48,6 +49,7 @@ class Schedule implements ScheduleProviderInterface
                 RecurringMessage::cron('0 1 * * *', new DeactivateExpiredDailyNotesMessage()),
                 RecurringMessage::cron('10 1 * * *', new CloseForgottenExitsMessage()),
                 RecurringMessage::cron('15 1 * * *', new CloseFinishedReferralsMessage()),
+                RecurringMessage::cron('20 1 * * *', new EndPastSubstitutionsMessage()),
                 RecurringMessage::cron('* * * * *', new NotifyLongExitsMessage()),
                 RecurringMessage::cron('0 3 * * 0', new PurgeActivityLogMessage()),
                 RecurringMessage::cron('30 3 * * 0', new PurgeEmailNotificationLogMessage()),
