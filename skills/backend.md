@@ -179,3 +179,6 @@ between two calls that depend on each other**, inside a transaction with a pessi
   asks the database): the entity in memory was read before waiting.
 - **Whatever deletes a teacher must end their open substitutions first** (`TeacherController::endSubstitutionsOf()`): the row,
   with the record of what to take away, is deleted in cascade.
+- **Lock the year before loading its substitutions**: Doctrine doesn't refresh the ones already in memory, so one that someone
+  else ended while waiting would still look open. Look for the years first (`findYearsWithOpenInvolving()`), outside the
+  transaction: with MySQL's isolation level its first plain read fixes what the rest will see.

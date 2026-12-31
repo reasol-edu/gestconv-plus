@@ -79,17 +79,23 @@ class TeacherSubstitutionRepository extends ServiceEntityRepository
     }
 
     /**
-     * Las sustituciones en curso en que participa un docente, de un lado o del otro y en cualquier centro.
+     * Los cursos, de cualquier centro, con sustituciones en curso en que participa un docente, de un lado o del otro.
      *
-     * @return list<TeacherSubstitution>
+     * Devuelve los cursos y no las sustituciones para poder bloquearlos antes de leerlas: las que ya estén en memoria no se
+     * actualizan al volver a consultarlas, y otra persona puede terminarlas mientras se espera.
+     *
+     * @return list<AcademicYear> siempre en el mismo orden, para que dos peticiones no se bloqueen entre sí
      */
-    public function findOpenInvolving(Teacher $teacher): array
+    public function findYearsWithOpenInvolving(Teacher $teacher): array
     {
-        /** @var list<TeacherSubstitution> $result */
-        $result = $this->createQueryBuilder('s')
-            ->where('s.replaced = :teacher OR s.substitute = :teacher')
-            ->andWhere('s.endedOn IS NULL')
+        /** @var list<AcademicYear> $result */
+        $result = $this->getEntityManager()->createQueryBuilder()
+            ->select('y')
+            ->from(AcademicYear::class, 'y')
+            ->where('EXISTS (SELECT s.id FROM ' . TeacherSubstitution::class . ' s'
+                . ' WHERE s.academicYear = y AND s.endedOn IS NULL AND (s.replaced = :teacher OR s.substitute = :teacher))')
             ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->orderBy('y.id')
             ->getQuery()
             ->getResult();
 

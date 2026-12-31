@@ -378,22 +378,31 @@ class CentreTeacherControllerTest extends ControllerTestCase
     private function activateDuringTheNextRequest(AcademicYear $year): void
     {
         $this->em->clear();
-        $listener = new class ($year) {
-            public bool $done = false;
+        $this->duringTheNextLoadOf(EducationalCentre::class, static fn (\Doctrine\ORM\EntityManagerInterface $em, EducationalCentre $centre): mixed => $em->createQueryBuilder()
+            ->update(EducationalCentre::class, 'c')->set('c.activeAcademicYear', ':year')->where('c.id = :id')
+            ->setParameter('year', $year->getId(), 'uuid')->setParameter('id', $centre->getId(), 'uuid')
+            ->getQuery()->execute());
+    }
 
-            public function __construct(private readonly AcademicYear $year) {}
+    /**
+     * Cambia la base de datos por detrás, como si lo hiciera otra persona, en cuanto se lee una entidad de esa clase.
+     *
+     * @param class-string $class
+     */
+    private function duringTheNextLoadOf(string $class, \Closure $change): void
+    {
+        $listener = new class ($class, $change) {
+            private bool $done = false;
+
+            /** @param class-string $class */
+            public function __construct(private readonly string $class, private readonly \Closure $change) {}
 
             public function postLoad(\Doctrine\ORM\Event\PostLoadEventArgs $args): void
             {
-                $centre = $args->getObject();
-                if ($this->done || !$centre instanceof EducationalCentre) {
-                    return;
+                if (!$this->done && $args->getObject() instanceof $this->class) {
+                    $this->done = true;
+                    ($this->change)($args->getObjectManager(), $args->getObject());
                 }
-                $this->done = true;
-                $args->getObjectManager()->createQueryBuilder()
-                    ->update(EducationalCentre::class, 'c')->set('c.activeAcademicYear', ':year')->where('c.id = :id')
-                    ->setParameter('year', $this->year->getId(), 'uuid')->setParameter('id', $centre->getId(), 'uuid')
-                    ->getQuery()->execute();
             }
         };
         $this->em->getEventManager()->addEventListener(\Doctrine\ORM\Events::postLoad, $listener);
@@ -564,6 +573,26 @@ class CentreTeacherControllerTest extends ControllerTestCase
         $this->em->clear();
         self::assertNull($this->em->find(Teacher::class, $w['old']->getId()));
         self::assertCount(0, $this->em->find(\App\Entity\TimeSlot::class, $slotId)?->getGuards() ?? [1]);
+    }
+
+    public function testDeletingAnAccountDoesNotEndAgainWhatSomeoneElseHasJustEnded(): void
+    {
+        $w      = $this->makeReplacement();
+        $page   = '/admin/usuarios/' . $w['old']->getId()->toRfc4122();
+        $slotId = $w['slot']->getId();
+        $form   = $this->client->request('GET', $page)->filter('form[action$="/eliminar"]')->form();
+
+        // Otra persona termina la sustitución mientras se espera al bloqueo, y le da la guardia al que sustituía: ya es suya.
+        $this->em->clear();
+        $this->duringTheNextLoadOf(AcademicYear::class, static fn (\Doctrine\ORM\EntityManagerInterface $em): mixed => $em->createQueryBuilder()
+            ->update(\App\Entity\TeacherSubstitution::class, 's')->set('s.endedOn', ':day')
+            ->setParameter('day', \Symfony\Component\Clock\now(), \Doctrine\DBAL\Types\Types::DATE_IMMUTABLE)
+            ->getQuery()->execute());
+        $this->client->submit($form);
+
+        $this->em->clear();
+        self::assertNull($this->em->find(Teacher::class, $w['old']->getId()));
+        self::assertCount(1, $this->em->find(\App\Entity\TimeSlot::class, $slotId)?->getGuards() ?? []);
     }
 
     /**

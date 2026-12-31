@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Controller\TranslatorTrait;
+use App\Entity\AcademicYear;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
 use App\Pagination\Paginator;
@@ -279,8 +280,10 @@ class TeacherController extends AbstractController
         $username = $teacher->getUsername();
 
         try {
-            $this->em->wrapInTransaction(function () use ($teacher, $currentUser): void {
-                $this->endSubstitutionsOf($teacher, $currentUser instanceof Teacher ? $currentUser : null);
+            // Fuera de la transacción: en MySQL, lo primero que se lee dentro fija lo que se ve hasta el final, y tiene que ser el bloqueo.
+            $years = $this->substitutions->findYearsWithOpenInvolving($teacher);
+            $this->em->wrapInTransaction(function () use ($teacher, $years, $currentUser): void {
+                $this->endSubstitutionsOf($teacher, $years, $currentUser instanceof Teacher ? $currentUser : null);
                 $this->em->remove($teacher);
             });
 
@@ -300,12 +303,15 @@ class TeacherController extends AbstractController
     /**
      * Termina, en todos los centros, las sustituciones que hace el docente y las que le hacen: con la cuenta se borra lo que hay anotado
      * en ellas, y quien sustituye se quedaría para siempre con lo que se le copió.
+     *
+     * @param list<AcademicYear> $years los cursos en que las hay: se bloquean todos antes de leer ninguna
      */
-    private function endSubstitutionsOf(Teacher $teacher, ?Teacher $actor): void
+    private function endSubstitutionsOf(Teacher $teacher, array $years, ?Teacher $actor): void
     {
-        foreach ($this->substitutions->findOpenInvolving($teacher) as $substitution) {
-            $year = $substitution->getAcademicYear();
+        foreach ($years as $year) {
             $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+        }
+        foreach ($years as $year) {
             $this->replacement->endAllBy($teacher, $year, $actor);
             $this->em->flush();
             $this->replacement->end($teacher, $year, $actor);
