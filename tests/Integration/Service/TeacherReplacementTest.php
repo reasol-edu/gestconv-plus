@@ -356,6 +356,42 @@ class TeacherReplacementTest extends RepositoryTestCase
         self::assertSame(['Ana' => 110], $this->minutes());
     }
 
+    public function testTheFirstTeacherCanComeBackBeforeTheOneWhoLeft(): void
+    {
+        $this->groupA->addTutor($this->old);
+        $this->slot2->addGuard($this->new);
+        $this->flush();
+        $fourth = $this->makeChain();
+
+        self::mockTime('2026-01-26 10:00:00');
+        $this->leave($this->new);
+        $this->shift($fourth, '2026-02-02', 5);
+        self::mockTime('2026-02-03 10:00:00');
+        self::assertSame(2, $this->end($this->old)['removed'] ?? null, 'la guardia y la tutoría de Ana');
+
+        self::assertFalse($this->slot->getGuards()->contains($fourth));
+        self::assertFalse($this->groupA->getTutors()->contains($fourth));
+        self::assertTrue($this->slot2->getGuards()->contains($fourth), 'lo de Nico lo sigue cubriendo');
+        self::assertSame(['Ana' => 115], $this->minutes());
+
+        $this->end($this->new);
+        self::assertFalse($this->slot2->getGuards()->contains($fourth));
+    }
+
+    public function testWhatTheLeaverSharedWithTheFirstTeacherIsStillCoveredWhenTheyComeBack(): void
+    {
+        $this->slot->addGuard($this->new);
+        $this->flush();
+        $fourth = $this->makeChain();
+
+        self::mockTime('2026-01-26 10:00:00');
+        $this->leave($this->new);
+        $this->end($this->old);
+        self::assertTrue($this->slot->getGuards()->contains($fourth), 'Nico también la tenía por su cuenta');
+        $this->end($this->new);
+        self::assertFalse($this->slot->getGuards()->contains($fourth));
+    }
+
     public function testLeavingEndsSeveralReplacementsThatShareASlot(): void
     {
         $this->start($this->old, $this->new);

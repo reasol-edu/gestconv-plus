@@ -294,6 +294,9 @@ final class TeacherReplacement
         if ($own === []) {
             $next->end($this->clock->now(), $actor);
             $this->withdraw($heir, array_values(array_diff($next->getInherited(), $handedOver)), $next, $year);
+        } else {
+            // Lo traspasado ya no es de $next: si siguiera anotado, no se le quitaría al heredero al volver el primer sustituido.
+            $next->markLost(array_values(array_diff($handedOver, $own)), $this->clock->now());
         }
     }
 

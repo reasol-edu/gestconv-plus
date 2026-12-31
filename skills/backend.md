@@ -160,7 +160,8 @@ for on a given date. Order candidates with `GuardAccumulation`, not with `GuardS
 the guard report uses the raw shifts on purpose (who actually did each one).
 
 Substitutions can be chained (A ← B ← C). When B leaves the year, `endAllBy()` hands A over to C with a new substitution;
-B ← C stays open only if B had assignments of their own. No method flushes and all of them query the database: **flush
+B ← C stays open only if B had assignments of their own, and then what was handed over is marked `lost` in it (each key
+must belong to one open substitution, or `withdraw()` believes the other one still needs it). No method flushes and all of them query the database: **flush
 between two calls that depend on each other**, inside a transaction with a pessimistic lock on the year.
 
 - **General roles are not inherited** (centre admins = «equipo directivo», global admin). `profile:admin` is still understood

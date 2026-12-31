@@ -151,7 +151,8 @@ tenga Nico, también lo de Ana, y se le cuenta el tiempo de guardia acumulado de
 | Nico deja el centro | **Quitar del curso académico** en la fila de Nico | Quim pasa a sustituir **directamente a Ana**, sin perder nada de lo heredado de ella. |
 
 En los dos últimos casos, si Nico tenía además algo **por su cuenta** (una guardia o una tutoría propias),
-Quim lo sigue cubriendo: su sustitución de Nico continúa hasta que se termine.
+Quim lo sigue cubriendo: su sustitución de Nico continúa hasta que se termine. Las dos se terminan por
+separado y en cualquier orden: con cada una se le quita solo lo que le corresponde.
 
 Si el docente sustituido **ya no está en el curso**, no tiene fila en el listado: su sustitución se abre
 con el botón **Gestionar la sustitución de…**, en la fila de quien le sustituye.
