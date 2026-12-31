@@ -285,6 +285,10 @@ final class TeacherReplacement
 
             $direct = new TeacherSubstitution($year, $replaced, $heir, $this->clock->now(), $actor);
             $this->em->persist($direct->addInherited($keys));
+            // Lo que ya se le había quitado al heredero sigue quitado: repetir «Sustituir» no se lo devuelve.
+            foreach (array_intersect_key($next->getLost(), array_flip($covered)) as $key => $day) {
+                $direct->addInherited([$key])->markLost([$key], new \DateTimeImmutable($day));
+            }
             $handedOver = [...$handedOver, ...$keys];
 
             $this->finish($substitution, $actor, cascade: false);

@@ -392,6 +392,39 @@ class TeacherReplacementTest extends RepositoryTestCase
         self::assertFalse($this->slot->getGuards()->contains($fourth));
     }
 
+    public function testWhatWasTakenAwayFromTheHeirIsNotGivenBackAfterTheHandover(): void
+    {
+        $this->groupA->addTutor($this->old);
+        $this->flush();
+        $fourth = $this->makeChain();
+        self::mockTime('2026-01-20 10:00:00');
+        $this->slot->removeGuard($fourth);
+        $this->flush();
+
+        self::mockTime('2026-01-26 10:00:00');
+        $this->leave($this->new);
+        $direct = $this->openSubstitutions();
+        self::assertCount(1, $direct);
+        $lost = $this->service()->breakdown($direct[0])['lost'];
+        self::assertCount(1, $lost);
+        self::assertSame($this->slot, $lost[0]->slot);
+        self::assertSame('2026-01-20', $lost[0]->lostOn?->format('Y-m-d'));
+
+        $again = $this->service()->start($this->old, $fourth, $this->year);
+        $this->flush();
+        self::assertSame(1, $again['withheld']);
+        self::assertFalse($this->slot->getGuards()->contains($fourth));
+        self::assertTrue($this->groupA->getTutors()->contains($fourth));
+        self::assertSame(['Quim' => 110], $this->minutes());
+
+        // Si se le vuelve a dar, es suya y no se le quita al terminar.
+        $this->slot->addGuard($fourth);
+        $this->flush();
+        $this->end($this->old);
+        self::assertTrue($this->slot->getGuards()->contains($fourth));
+        self::assertFalse($this->groupA->getTutors()->contains($fourth));
+    }
+
     public function testLeavingEndsSeveralReplacementsThatShareASlot(): void
     {
         $this->start($this->old, $this->new);

@@ -154,6 +154,9 @@ En los dos últimos casos, si Nico tenía además algo **por su cuenta** (una gu
 Quim lo sigue cubriendo: su sustitución de Nico continúa hasta que se termine. Las dos se terminan por
 separado y en cualquier orden: con cada una se le quita solo lo que le corresponde.
 
+Lo que se le hubiera quitado a Quim antes de que Nico dejara el centro sigue quitado en su sustitución de
+Ana: aparece en **Heredado que ya no tiene** y repetir **Sustituir** no se lo devuelve.
+
 Si el docente sustituido **ya no está en el curso**, no tiene fila en el listado: su sustitución se abre
 con el botón **Gestionar la sustitución de…**, en la fila de quien le sustituye.
 

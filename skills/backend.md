@@ -171,7 +171,8 @@ between two calls that depend on each other**, inside a transaction with a pessi
 - **`inherited` vs `lost`**: `InheritedAssignmentListener` (onFlush) notes in `lost` whatever the substitute stops having, with
   the day. `getInherited()` leaves it out (given again, it is theirs), but `hadInherited($key, $date)` still says whose the
   earlier guard shifts were: never delete keys from `inherited`.
-- **What was taken away is not given back** by calling `start()` again (it returns how many things as `withheld`), and
+- **What was taken away is not given back** by calling `start()` again (it returns how many things as `withheld`), not even
+  after a handover, which copies the heir's `lost` to the new substitution. And
   `changeStart()` corrects the date without touching any assignment. `breakdown()` feeds the «Gestionar sustitución» page.
 - **After waiting for the lock, check the year is still the active one** (`EducationalCentreRepository::isActiveYear()`, which
   asks the database): the entity in memory was read before waiting.
