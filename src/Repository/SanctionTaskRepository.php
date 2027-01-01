@@ -73,6 +73,14 @@ class SanctionTaskRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /** Borra una tarea en el momento, sin esperar al flush. Solo sirve para las que no tienen adjuntos. */
+    public function deleteNow(SanctionTask $task): void
+    {
+        $this->getEntityManager()->createQuery('DELETE FROM ' . SanctionTask::class . ' t WHERE t.id = :id')
+            ->setParameter('id', $task->getId(), 'uuid')
+            ->execute();
+    }
+
     public function countByGroupTeacher(GroupTeacher $groupTeacher): int
     {
         return (int) $this->createQueryBuilder('t')

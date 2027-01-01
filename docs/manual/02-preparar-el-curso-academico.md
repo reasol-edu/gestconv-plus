@@ -90,6 +90,9 @@ indicar también:
 
 Cada docente solo puede tener un sustituto/a a la vez.
 
+Las [tareas de sanción](04-convivencia-profesorado.md#tareas-de-sancion) que estuvieran por rellenar pasan
+al sustituto/a y, mientras dure la sustitución, las nuevas se le piden solo a él o ella.
+
 Si después se le asigna algo más al docente sustituido, repite **Sustituir** con los dos mismos docentes
 para copiarle lo que falte al sustituto/a. Lo que se le hubiera quitado durante la sustitución **no se le
 devuelve**: un aviso indica cuántas cosas son, y se le pueden asignar a mano.
@@ -107,7 +110,7 @@ sustituido, el botón **Gestionar sustitución** abre una pantalla donde se pued
 
     | Apartado | Qué contiene | Al terminar |
     |---|---|---|
-    | **Heredado** | Lo que tiene por esta sustitución. | Se le quita, salvo las materias con tareas de sanción y lo que necesite para otra sustitución. |
+    | **Heredado** | Lo que tiene por esta sustitución. | Se le quita, salvo lo que necesite para otra sustitución. |
     | **Suyo** | Lo que tiene por su cuenta. | Lo conserva. |
     | **Heredado que ya no tiene** | Lo que se le quitó durante la sustitución. | Nada que quitar. |
     | **De otras sustituciones** | Lo que tiene por sustituir también a otra persona (solo aparece si lo hay). | Lo conserva hasta que termine la otra. |
@@ -126,8 +129,10 @@ sustitución** y confirma:
 - recupera su **tiempo de guardia acumulado**, incluido el que ha hecho el sustituto/a en su lugar
   (se explica en [Asignar a alguien](08-ausencias-y-guardias.md#asignar-a-alguien));
 - al sustituto/a **se le quitan** los perfiles, tutorías, materias y guardias que se le añadieron, y solo
-  esos: lo que ya tenía por su cuenta se conserva. Las materias con **tareas de sanción** tampoco se
-  quitan, para no perder las tareas; un aviso indica cuántas son.
+  esos: lo que ya tenía por su cuenta se conserva;
+- las **tareas de sanción** de esas materias pasan a quien vuelve, también las que rellenó el sustituto/a.
+  Si alguna no se puede pasar (porque quien vuelve ya no da esa materia, o porque los dos habían
+  rellenado la suya), el sustituto/a conserva la materia para no perder la tarea, y un aviso lo indica.
 
 Si se **borra la cuenta** de uno de los dos docentes, la sustitución termina antes.
 

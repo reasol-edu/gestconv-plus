@@ -180,6 +180,9 @@ inside a transaction with a pessimistic lock on the year.
 - **A substituted teacher counts as covered on those days**, whatever the absence's `hasSubstitute` says: `AbsenceRepository` and
   `ActivityRepository` leave them out day by day, the calendar gets `UncoveredAbsence` stretches, and `AbsenceCover` (Twig:
   `absence_covered()`) says whether a whole absence is covered. Don't check `hasSubstitute()` on its own.
+- **One sanction task per subject**: `SanctionTaskMover` hands pending tasks to whoever starts teaching and all of them back when they
+  stop (blank duplicates are merged, and if both wrote something nothing is lost: the substitute keeps the subject).
+  Generating and refreshing tasks goes through `SubstitutionStacks::taught()`, not through the group's raw assignments.
 - **After waiting for the lock, check the year is still the active one** (`EducationalCentreRepository::isActiveYear()`, which
   asks the database): the entity in memory was read before waiting.
 - **Whatever deletes a teacher must end their open substitutions first** (`TeacherController::endSubstitutionsOf()`): the row,

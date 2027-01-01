@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Absence;
+use App\Entity\GroupTeacher;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
 
@@ -140,6 +141,13 @@ final readonly class SubstitutionStacks
     }
 
     /** Quién ejerce en la plaza de un titular: el último en llegar o, si no hay nadie, él mismo. */
+    public function occupant(Teacher $titular): Teacher
+    {
+        $stack = $this->stacks[self::idOf($titular)] ?? [];
+
+        return $stack === [] ? $titular : $stack[array_key_last($stack)]->getSubstitute();
+    }
+
     public function occupantId(string $titularId): string
     {
         $stack = $this->stacks[$titularId] ?? [];
@@ -155,6 +163,27 @@ final readonly class SubstitutionStacks
             $result[$titularId] = true;
             foreach (array_slice($stack, 0, -1) as $substitution) {
                 $result[self::idOf($substitution->getSubstitute())] = true;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Las materias de un grupo que alguien está dando: sin las de un docente sustituido que ya da su sustituto/a.
+     *
+     * @param iterable<GroupTeacher> $assignments
+     *
+     * @return list<GroupTeacher>
+     */
+    public function taught(iterable $assignments): array
+    {
+        $all    = [...$assignments];
+        $result = [];
+        foreach ($all as $assignment) {
+            $above = array_map(static fn (TeacherSubstitution $s): Teacher => $s->getSubstitute(), $this->above($assignment->getTeacher()));
+            if (!array_any($all, static fn (GroupTeacher $gt): bool => $gt->getSubject() === $assignment->getSubject() && in_array($gt->getTeacher(), $above, true))) {
+                $result[] = $assignment;
             }
         }
 

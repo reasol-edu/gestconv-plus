@@ -21,6 +21,7 @@ use App\Repository\SanctionMeasureRepository;
 use App\Repository\SanctionObservationRepository;
 use App\Repository\SanctionRepository;
 use App\Repository\StudentRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\SanctionObservationVoter;
 use App\Security\Voter\SanctionVoter;
 use App\Service\ActivityLogService;
@@ -83,6 +84,7 @@ class SanctionController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly IncidentEmailNotifier $notifier,
         private readonly SanctionShareCode $shareCode,
+        private readonly TeacherSubstitutionRepository $substitutions,
     ) {}
 
     #[Route('', name: 'app_sanctions_index')]
@@ -564,8 +566,18 @@ class SanctionController extends AbstractController
      */
     private function computeTaskRefreshDiff(Sanction $sanction): array
     {
-        $currentGroupTeachers = $sanction->getGroup()->getTeacherAssignments()->toArray();
+        $group                = $sanction->getGroup();
+        $assignments          = $group->getTeacherAssignments()->toArray();
+        $currentGroupTeachers = $this->substitutions->findOpenStacks($group->getAcademicYear())->taught($assignments);
         $existingTasks        = $sanction->getTasks()->toArray();
+
+        // Lo que dejó preparado un docente al que ahora sustituyen sigue valiendo: ni se quita ni se le pide otra vez a su sustituto/a.
+        $prepared = array_values(array_filter(
+            $existingTasks,
+            static fn (SanctionTask $t): bool => !$t->isBlank()
+                && in_array($t->getGroupTeacher(), $assignments, true) && !in_array($t->getGroupTeacher(), $currentGroupTeachers, true),
+        ));
+        $preparedSubjects = array_map(static fn (SanctionTask $t): string => $t->getGroupTeacher()->getSubject(), $prepared);
 
         $existingGroupTeacherIds = array_map(
             static fn (SanctionTask $t): string => $t->getGroupTeacher()->getId()->toRfc4122(),
@@ -578,13 +590,16 @@ class SanctionController extends AbstractController
 
         $toAdd = array_values(array_filter(
             $currentGroupTeachers,
-            static fn (GroupTeacher $gt): bool => !in_array($gt->getId()->toRfc4122(), $existingGroupTeacherIds, true),
+            static fn (GroupTeacher $gt): bool => !in_array($gt->getId()->toRfc4122(), $existingGroupTeacherIds, true) && !in_array($gt->getSubject(), $preparedSubjects, true),
         ));
 
         $toRemoveWithData = [];
         $toRemoveEmpty    = [];
         foreach ($existingTasks as $task) {
             if (in_array($task->getGroupTeacher()->getId()->toRfc4122(), $currentGroupTeacherIds, true)) {
+                continue;
+            }
+            if (in_array($task, $prepared, true)) {
                 continue;
             }
             if ($task->getCompletedAt() !== null || !$task->getAttachments()->isEmpty()) {

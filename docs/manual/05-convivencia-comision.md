@@ -131,7 +131,10 @@ tramita la sanción). El resultado se hace visible en dos sitios:
 
 Quien tiene permiso para editar la sanción (comisión de convivencia y administradores) ve además
 un enlace **Refrescar materias** sobre ese bloque, útil cuando la oferta docente del grupo cambia
-después de generarse las tareas (por ejemplo, se incorpora un nuevo docente a media evaluación):
+después de generarse las tareas (por ejemplo, se incorpora un nuevo docente a media evaluación). Mientras
+un docente tiene [sustituto/a](02-preparar-el-curso-academico.md#terminar-una-sustitucion), la tarea de su
+materia se le pide solo al sustituto/a, y pasa de uno a otro al empezar y al terminar la sustitución sin
+tener que refrescar nada:
 
 1. La pantalla de vista previa calcula, sin guardar nada todavía, la diferencia entre las
    asignaciones actuales del grupo y las tareas ya existentes: qué **materias se añadirían** y

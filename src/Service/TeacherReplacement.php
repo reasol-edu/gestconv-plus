@@ -13,7 +13,6 @@ use App\Entity\TeacherSubstitution;
 use App\Entity\TimeSlot;
 use App\Repository\GroupRepository;
 use App\Repository\GroupTeacherRepository;
-use App\Repository\SanctionTaskRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use App\Repository\TimeSlotRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -54,7 +53,7 @@ final class TeacherReplacement
         private readonly GroupRepository $groups,
         private readonly GroupTeacherRepository $groupTeachers,
         private readonly TimeSlotRepository $timeSlots,
-        private readonly SanctionTaskRepository $sanctionTasks,
+        private readonly SanctionTaskMover $sanctionTasks,
         private readonly TeacherSubstitutionRepository $substitutions,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
@@ -126,6 +125,10 @@ final class TeacherReplacement
                     $this->add($to, $key, $items[$key], $year);
                     $inherited[] = $key;
                     ++$copied[self::COUNTERS[self::kindOf($key)]];
+                }
+                if ($items[$key] instanceof GroupTeacher) {
+                    // Quien llega se encarga también de las tareas de sanción que estén por hacer.
+                    $this->moveTasks($items[$key], $to, $today);
                 }
             }
             $substitution->addInherited($inherited);
@@ -269,7 +272,7 @@ final class TeacherReplacement
      * ellos se les quita lo que se les añadió.
      *
      * @return array{substitute: Teacher, removed: int, kept: int}|null quién le sustituía, lo que se le ha quitado y cuántas materias
-     *                                                                  conserva porque tienen tareas de sanción (null: nadie le sustituía)
+     *                                                                  conserva porque tienen tareas que no se han podido pasar (null: nadie le sustituía)
      */
     public function end(Teacher $replaced, AcademicYear $year, ?Teacher $actor = null): ?array
     {
@@ -330,7 +333,7 @@ final class TeacherReplacement
         $result = [];
         foreach ($ending as $substitution) {
             $id = $substitution->getSubstitute()->getId()->toRfc4122();
-            [$removed, $kept] = $this->withdraw($substitution->getSubstitute(), $substitution->getInherited(), $year);
+            [$removed, $kept] = $this->withdraw($substitution, $year);
             $result[$id] = ['removed' => ($result[$id]['removed'] ?? 0) + $removed, 'kept' => ($result[$id]['kept'] ?? 0) + $kept];
         }
 
@@ -338,15 +341,17 @@ final class TeacherReplacement
     }
 
     /**
-     * Quita a un docente lo que heredó en una sustitución ya cerrada, salvo lo que le siga correspondiendo por otra en curso.
-     *
-     * @param list<string> $keys
+     * Quita a un docente lo que heredó en una sustitución ya cerrada, salvo lo que le siga correspondiendo por otra en curso. Las tareas
+     * de sanción de esas materias pasan a quien ocupa ahora la plaza.
      *
      * @return array{0: int, 1: int} lo quitado y las materias conservadas
      */
-    private function withdraw(Teacher $teacher, array $keys, AcademicYear $year): array
+    private function withdraw(TeacherSubstitution $ended, AcademicYear $year): array
     {
-        $others = $this->substitutions->findOpenStacks($year)->by($teacher);
+        $teacher = $ended->getSubstitute();
+        $keys    = $ended->getInherited();
+        $stacks  = $this->substitutions->findOpenStacks($year);
+        $others  = $stacks->by($teacher);
         // Los perfiles son del centro: al terminar una sustitución de un curso anterior, puede necesitarlos por otra del activo.
         $active = $year->getEducationalCentre()->getActiveAcademicYear();
         if ($active !== null && $active !== $year) {
@@ -365,6 +370,10 @@ final class TeacherReplacement
 
         $removed = $kept = 0;
         foreach (array_intersect_key($this->assignmentsOf($teacher, $year), array_flip($keys)) as $key => $item) {
+            if ($item instanceof GroupTeacher) {
+                $this->moveTasks($item, $stacks->occupant($ended->getReplaced()));
+                $this->moveTasks($item, $ended->getReplaced());
+            }
             if ($this->remove($teacher, $key, $item, $year)) {
                 ++$removed;
             } else {
@@ -373,6 +382,17 @@ final class TeacherReplacement
         }
 
         return [$removed, $kept];
+    }
+
+    /** Pasa las tareas de sanción de una materia a otro docente, si también la tiene asignada. */
+    private function moveTasks(GroupTeacher $from, Teacher $to, ?\DateTimeImmutable $pendingOn = null): void
+    {
+        $target = $from->getGroup()->getTeacherAssignments()->findFirst(
+            static fn (int $i, GroupTeacher $gt): bool => $gt->getTeacher() === $to && $gt->getSubject() === $from->getSubject(),
+        );
+        if ($target !== null && $target !== $from) {
+            $this->sanctionTasks->move($from, $target, $pendingOn);
+        }
     }
 
     /**
@@ -449,7 +469,7 @@ final class TeacherReplacement
     /** @return bool falso si se conserva: borrar una materia con tareas de sanción borraría también las tareas */
     private function remove(Teacher $teacher, string $key, Group|GroupTeacher|TimeSlot|null $item, AcademicYear $year): bool
     {
-        if ($item instanceof GroupTeacher && $this->sanctionTasks->existsForGroupTeacher($item)) {
+        if ($item instanceof GroupTeacher && $this->sanctionTasks->hasTasks($item)) {
             return false;
         }
 

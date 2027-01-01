@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Entity\Sanction;
 use App\Entity\SanctionTask;
+use App\Repository\TeacherSubstitutionRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 class SanctionTaskGenerator
@@ -14,11 +15,13 @@ class SanctionTaskGenerator
         private readonly EntityManagerInterface $em,
         private readonly IncidentEmailNotifier $notifier,
         private readonly FeatureToggle $features,
+        private readonly TeacherSubstitutionRepository $substitutions,
     ) {}
 
     /**
      * Creates one SanctionTask per GroupTeacher currently assigned to the sanction's group,
-     * snapshotting the group's teaching assignments at this moment. No-op if the sanction's
+     * snapshotting the group's teaching assignments at this moment (if a teacher is being
+     * substituted, only the substitute's assignment counts). No-op if the sanction's
      * measures don't require dates, if the sanction opts out of requesting tasks, or if tasks already exist for this sanction (subsequent
      * changes to the group's teaching assignments are handled separately by "refrescar
      * materias", not by calling this method again). Also a no-op when the centre has the
@@ -38,7 +41,8 @@ class SanctionTaskGenerator
         }
 
         $tasks = [];
-        foreach ($sanction->getGroup()->getTeacherAssignments() as $groupTeacher) {
+        $group = $sanction->getGroup();
+        foreach ($this->substitutions->findOpenStacks($group->getAcademicYear())->taught($group->getTeacherAssignments()) as $groupTeacher) {
             $task = new SanctionTask($sanction, $groupTeacher);
             $this->em->persist($task);
             $tasks[] = $task;

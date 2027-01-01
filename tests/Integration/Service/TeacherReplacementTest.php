@@ -10,6 +10,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\Group;
 use App\Entity\GuardCoverage;
 use App\Entity\GuardCoverageKind;
+use App\Entity\GroupTeacher;
 use App\Entity\GuardPost;
 use App\Entity\GuardShift;
 use App\Entity\PersonName;
@@ -20,6 +21,7 @@ use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
 use App\Entity\TimeSlot;
 use App\Repository\AbsenceRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Service\GuardAccumulation;
 use App\Service\GuardRoster;
 use App\Service\GuardStatisticsService;
@@ -139,27 +141,111 @@ class TeacherReplacementTest extends RepositoryTestCase
         self::assertFalse($this->groupA->getTutors()->contains($this->new));
     }
 
-    public function testASubjectWithSanctionTasksIsKept(): void
+    public function testASubjectWhoseTasksHaveNowhereToGoIsKept(): void
     {
         $this->giveEverything($this->old);
         $this->start($this->old, $this->new);
-        $assignment = null;
-        foreach ($this->groupB->getTeacherAssignments() as $candidate) {
-            $assignment = $candidate->getTeacher() === $this->new ? $candidate : $assignment;
-        }
-        self::assertNotNull($assignment);
-        $student = (new Student(new PersonName('Eva', 'Estudiante')))->setStudentId('NIE-1');
-        $student->addGroup($this->groupB);
-        $sanction = (new Sanction())->setStudent($student)->setGroup($this->groupB)->setAcademicYear($this->year)->setRegisteredBy($this->old)->setDetails('x');
-        $this->persist($student, $sanction, new SanctionTask($sanction, $assignment));
+        $task = $this->makeTask($this->new, '2026-01-20');
+        $this->groupB->removeTeacherAssignment($this->assignment($this->old));
+        $this->flush();
 
         $result = $this->end($this->old);
 
         self::assertSame(1, $result['kept'] ?? null);
         self::assertTrue($this->groupB->hasTeacherSubject($this->new, 'Física'));
         self::assertFalse($this->groupA->hasTeacherSubject($this->new, 'Tutoría'));
-        self::assertSame(1, $this->em->getRepository(SanctionTask::class)->count([]));
+        self::assertSame($this->new, $task->getGroupTeacher()->getTeacher());
     }
+
+    // ── Las tareas de sanción ────────────────────────────────────────────────
+
+    public function testPendingTasksGoToWhoeverTeachesAndAllComeBack(): void
+    {
+        $this->giveEverything($this->old);
+        $pending = $this->makeTask($this->old, '2026-01-20');
+        $done    = $this->makeTask($this->old, '2026-01-21')->setCompletedAt(new \DateTimeImmutable('2026-01-09'));
+        $expired = $this->makeTask($this->old, '2026-01-09');
+        $this->flush();
+        $owners = static fn (SanctionTask ...$tasks): array => array_map(static fn (SanctionTask $t): string => $t->getGroupTeacher()->getTeacher()->getName()->getFirstName(), $tasks);
+
+        $quim = $this->makeChain();
+        self::assertSame(['Quim', 'Ana', 'Ana'], $owners($pending, $done, $expired));
+
+        // Lo que Quim rellena pasa también a quien vuelve: la tarea es de la materia.
+        $pending->setDescription('Ejercicios 1 a 5')->setCompletedAt(new \DateTimeImmutable('2026-01-19'));
+        $this->flush();
+        self::assertSame(0, $this->end($this->new)['kept'] ?? null);
+        self::assertSame(['Nico', 'Ana', 'Ana'], $owners($pending, $done, $expired));
+        self::assertFalse($this->groupB->hasTeacherSubject($quim, 'Física'));
+
+        self::assertSame(0, $this->end($this->old)['kept'] ?? null);
+        self::assertSame(['Ana', 'Ana', 'Ana'], $owners($pending, $done, $expired));
+        self::assertSame(3, $this->em->getRepository(SanctionTask::class)->count([]));
+    }
+
+    public function testTasksOfTheOneWhoLeavesGoToWhoeverTeachesNow(): void
+    {
+        $this->giveEverything($this->old);
+        $this->start($this->old, $this->new);
+        $done = $this->makeTask($this->new, '2026-01-20')->setCompletedAt(new \DateTimeImmutable('2026-01-12'));
+        $this->flush();
+        $this->start($this->new, $this->third);
+        self::assertSame($this->new, $done->getGroupTeacher()->getTeacher());
+
+        $this->leave($this->new);
+
+        self::assertSame($this->third, $done->getGroupTeacher()->getTeacher());
+        self::assertFalse($this->groupB->hasTeacherSubject($this->new, 'Física'));
+    }
+
+    /** Hasta ahora se creaban dos tareas, la del docente ausente y la de su sustituto/a. */
+    public function testDuplicatedTasksAreMerged(): void
+    {
+        $this->giveEverything($this->old);
+        $this->start($this->old, $this->new);
+        $blank    = $this->makeTask($this->old, '2026-01-20');
+        $filled   = $this->makeTask($this->new, '2026-01-20', $blank->getSanction())->setDescription('Lectura');
+        $other    = $this->makeTask($this->old, '2026-01-21')->setDescription('Resumen');
+        $both     = $this->makeTask($this->new, '2026-01-21', $other->getSanction())->setDescription('Mapa');
+        $useless  = $this->makeTask($this->new, '2026-01-22');
+        $prepared = $this->makeTask($this->old, '2026-01-22', $useless->getSanction())->setDescription('Esquema');
+        $this->flush();
+
+        $result = $this->end($this->old);
+
+        $this->em->clear();
+        $left = [];
+        foreach ($this->em->getRepository(SanctionTask::class)->findAll() as $task) {
+            $left[] = $task->getGroupTeacher()->getTeacher()->getName()->getFirstName() . ': ' . $task->getDescription();
+        }
+        sort($left);
+        self::assertSame(['Ana: Esquema', 'Ana: Lectura', 'Ana: Resumen', 'Nico: Mapa'], $left);
+        self::assertSame(1, $result['kept'] ?? null, 'si los dos escribieron algo, no se pierde nada');
+        self::assertNotSame($filled, $prepared);
+        self::assertNotSame($both, $useless);
+    }
+
+    public function testOnlyWhoeverTeachesIsAskedForTasks(): void
+    {
+        $this->giveEverything($this->old);
+        $this->groupB->addTeacher($this->third, 'Física');
+        $this->groupB->addTeacher($this->old, 'Música');
+        $this->flush();
+        $this->start($this->old, $this->new);
+        $this->groupB->removeTeacherAssignment($this->assignment($this->new, 'Música'));
+        $this->flush();
+
+        $teachers = array_map(
+            static fn (GroupTeacher $gt): string => $gt->getTeacher()->getName()->getFirstName() . ': ' . $gt->getSubject(),
+            self::getContainer()->get(TeacherSubstitutionRepository::class)->findOpenStacks($this->year)->taught($this->groupB->getTeacherAssignments()),
+        );
+        sort($teachers);
+
+        // Tere comparte la materia y no sustituye a nadie; de la Música de Ana no se encarga nadie más.
+        self::assertSame(['Ana: Música', 'Nico: Física', 'Tere: Física'], $teachers);
+    }
+
+    // ── Lo que no se puede ───────────────────────────────────────────────────
 
     public function testImpossibleReplacementsAreRejected(): void
     {
@@ -703,6 +789,33 @@ class TeacherReplacementTest extends RepositoryTestCase
     private function openSubstitutions(): array
     {
         return array_values($this->em->getRepository(TeacherSubstitution::class)->findBy(['endedOn' => null]));
+    }
+
+    private function assignment(Teacher $teacher, string $subject = 'Física'): GroupTeacher
+    {
+        foreach ($this->groupB->getTeacherAssignments() as $assignment) {
+            if ($assignment->getTeacher() === $teacher && $assignment->getSubject() === $subject) {
+                return $assignment;
+            }
+        }
+        self::fail('no tiene la materia');
+    }
+
+    /** Una tarea de Física de 1ºB para una sanción que termina ese día. */
+    private function makeTask(Teacher $teacher, string $until, ?Sanction $sanction = null): SanctionTask
+    {
+        if ($sanction === null) {
+            $student = (new Student(new PersonName('Eva', 'Estudiante')))->setStudentId(uniqid('NIE-'));
+            $student->addGroup($this->groupB);
+            $sanction = (new Sanction())->setStudent($student)->setGroup($this->groupB)->setAcademicYear($this->year)->setRegisteredBy($this->old)->setDetails('x')
+                ->setEffectiveFrom(new \DateTimeImmutable($until))->setEffectiveTo(new \DateTimeImmutable($until));
+            $this->persist($student, $sanction);
+        }
+        $task = new SanctionTask($sanction, $this->assignment($teacher));
+        $sanction->getTasks()->add($task);
+        $this->persist($task);
+
+        return $task;
     }
 
     private function giveEverything(Teacher $teacher): void

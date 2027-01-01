@@ -28,6 +28,7 @@ use App\Entity\SettingDefinition;
 use App\Entity\SettingFile;
 use App\Entity\Student;
 use App\Entity\Teacher;
+use App\Entity\TeacherSubstitution;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 use App\Tests\Integration\ControllerTestCase;
@@ -1316,6 +1317,46 @@ class SanctionControllerTest extends ControllerTestCase
         self::assertSelectorTextContains('body', 'Física');
         self::assertSelectorTextNotContains('body', 'ya tiene trabajo asignado');
         self::assertCount(1, $crawler->filter('button[type="submit"]'));
+    }
+
+    public function testRefreshingOnlyAsksWhoeverTeachesDuringASubstitution(): void
+    {
+        [$admin, $centre, $group, $student] = $this->makeScenario();
+        $year = $group->getAcademicYear();
+        $ana  = $this->makeTeacher('ana.baja');
+        $nico = $this->makeTeacher('nico.sustituto');
+        $this->persist($ana, $nico);
+        foreach ([$ana, $nico] as $teacher) {
+            $group->addTeacher($teacher, 'Física');
+            $group->addTeacher($teacher, 'Música');
+        }
+        $sanction = $this->makeSanction($admin, $student, $group);
+        $this->persist(new TeacherSubstitution($year, $ana, $nico, \Symfony\Component\Clock\now()));
+        foreach ($group->getTeacherAssignments() as $assignment) {
+            if ($assignment->getTeacher() === $ana) {
+                $task = new SanctionTask($sanction, $assignment);
+                if ($assignment->getSubject() === 'Música') {
+                    $task->setDescription('Preparada antes de la baja')->setCompletedAt(\Symfony\Component\Clock\now());
+                }
+                $this->persist($task);
+            }
+        }
+        $this->flush();
+        $this->loginAs($admin, $centre);
+        $id = $sanction->getId()->toRfc4122();
+        $this->em->clear();
+
+        $crawler = $this->client->request('GET', '/sanciones/' . $id . '/tareas/refrescar');
+        self::assertSelectorTextNotContains('body', 'ya tiene trabajo asignado');
+        $this->client->submit($crawler->filter('form:has(button[type="submit"])')->last()->form());
+
+        $this->em->clear();
+        $left = array_map(
+            static fn (SanctionTask $t): string => $t->getGroupTeacher()->getSubject() . ': ' . strstr((string) $t->getGroupTeacher()->getTeacher()->getUsername(), '.', true),
+            $this->em->getRepository(SanctionTask::class)->findAll(),
+        );
+        sort($left);
+        self::assertSame(['Física: nico', 'Música: ana'], $left);
     }
 
     public function testRefreshTasksPreviewWarnsWhenStaleTaskHasData(): void

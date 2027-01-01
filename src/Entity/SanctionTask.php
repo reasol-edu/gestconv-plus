@@ -64,6 +64,13 @@ class SanctionTask
         return $this->groupTeacher;
     }
 
+    public function setGroupTeacher(GroupTeacher $groupTeacher): static
+    {
+        $this->groupTeacher = $groupTeacher;
+
+        return $this;
+    }
+
     public function getDescription(): ?string
     {
         return $this->description;
@@ -103,6 +110,12 @@ class SanctionTask
     public function isCompleted(): bool
     {
         return $this->completedAt !== null;
+    }
+
+    /** Si nadie ha escrito ni adjuntado nada todavía. */
+    public function isBlank(): bool
+    {
+        return !$this->isCompleted() && !$this->notApplicable && ($this->description ?? '') === '' && $this->attachments->isEmpty();
     }
 
     /** @return Collection<int, SanctionTaskAttachment> */
