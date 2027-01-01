@@ -176,6 +176,13 @@ inside a transaction with a pessimistic lock on the year.
 - **`inherited` is what was given, not what is left**: if something is taken away by hand during the substitution the key stays,
   so the earlier guard shifts still count for the holder and calling `start()` again doesn't give it back (it returns how many
   things as `withheld`). What the substitute no longer has is worked out by comparing it with their current assignments.
+- **`own`** is a snapshot of what the substitute had when they started, so «assigned meanwhile» is current − `inherited` − `own` (null in
+  rows created before that column: unknown, never guessed). `ending()` computes what there is to decide and `end()` only accepts what
+  `ending()` offers: what passes to whoever returns, what they lose too, and which substitutes leave the year
+  (`removeTeacher()`, never disabling the account: it may be in use at another centre). Passing something = adding it to the
+  returner and to `inherited`, so withdrawal and guard attribution need no special case.
+- `endedOn` is the day they return, not the day it was recorded; it can be before `startsOn` (someone who arrived later never
+  covered them).
 - `changeStart()` corrects the date without touching any assignment. `breakdown()` feeds the «Gestionar sustitución» page.
 - **A substituted teacher counts as covered on those days**, whatever the absence's `hasSubstitute` says: `AbsenceRepository` and
   `ActivityRepository` leave them out day by day, the calendar gets `UncoveredAbsence` stretches, and `AbsenceCover` (Twig:

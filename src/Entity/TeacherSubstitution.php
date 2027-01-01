@@ -44,7 +44,7 @@ class TeacherSubstitution
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $startsOn;
 
-    /** Día en que se dio por terminada (null: sigue en curso). */
+    /** Día en que vuelve el docente (null: sigue en curso). Si es anterior a `startsOn`, no llegó a sustituirle ningún día. */
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $endedOn = null;
 
@@ -55,6 +55,15 @@ class TeacherSubstitution
      */
     #[ORM\Column(type: Types::JSON)]
     private array $inherited = [];
+
+    /**
+     * Lo que el sustituto/a ya tenía al empezar, con las mismas claves: lo demás se le asignó durante la sustitución (null: no se sabe, es
+     * anterior a que se anotara).
+     *
+     * @var list<string>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $own = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -146,6 +155,20 @@ class TeacherSubstitution
     public function addInherited(array $keys): static
     {
         $this->inherited = array_values(array_unique([...$this->inherited, ...$keys]));
+
+        return $this;
+    }
+
+    /** @return list<string>|null */
+    public function getOwn(): ?array
+    {
+        return $this->own;
+    }
+
+    /** @param list<string> $keys */
+    public function setOwn(array $keys): static
+    {
+        $this->own = $keys;
 
         return $this;
     }

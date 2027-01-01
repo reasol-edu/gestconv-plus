@@ -12,10 +12,12 @@ use App\Entity\TimeSlot;
 final readonly class InheritableAssignment
 {
     /**
-     * @param string       $kind    `profile`, `tutor`, `subject` o `guard`
-     * @param Teacher|null            $from    por quién lo tiene, si es de otra sustitución
+     * @param string       $key  cómo se anota en la sustitución ({@see TeacherReplacement})
+     * @param string       $kind `profile`, `tutor`, `subject` o `guard`
+     * @param Teacher|null $from por quién lo tiene, si es de otra sustitución, o quién lo tiene, al decidir cómo se termina
      */
     public function __construct(
+        public string $key,
         public string $kind,
         public ?string $profile = null,
         public ?Group $group = null,

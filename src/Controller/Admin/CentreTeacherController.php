@@ -696,12 +696,13 @@ class CentreTeacherController extends AbstractController
             'startsOn'     => $startsOn ?? $substitution->getStartsOn()->format('Y-m-d'),
             'today'        => $this->clock->now()->format('Y-m-d'),
             'error'        => $error,
+            'ending'       => $this->replacement->ending($teacher, $year, $this->currentTeacher()),
         ]);
     }
 
     /**
-     * «Terminar sustitución» del docente sustituido: recupera su tiempo de guardia acumulado y al sustituto/a se le quita lo que se le
-     * añadió.
+     * «Terminar sustitución» del docente sustituido: vuelve un día, recupera su tiempo de guardia acumulado y a quienes llegaron después
+     * se les quita lo que se les añadió. El formulario decide qué pasa a quien vuelve, qué deja de tener y quién deja el curso.
      */
     #[Route('/{teacherId}/terminar-sustitucion', name: 'app_centre_teachers_end_replacement', methods: ['POST'])]
     public function endReplacement(string $centreId, string $teacherId, Request $request): Response
@@ -717,17 +718,52 @@ class CentreTeacherController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $ended = $this->em->wrapInTransaction(function () use ($teacher, $year): ?array {
-            $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+        $manage   = $this->redirectToRoute('app_centre_teachers_replacement', ['centreId' => $centre->getId(), 'teacherId' => $teacherId]);
+        $returned = trim($request->request->getString('ended_on'));
+        $day      = $returned === '' ? null : DateInput::parse($returned);
+        if ($returned !== '' && $day === null) {
+            $this->addFlash('error', $this->t('centre_teachers.replace.error.date'));
 
-            return $this->replacement->end($teacher, $year, $this->currentTeacher());
+            return $manage;
+        }
+
+        $ended = $this->em->wrapInTransaction(function () use ($teacher, $year, $day, $request): array|string|null {
+            $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+            try {
+                return $this->replacement->end(
+                    $teacher,
+                    $year,
+                    $this->currentTeacher(),
+                    $day,
+                    $this->stringList($request->request->all('pass')),
+                    $this->stringList($request->request->all('drop')),
+                    $this->stringList($request->request->all('leave')),
+                );
+            } catch (TeacherReplacementException $e) {
+                return $this->replacementError($e);
+            }
         });
 
+        if (is_string($ended)) {
+            $this->addFlash('error', $ended);
+
+            return $manage;
+        }
         if ($ended === null) {
             $this->addFlash('error', $this->translator->trans('centre_teachers.replacement.flash.not_replaced', ['%name%' => $teacher->getName()->full()], 'admin'));
         } else {
             $names = ['%name%' => $teacher->getName()->full(), '%substitute%' => $ended['substitute']->getName()->full()];
             $this->addFlash('success', $this->translator->trans('centre_teachers.replacement.flash.ended', $names + ['%removed%' => $ended['removed']], 'admin'));
+            foreach (['passed', 'dropped'] as $decision) {
+                if ($ended[$decision] > 0) {
+                    $this->addFlash('success', $this->translator->trans('centre_teachers.replacement.flash.' . $decision, $names + ['%count%' => $ended[$decision]], 'admin'));
+                }
+            }
+            if ($ended['left'] !== []) {
+                $this->addFlash('success', $this->translator->trans('centre_teachers.replacement.flash.left', [
+                    '%names%' => implode(', ', array_map(static fn (Teacher $t): string => $t->getName()->full(), $ended['left'])),
+                ], 'admin'));
+            }
             if ($ended['kept'] > 0) {
                 $this->addFlash('error', $this->translator->trans('centre_teachers.replacement.flash.kept', $names + ['%count%' => $ended['kept']], 'admin'));
             }

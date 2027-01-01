@@ -111,11 +111,11 @@ sustituido, el botón **Gestionar sustitución** abre una pantalla donde se pued
     | Apartado | Qué contiene | Al terminar |
     |---|---|---|
     | **Heredado** | Lo que tiene por esta sustitución. | Se le quita, salvo lo que necesite para otra sustitución. |
-    | **Suyo** | Lo que tiene por su cuenta. | Lo conserva. |
-    | **Heredado que ya no tiene** | Lo que se le quitó durante la sustitución. | Nada que quitar. |
+    | **Suyo** | Lo que tiene por su cuenta o se le asignó durante la sustitución. | Lo conserva, salvo lo que se elija al terminar. |
+    | **Heredado que ya no tiene** | Lo que se le quitó durante la sustitución. | Se puede quitar también a quien vuelve. |
     | **De otras sustituciones** | Lo que tiene por sustituir también a otra persona (solo aparece si lo hay). | Lo conserva hasta que termine la otra. |
 
-- **Terminar la sustitución**.
+- **[Terminar la sustitución](#terminar-una-sustitucion)**.
 
 ![Listado de docentes con la fila de la docente sustituida, el botón «Gestionar sustitución» y la fila de su sustituto](img/centro/centro-docentes-sustituciones.png)
 
@@ -123,24 +123,41 @@ sustituido, el botón **Gestionar sustitución** abre una pantalla donde se pued
 
 #### Terminar una sustitución {#terminar-una-sustitucion}
 
-Cuando vuelva el docente sustituido, pulsa **Gestionar sustitución** en su fila, después **Terminar
-sustitución** y confirma:
+Cuando vuelva el docente sustituido, pulsa **Gestionar sustitución** en su fila. Al final de la pantalla,
+en **Terminar sustitución**, revisa lo que se propone:
 
-- recupera su **tiempo de guardia acumulado**, incluido el que ha hecho el sustituto/a en su lugar
+- **Día en que vuelve**: hoy, si no se cambia. Si volvió antes, pon la fecha real. No puede ser
+  posterior a hoy ni anterior al comienzo de la sustitución.
+- **Asignado durante la sustitución**: guardias, materias, tutorías o perfiles que se le dieron al
+  sustituto/a mientras tanto. Lo que esté marcado **pasa a quien vuelve**; lo demás se lo queda quien lo
+  tiene. Ya viene marcado si el sustituto/a no tiene nada más en el curso. El **equipo directivo** no
+  aparece: es de la persona.
+- **Quitado durante la sustitución**: lo que se le quitó al sustituto/a y el docente que vuelve todavía
+  conserva. Márcalo si tampoco debe tenerlo ya, por ejemplo porque cambió el horario.
+- **Quitar del curso académico**: los sustitutos que dejan el curso. Ya vienen marcados quienes no tienen
+  nada más en él. Conservan su **cuenta** y todo lo que registraron, pueden trabajar en otro centro y se les
+  puede volver a añadir. No aparecen quienes tienen otra sustitución en curso, el equipo directivo ni quien
+  está haciendo el cambio.
+
+Cada apartado solo se muestra si hay algo que decidir. Al pulsar **Terminar sustitución** y confirmar, el
+docente que vuelve:
+
+- recupera su **tiempo de guardia acumulado**, incluido el que se ha hecho en su lugar
   (se explica en [Asignar a alguien](08-ausencias-y-guardias.md#asignar-a-alguien));
-- al sustituto/a **se le quitan** los perfiles, tutorías, materias y guardias que se le añadieron, y solo
-  esos: lo que ya tenía por su cuenta se conserva;
-- las **tareas de sanción** de esas materias pasan a quien vuelve, también las que rellenó el sustituto/a.
-  Si alguna no se puede pasar (porque quien vuelve ya no da esa materia, o porque los dos habían
-  rellenado la suya), el sustituto/a conserva la materia para no perder la tarea, y un aviso lo indica.
+- recibe las **tareas de sanción** de sus materias, también las que rellenó el sustituto/a. Si alguna no se
+  puede pasar (porque ya no da esa materia, o porque los dos habían rellenado la suya), el sustituto/a
+  conserva la materia y sigue en el curso para no perder la tarea, y un aviso lo indica.
 
-Si se **borra la cuenta** de uno de los dos docentes, la sustitución termina antes.
+Al sustituto/a **se le quitan** los perfiles, tutorías, materias y guardias que se le añadieron; lo que ya
+tenía por su cuenta se conserva.
+
+En las sustituciones que empezaron antes de esta versión no se sabe qué se asignó durante ellas: aparece todo
+como **Suyo** y hay que repartirlo a mano.
+
+Si se **borra la cuenta** de uno de los dos docentes, la sustitución termina antes. Y si se usa **Quitar del
+curso académico** en la fila del sustituto/a sin terminarla, también termina.
 
 ![Confirmación antes de terminar la sustitución](img/centro/centro-docentes-terminar-sustitucion.png)
-
-El sustituto/a **sigue en el curso** por si tiene algo pendiente. Si ya no está en el centro, usa
-**Quitar del curso académico** en su fila; hacerlo directamente, sin terminar antes la sustitución,
-también la termina.
 
 #### Cuando al sustituto/a también le sustituyen {#sustituciones-encadenadas}
 
@@ -155,7 +172,7 @@ tenga Nico, también lo de Ana, y se le cuenta el tiempo de guardia acumulado de
 | Nico deja el centro | **Quitar del curso académico** en la fila de Nico | Quim pasa a sustituir **directamente a Ana**, sin perder nada de lo heredado de ella. |
 
 La regla es siempre la misma: cuando vuelve alguien, terminan las sustituciones de todos los que llegaron
-después que él.
+después que él, y se propone quitarlos del curso a todos.
 
 En los dos últimos casos, si Nico tenía además algo **por su cuenta** (una guardia o una tutoría propias),
 Quim lo sigue cubriendo: su sustitución de Nico continúa hasta que se termine. Las dos se terminan por

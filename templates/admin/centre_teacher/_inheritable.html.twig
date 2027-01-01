@@ -1,0 +1,11 @@
+{# Algo que se hereda al sustituir (`item`, InheritableAssignment): perfil, tutoría, materia o guardia. #}
+<span class="text-xs text-gray-500">{{ ('centre_teachers.manage.kind.' ~ item.kind)|trans({}, 'admin') }}</span>
+{% if item.kind == 'profile' %}
+    {{ ('centre_teachers.manage.profile.' ~ item.profile)|trans({}, 'admin') }}
+{% elseif item.kind == 'tutor' %}
+    {{ item.group.name }}
+{% elseif item.kind == 'subject' %}
+    {{ item.subject }} · {{ item.group.name }}
+{% else %}
+    {{ ('weekday.' ~ (item.slot.dayOfWeek + 1))|trans({}, 'calendar') }} · {{ item.slot.name }} <span class="whitespace-nowrap">({{ item.slot.startTime|date('H:i') }}–{{ item.slot.endTime|date('H:i') }})</span>
+{% endif %}

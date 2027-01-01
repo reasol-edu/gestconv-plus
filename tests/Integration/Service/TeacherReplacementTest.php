@@ -157,6 +157,134 @@ class TeacherReplacementTest extends RepositoryTestCase
         self::assertSame($this->new, $task->getGroupTeacher()->getTeacher());
     }
 
+    // ── El día de la vuelta y lo que se decide entonces ──────────────────────
+
+    public function testTheReturnDaySaysWhoseGuardsAreWhose(): void
+    {
+        $quim = $this->makeChain();
+        $this->shift($this->new, '2026-01-20', 5);
+        self::mockTime('2026-01-26 10:00:00');
+        $this->shift($quim, '2026-01-26', 7);
+
+        foreach (['2026-01-27' => TeacherReplacementException::FUTURE_END, '2026-01-11' => TeacherReplacementException::END_BEFORE_START] as $day => $error) {
+            try {
+                $this->end($this->old, $day);
+                self::fail('no se puede');
+            } catch (TeacherReplacementException $e) {
+                self::assertSame($error, $e->getMessage());
+            }
+        }
+        $this->end($this->old, '2026-01-16');
+
+        // Quim llegó el 19, cuando Ana ya había vuelto: es como si no la hubiera sustituido.
+        self::assertSame([], $this->openSubstitutions());
+        $ended = array_map(static fn (TeacherSubstitution $s): string => (string) $s->getEndedOn()?->format('Y-m-d'), $this->em->getRepository(TeacherSubstitution::class)->findAll());
+        sort($ended);
+        self::assertSame(['2026-01-16', '2026-01-16'], $ended);
+        self::assertSame(['Ana' => 60 + 30, 'Nico' => 5, 'Quim' => 20 + 7], $this->minutes('2026-01-26'));
+    }
+
+    public function testWhatWasAssignedMeanwhileCanPassToWhoeverComesBack(): void
+    {
+        $this->giveEverything($this->old);
+        $this->start($this->old, $this->new);
+        $this->slot2->addGuard($this->new);
+        $this->groupA->addTeacher($this->new, 'Refuerzo');
+        $this->centre->addAdmin($this->new);
+        $this->slot->removeGuard($this->new);
+        $this->flush();
+        $guard  = TeacherReplacement::GUARD . $this->slot2->getId()->toRfc4122();
+        $lost   = TeacherReplacement::GUARD . $this->slot->getId()->toRfc4122();
+        $ending = $this->service()->ending($this->old, $this->year);
+
+        self::assertEqualsCanonicalizing([$guard, 'subject:' . $this->groupA->getId()->toRfc4122() . ':Refuerzo'], array_keys($ending->gained));
+        self::assertSame([], $ending->proposed, 'con el equipo directivo, tiene algo suyo');
+        self::assertSame([$lost], array_keys($ending->lost));
+        self::assertSame([], $ending->leavers);
+
+        // Lo que no se ofrece no se atiende.
+        $result = $this->end($this->old, pass: [$guard, 'profile:admin'], drop: [$lost, $guard], leavers: [$this->new]);
+
+        self::assertSame([1, 1, []], [$result['passed'] ?? null, $result['dropped'] ?? null, $result['left'] ?? null]);
+        $this->reloadAll();
+        self::assertTrue($this->slot2->getGuards()->contains($this->old));
+        self::assertFalse($this->slot2->getGuards()->contains($this->new));
+        self::assertFalse($this->slot->getGuards()->contains($this->old));
+        self::assertTrue($this->groupA->hasTeacherSubject($this->new, 'Refuerzo'));
+        self::assertTrue($this->centre->getAdmins()->contains($this->new));
+        self::assertTrue($this->year->getTeachers()->contains($this->new));
+    }
+
+    public function testTheWholeChainLeavesTheYearWhenTheFirstComesBack(): void
+    {
+        $this->giveEverything($this->old);
+        $quim = $this->makeChain();
+        $this->slot2->addGuard($quim);
+        $this->flush();
+        $guard  = TeacherReplacement::GUARD . $this->slot2->getId()->toRfc4122();
+        $ending = $this->service()->ending($this->old, $this->year);
+        self::assertSame([$this->new, $quim], $ending->leaving);
+        self::assertSame([$guard => true], $ending->proposed);
+
+        $result = $this->end($this->old, pass: [$guard], leavers: $ending->leaving);
+
+        self::assertSame([$this->new, $quim], $result['left'] ?? null);
+        $this->reloadAll();
+        self::assertFalse($this->year->getTeachers()->contains($this->new));
+        self::assertFalse($this->year->getTeachers()->contains($quim));
+        self::assertTrue($this->year->getTeachers()->contains($this->old));
+        self::assertTrue($this->slot2->getGuards()->contains($this->old));
+        self::assertTrue($quim->isActive(), 'conserva su cuenta');
+    }
+
+    public function testWhoeverHasSomethingElseIsNotProposedToLeave(): void
+    {
+        $this->giveEverything($this->old);
+        $this->slot2->addGuard($this->new);
+        $this->flush();
+        $this->start($this->old, $this->new);
+        $ending = $this->service()->ending($this->old, $this->year);
+        self::assertSame([[$this->new], []], [$ending->leavers, $ending->leaving]);
+        self::assertSame([], $this->service()->ending($this->old, $this->year, $this->new)->leavers, 'nadie se quita a sí mismo');
+
+        // Con otra sustitución en curso no puede irse: la dejaría a medias.
+        $this->start($this->third, $this->new);
+        self::assertSame([], $this->service()->ending($this->old, $this->year)->leavers);
+    }
+
+    public function testWhoeverLeavesTakesNothingWithThemAndWhoeverKeepsATaskStays(): void
+    {
+        $this->giveEverything($this->old);
+        $this->start($this->old, $this->new);
+        $this->slot2->addGuard($this->new);
+        $this->flush();
+        $this->end($this->old, leavers: [$this->new]);
+        self::assertSame([], $this->slot2->getGuards()->toArray(), 'nadie la quiso, y quien la tenía se ha ido');
+
+        $this->year->addTeacher($this->new);
+        $this->flush();
+        $this->start($this->old, $this->new);
+        $this->makeTask($this->new, '2026-01-20');
+        $this->groupB->removeTeacherAssignment($this->assignment($this->old));
+        $this->flush();
+        $result = $this->end($this->old, leavers: [$this->new]);
+        self::assertSame([1, []], [$result['kept'] ?? null, $result['left'] ?? null]);
+        self::assertTrue($this->year->getTeachers()->contains($this->new));
+    }
+
+    public function testWhatWasAssignedMeanwhileIsPartOfThePostForTheNextSubstitute(): void
+    {
+        $this->giveEverything($this->old);
+        $this->start($this->old, $this->new);
+        $this->slot2->addGuard($this->new);
+        $this->flush();
+        $this->start($this->new, $this->third);
+
+        $posts = array_map(static fn (TeacherSubstitution $s): string => $s->getReplaced()->getName()->getFirstName(), $this->openSubstitutions());
+        self::assertSame(['Ana', 'Ana'], $posts);
+        self::assertTrue($this->slot2->getGuards()->contains($this->third));
+    }
+
     // ── Las tareas de sanción ────────────────────────────────────────────────
 
     public function testPendingTasksGoToWhoeverTeachesAndAllComeBack(): void
@@ -749,10 +877,17 @@ class TeacherReplacementTest extends RepositoryTestCase
         return null;
     }
 
-    /** @return array{substitute: Teacher, removed: int, kept: int}|null */
-    private function end(Teacher $replaced): ?array
+    /**
+     * @param list<string>  $pass
+     * @param list<string>  $drop
+     * @param list<Teacher> $leavers
+     *
+     * @return array{substitute: Teacher, removed: int, kept: int, passed: int, dropped: int, left: list<Teacher>}|null
+     */
+    private function end(Teacher $replaced, ?string $day = null, array $pass = [], array $drop = [], array $leavers = []): ?array
     {
-        $result = $this->service()->end($replaced, $this->year);
+        $ids    = array_map(static fn (Teacher $t): string => $t->getId()->toRfc4122(), $leavers);
+        $result = $this->service()->end($replaced, $this->year, null, $day === null ? null : new \DateTimeImmutable($day), $pass, $drop, $ids);
         $this->flush();
 
         return $result;

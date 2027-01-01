@@ -243,6 +243,43 @@ class CentreTeacherControllerTest extends ControllerTestCase
         self::assertSelectorTextContains('body', 'no le sustituye nadie');
     }
 
+    public function testTheEndingFormProposesTheUsualAndTellsWhatWasDone(): void
+    {
+        $w = $this->makeReplacement();
+        $this->em->find(\App\Entity\TimeSlot::class, $w['slot']->getId())->removeGuard($this->em->find(Teacher::class, $w['new']->getId()));
+        $extra = (new \App\Entity\TimeSlot())->setName('5ª')->setDayOfWeek(2)->setAcademicYear($this->em->find(AcademicYear::class, $w['year']->getId()))
+            ->setStartTime(new \DateTimeImmutable('12:00'))->setEndTime(new \DateTimeImmutable('13:00'));
+        $extra->addGuard($this->em->find(Teacher::class, $w['new']->getId()));
+        $this->persist($extra);
+        $this->flush();
+
+        $form = $this->client->request('GET', $this->managePage($w))->filter('form[action$="/terminar-sustitucion"]');
+        self::assertSelectorTextContains('[data-testid="ending-pass"]', 'Miércoles · 5ª');
+        self::assertSelectorExists('[data-testid="ending-pass"] input[checked]');
+        self::assertSelectorTextContains('[data-testid="ending-drop"]', 'Martes · 3ª');
+        self::assertSelectorNotExists('[data-testid="ending-drop"] input[checked]');
+        self::assertSelectorTextContains('[data-testid="ending-leave"]', 'Nico Nuevo');
+        self::assertSelectorExists('[data-testid="ending-leave"] input[checked]');
+
+        // Un día imposible no termina nada y lo explica.
+        foreach (['ayer' => 'Escribe una fecha válida', '2999-01-01' => 'no puede ser posterior a hoy', '2000-01-01' => 'no puede ser anterior'] as $day => $error) {
+            $this->client->request('POST', (string) $form->attr('action'), ['_token' => $form->form()->get('_token')->getValue(), 'ended_on' => $day]);
+            self::assertResponseRedirects($this->managePage($w));
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('body', $error);
+        }
+
+        $this->client->submit($form->form());
+        self::assertResponseRedirects($w['url']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Han pasado a Ana Antigua 1');
+        self::assertSelectorTextContains('body', 'Ya no está(n) en el curso: Nico Nuevo');
+        $this->em->clear();
+        $year = $this->em->find(AcademicYear::class, $w['year']->getId());
+        self::assertFalse($year->getTeachers()->contains($this->em->find(Teacher::class, $w['new']->getId())));
+        self::assertTrue($this->em->find(\App\Entity\TimeSlot::class, $extra->getId())->getGuards()->contains($this->em->find(Teacher::class, $w['old']->getId())));
+    }
+
     public function testTheManagePageShowsWhereEachThingComesFrom(): void
     {
         $w      = $this->makeReplacement();
