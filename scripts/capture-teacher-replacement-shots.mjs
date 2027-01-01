@@ -72,7 +72,7 @@ await open(bothUrl);
 await page.locator('[data-testid="replaced-by"]').scrollIntoViewIfNeeded();
 await page.screenshot({ path: `${root}/centro-docentes-sustituciones.png` });
 
-// La pantalla de la sustitución, con algo que ya no tiene, y la confirmación al terminarla.
+// La pantalla de la sustitución, con algo que ya no tiene y algo que se le asignó mientras tanto, y la confirmación al terminarla.
 seed('despues');
 await page.getByRole('link', { name: 'Gestionar sustitución' }).click();
 await settle();

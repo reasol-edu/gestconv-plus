@@ -3,7 +3,7 @@
 // mismas variables de entorno que el servidor, sobre una BD DESECHABLE con fixtures y `tmp:seed-shots` (ver README.md de esta carpeta):
 //
 //     php scripts/seed/seed-teacher-replacement.php antes     → qué tienen Beatriz (la sustituida) y Alfonso (el sustituto)
-//     php scripts/seed/seed-teacher-replacement.php despues   → a Alfonso se le quita una guardia que había heredado
+//     php scripts/seed/seed-teacher-replacement.php despues   → a Alfonso se le quita una guardia que había heredado y se le asigna otra
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 (new Symfony\Component\Dotenv\Dotenv())->bootEnv(dirname(__DIR__, 2) . '/.env');
 \Symfony\Component\Clock\Clock::set(new \Symfony\Component\Clock\MockClock(getenv('SHOTS_NOW') ?: '2026-10-05 09:30:00', getenv('APP_TIMEZONE') ?: 'Europe/Madrid'));
@@ -23,6 +23,7 @@ $beatriz = $teacher('beatriz.alonso');
 $alfonso = $teacher('alfonso.serrano');
 if (($argv[1] ?? '') === 'despues') {
     $slot(3, '3ª hora')->removeGuard($alfonso);
+    $slot(2, '2ª hora')->addGuard($alfonso);
 } else {
     $centre->addCommitteeMember($beatriz);
     $slot(1, '2ª hora')->addGuard($beatriz);
