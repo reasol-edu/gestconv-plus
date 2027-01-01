@@ -8,6 +8,7 @@ use App\Entity\AcademicYear;
 use App\Entity\Absence;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
+use App\Service\SubstitutionStacks;
 use App\Service\DateInput;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -170,21 +171,9 @@ class AbsenceRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        /** @var list<array{id: mixed}> $replaced */
-        $replaced = $this->getEntityManager()->createQueryBuilder()
-            ->select('t.id AS id')
-            ->from(TeacherSubstitution::class, 's')
-            ->join('s.replaced', 't')
-            ->where('s.academicYear = :year')
-            ->andWhere('s.startsOn <= :date')
-            ->andWhere('s.endedOn IS NULL OR s.endedOn > :date')
-            ->setParameter('year', $year->getId(), 'uuid')
-            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
-            ->getQuery()
-            ->getResult();
-
-        $result = [];
-        foreach ([...$rows, ...$replaced] as $row) {
+        $substitutions = $this->getEntityManager()->getRepository(TeacherSubstitution::class)->findByAcademicYear($year);
+        $result        = SubstitutionStacks::on($substitutions, $date)->absentIds();
+        foreach ($rows as $row) {
             if ($row['id'] instanceof \Symfony\Component\Uid\Uuid) {
                 $result[$row['id']->toRfc4122()] = true;
             }

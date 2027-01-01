@@ -12,6 +12,7 @@ use App\Repository\TeacherRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AppSettings;
+use App\Service\SubstitutionStacks;
 use App\Service\TenantContext;
 use App\Twig\Components\PaginatedListTrait;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,19 +50,28 @@ class TeacherCentreListComponent extends AbstractController
      *
      * `orphans` son las de quienes ya no están en el curso: no tienen fila, así que se terminan desde la del sustituto/a.
      *
-     * @return array{replaced: array<string, TeacherSubstitution>, substitutes: array<string, list<TeacherSubstitution>>, orphans: array<string, list<TeacherSubstitution>>} por id del docente
+     * @return array{replaced: array<string, TeacherSubstitution>, substitutes: array<string, array<string, array{teacher: Teacher, since: \DateTimeImmutable}>>, orphans: array<string, array<string, array{teacher: Teacher, since: \DateTimeImmutable}>>} por id del docente
      */
     public function getSubstitutions(): array
     {
         $result = ['replaced' => [], 'substitutes' => [], 'orphans' => []];
         $year   = $this->tenantContext->getViewYear($this->centre);
-        foreach ($year !== null ? $this->substitutions->findByAcademicYear($year) : [] as $substitution) {
-            if ($substitution->isOpen()) {
-                $result['replaced'][$substitution->getReplaced()->getId()->toRfc4122()]        = $substitution;
-                $result['substitutes'][$substitution->getSubstitute()->getId()->toRfc4122()][] = $substitution;
-                if (!$substitution->getAcademicYear()->getTeachers()->contains($substitution->getReplaced())) {
-                    $result['orphans'][$substitution->getSubstitute()->getId()->toRfc4122()][] = $substitution;
-                }
+        if ($year === null) {
+            return $result;
+        }
+
+        $open   = $this->substitutions->findOpenByAcademicYear($year);
+        $stacks = SubstitutionStacks::open($open);
+        foreach ($open as $substitution) {
+            $replaced     = $stacks->below($substitution);
+            $replacedId   = $replaced->getId()->toRfc4122();
+            $substituteId = $substitution->getSubstitute()->getId()->toRfc4122();
+            // Si ocupa varias plazas de la misma persona (la suya y la de quien ella sustituía), se dice una vez.
+            $result['replaced'][$replacedId] = $substitution;
+            $entry = ['teacher' => $replaced, 'since' => $substitution->getStartsOn()];
+            $result['substitutes'][$substituteId][$replacedId] = $entry;
+            if (!$year->getTeachers()->contains($replaced)) {
+                $result['orphans'][$substituteId][$replacedId] = $entry;
             }
         }
 

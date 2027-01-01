@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\AcademicYear;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
+use App\Service\SubstitutionStacks;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -53,29 +54,10 @@ class TeacherSubstitutionRepository extends ServiceEntityRepository
         return array_values(array_filter($this->findByAcademicYear($year), static fn (TeacherSubstitution $s): bool => $s->isOpen()));
     }
 
-    /** La sustitución en curso de un docente (quién le sustituye ahora), si la hay. */
-    public function findOpenByReplaced(AcademicYear $year, Teacher $replaced): ?TeacherSubstitution
+    /** Quién sustituye ahora a quién en un curso. */
+    public function findOpenStacks(AcademicYear $year): SubstitutionStacks
     {
-        foreach ($this->findOpenByAcademicYear($year) as $substitution) {
-            if ($substitution->getReplaced() === $replaced) {
-                return $substitution;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Las sustituciones en curso que hace un docente (a quién sustituye ahora).
-     *
-     * @return list<TeacherSubstitution>
-     */
-    public function findOpenBySubstitute(AcademicYear $year, Teacher $substitute): array
-    {
-        return array_values(array_filter(
-            $this->findOpenByAcademicYear($year),
-            static fn (TeacherSubstitution $s): bool => $s->getSubstitute() === $substitute,
-        ));
+        return SubstitutionStacks::open($this->findByAcademicYear($year));
     }
 
     /**

@@ -265,7 +265,6 @@ class CentreTeacherControllerTest extends ControllerTestCase
         $this->flush();
         $this->client->request('GET', $this->managePage($w));
         self::assertSelectorTextContains('[data-testid="breakdown-lost"]', 'Martes · 3ª');
-        self::assertSelectorTextContains('[data-testid="breakdown-lost"]', 'Dejó de tenerlo el ' . \Symfony\Component\Clock\now()->format('d/m/Y'));
 
         // Repetir «Sustituir» no se la devuelve y avisa.
         $page  = $w['url'] . '/' . $w['new']->getId()->toRfc4122() . '/sustituir';

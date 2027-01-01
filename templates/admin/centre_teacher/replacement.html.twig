@@ -1,6 +1,5 @@
 {% extends 'layouts/app.html.twig' %}
 
-{% set replaced = substitution.replaced %}
 {% set substitute = substitution.substitute %}
 {% set names = {'%name%': replaced.name.full(), '%substitute%': substitute.name.full()} %}
 
@@ -78,7 +77,6 @@
                                         {{ ('weekday.' ~ (item.slot.dayOfWeek + 1))|trans({}, 'calendar') }} · {{ item.slot.name }} <span class="whitespace-nowrap">({{ item.slot.startTime|date('H:i') }}–{{ item.slot.endTime|date('H:i') }})</span>
                                     {% endif %}
                                     {% if item.from %}<span class="block text-xs text-gray-500">{{ 'centre_teachers.manage.from'|trans({'%name%': item.from.name.full()}, 'admin') }}</span>{% endif %}
-                                    {% if item.lostOn %}<span class="block text-xs text-gray-500">{{ 'centre_teachers.manage.lost_on'|trans({'%date%': item.lostOn|date('d/m/Y')}, 'admin') }}</span>{% endif %}
                                 </li>
                             {% endfor %}
                         </ul>

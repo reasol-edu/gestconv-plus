@@ -12,9 +12,8 @@ use App\Entity\TimeSlot;
 final readonly class InheritableAssignment
 {
     /**
-     * @param string                  $kind    `profile`, `tutor`, `subject` o `guard`
+     * @param string       $kind    `profile`, `tutor`, `subject` o `guard`
      * @param Teacher|null            $from    por quién lo tiene, si es de otra sustitución
-     * @param \DateTimeImmutable|null $lostOn  qué día dejó de tenerlo, si se sabe
      */
     public function __construct(
         public string $kind,
@@ -23,6 +22,5 @@ final readonly class InheritableAssignment
         public ?string $subject = null,
         public ?TimeSlot $slot = null,
         public ?Teacher $from = null,
-        public ?\DateTimeImmutable $lostOn = null,
     ) {}
 }

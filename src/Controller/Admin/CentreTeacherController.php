@@ -11,7 +11,6 @@ use App\Entity\EducationalCentre;
 use App\Entity\Group;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
-use App\Entity\TeacherSubstitution;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\GroupRepository;
 use App\Repository\TeacherRepository;
@@ -657,7 +656,7 @@ class CentreTeacherController extends AbstractController
             if ($day === null) {
                 $error = $this->t('centre_teachers.replace.error.date');
             } else {
-                $changed = $this->em->wrapInTransaction(function () use ($teacher, $year, $day): TeacherSubstitution|string|null {
+                $changed = $this->em->wrapInTransaction(function () use ($teacher, $year, $day): Teacher|string|null {
                     $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
                     try {
                         return $this->replacement->changeStart($teacher, $year, $day);
@@ -671,15 +670,16 @@ class CentreTeacherController extends AbstractController
             } elseif ($changed !== null) {
                 $this->addFlash('success', $this->translator->trans('centre_teachers.replacement.flash.date_changed', [
                     '%name%'       => $teacher->getName()->full(),
-                    '%substitute%' => $changed->getSubstitute()->getName()->full(),
-                    '%date%'       => $changed->getStartsOn()->format('d/m/Y'),
+                    '%substitute%' => $changed->getName()->full(),
+                    '%date%'       => $day->format('d/m/Y'),
                 ], 'admin'));
 
                 return $this->redirectToRoute('app_centre_teachers_replacement', ['centreId' => $centre->getId(), 'teacherId' => $teacherId]);
             }
         }
 
-        $substitution = $this->substitutions->findOpenByReplaced($year, $teacher);
+        $stacks       = $this->substitutions->findOpenStacks($year);
+        $substitution = $stacks->over($teacher)[0] ?? null;
         if ($substitution === null) {
             $this->addFlash('error', $this->translator->trans('centre_teachers.replacement.flash.not_replaced', ['%name%' => $teacher->getName()->full()], 'admin'));
 
@@ -688,10 +688,11 @@ class CentreTeacherController extends AbstractController
 
         return $this->render('admin/centre_teacher/replacement.html.twig', [
             'centre'       => $centre,
+            'replaced'     => $teacher,
             'substitution' => $substitution,
-            'breakdown'    => $this->replacement->breakdown($substitution),
+            'breakdown'    => $this->replacement->breakdown($teacher, $year),
             // Si al sustituto/a también le sustituyen, quien da las clases y hace las guardias es otra persona.
-            'next'         => $this->substitutions->findOpenByReplaced($year, $substitution->getSubstitute()),
+            'next'         => $stacks->over($substitution->getSubstitute())[0] ?? null,
             'startsOn'     => $startsOn ?? $substitution->getStartsOn()->format('Y-m-d'),
             'today'        => $this->clock->now()->format('Y-m-d'),
             'error'        => $error,

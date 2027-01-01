@@ -109,7 +109,7 @@ sustituido, el botón **Gestionar sustitución** abre una pantalla donde se pued
     |---|---|---|
     | **Heredado** | Lo que tiene por esta sustitución. | Se le quita, salvo las materias con tareas de sanción y lo que necesite para otra sustitución. |
     | **Suyo** | Lo que tiene por su cuenta. | Lo conserva. |
-    | **Heredado que ya no tiene** | Lo que se le quitó durante la sustitución, y qué día. | Nada que quitar. Si se le vuelve a asignar, pasa a ser suyo. |
+    | **Heredado que ya no tiene** | Lo que se le quitó durante la sustitución. | Nada que quitar. |
     | **De otras sustituciones** | Lo que tiene por sustituir también a otra persona (solo aparece si lo hay). | Lo conserva hasta que termine la otra. |
 
 - **Terminar la sustitución**.
@@ -127,8 +127,7 @@ sustitución** y confirma:
   (se explica en [Asignar a alguien](08-ausencias-y-guardias.md#asignar-a-alguien));
 - al sustituto/a **se le quitan** los perfiles, tutorías, materias y guardias que se le añadieron, y solo
   esos: lo que ya tenía por su cuenta se conserva. Las materias con **tareas de sanción** tampoco se
-  quitan, para no perder las tareas; un aviso indica cuántas son. Si durante la sustitución se le quitó
-  algo heredado y después se le asignó de nuevo, ya es suyo y también se conserva.
+  quitan, para no perder las tareas; un aviso indica cuántas son.
 
 Si se **borra la cuenta** de uno de los dos docentes, la sustitución termina antes.
 
@@ -140,8 +139,8 @@ también la termina.
 
 #### Cuando al sustituto/a también le sustituyen {#sustituciones-encadenadas}
 
-Las sustituciones se pueden **encadenar**. Por ejemplo, Ana está de baja y la sustituye Nico; después Nico
-cae enfermo y llega Quim. En la fila de Quim, pulsa **Sustituir** y elige a **Nico**: Quim hereda lo que
+Las sustituciones **se apilan**: en la plaza de quien falta ejerce siempre el último en llegar. Por
+ejemplo, Ana está de baja y la sustituye Nico; después Nico cae enfermo y llega Quim. En la fila de Quim, pulsa **Sustituir** y elige a **Nico**: Quim hereda lo que
 tenga Nico, también lo de Ana, y se le cuenta el tiempo de guardia acumulado de los tres. A partir de ahí:
 
 | Qué ocurre | Qué hay que hacer | Resultado |
@@ -149,6 +148,9 @@ tenga Nico, también lo de Ana, y se le cuenta el tiempo de guardia acumulado de
 | Vuelve Nico | **Gestionar sustitución** en la fila de Nico y **Terminar sustitución** | Nico recupera el acumulado y sigue sustituyendo a Ana. A Quim se le quita lo heredado. |
 | Vuelve Ana | **Gestionar sustitución** en la fila de Ana y **Terminar sustitución** | Ana recupera el acumulado, incluido lo que hicieron Nico y Quim por ella, y a los dos se les quita lo que heredaron de ella. |
 | Nico deja el centro | **Quitar del curso académico** en la fila de Nico | Quim pasa a sustituir **directamente a Ana**, sin perder nada de lo heredado de ella. |
+
+La regla es siempre la misma: cuando vuelve alguien, terminan las sustituciones de todos los que llegaron
+después que él.
 
 En los dos últimos casos, si Nico tenía además algo **por su cuenta** (una guardia o una tutoría propias),
 Quim lo sigue cubriendo: su sustitución de Nico continúa hasta que se termine. Las dos se terminan por

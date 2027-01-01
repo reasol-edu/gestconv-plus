@@ -23,8 +23,8 @@ use Symfony\Contracts\Service\ResetInterface;
  *  - mientras dura una sustitución, lo del sustituido se le cuenta al sustituto/a, que ocupa su lugar en el turno;
  *  - al terminar vuelve al sustituido, junto con lo que el sustituto/a hizo entretanto en las guardias que heredó de él.
  *
- * Por eso cada guardia tiene un «titular» (a quién pertenece el turno) y, en una fecha, alguien que lo ocupa. Las sustituciones se
- * encadenan: si el sustituto/a también es sustituido, lo ocupa el último.
+ * Por eso cada guardia tiene un «titular» (a quién pertenece el turno) y, en una fecha, alguien que ocupa su plaza: el último en
+ * llegar ({@see SubstitutionStacks}).
  */
 #[AsDoctrineListener(event: Events::postFlush)]
 final class GuardAccumulation implements ResetInterface
@@ -56,13 +56,14 @@ final class GuardAccumulation implements ResetInterface
         }
 
         $result = array_map(static fn (array $t): array => $t + ['compensation' => 0], $totals);
+        $stacks = SubstitutionStacks::on($substitutions, $upTo);
         foreach ($this->compensations->findActiveForSlot($slot) as $compensation) {
             $minutes = $compensation->minutesFor($post);
             if ($minutes === 0 || $compensation->getDate() > $upTo) {
                 continue;
             }
             $holder = $this->holder($substitutions, self::idOf($compensation->getTeacher()), $slot->getId()->toRfc4122(), $compensation->getDate());
-            $id     = $this->occupant($substitutions, $holder, $upTo);
+            $id     = $stacks->occupantId($holder);
             $result[$id] ??= ['minutes' => 0, 'last' => null, 'compensation' => 0];
             $result[$id]['minutes']      += $minutes;
             $result[$id]['compensation'] += $minutes;
@@ -113,12 +114,13 @@ final class GuardAccumulation implements ResetInterface
     private function reassign(AcademicYear $year, array $totals, array $rows, \DateTimeImmutable $upTo): array
     {
         $substitutions = $this->startedBy($year, $upTo);
+        $stacks        = SubstitutionStacks::on($substitutions, $upTo);
         foreach ($rows as $row) {
             unset($totals[$row['teacherId']]);
         }
 
         foreach ($rows as $row) {
-            $id    = $this->occupant($substitutions, $this->holder($substitutions, $row['teacherId'], $row['slotId'], $row['date']), $upTo);
+            $id    = $stacks->occupantId($this->holder($substitutions, $row['teacherId'], $row['slotId'], $row['date']));
             $entry = $totals[$id] ?? ['minutes' => 0, 'last' => null];
             $totals[$id] = [
                 'minutes' => $entry['minutes'] + $row['minutes'],
@@ -136,44 +138,14 @@ final class GuardAccumulation implements ResetInterface
      */
     private function holder(array $substitutions, string $teacherId, string $slotId, \DateTimeImmutable $date): string
     {
-        $seen = [];
-        while (!isset($seen[$teacherId])) {
-            $seen[$teacherId] = true;
-            foreach ($substitutions as $s) {
-                if (self::idOf($s->getSubstitute()) === $teacherId
-                    && $s->getStartsOn() <= $date
-                    && ($s->getEndedOn() === null || $date <= $s->getEndedOn())
-                    && $s->hadInherited(TeacherReplacement::GUARD . $slotId, $date)
-                ) {
-                    $teacherId = self::idOf($s->getReplaced());
-                    continue 2;
-                }
+        foreach ($substitutions as $s) {
+            if (self::idOf($s->getSubstitute()) === $teacherId
+                && $s->getStartsOn() <= $date
+                && ($s->getEndedOn() === null || $date <= $s->getEndedOn())
+                && $s->hasInherited(TeacherReplacement::GUARD . $slotId)
+            ) {
+                return self::idOf($s->getReplaced());
             }
-
-            break;
-        }
-
-        return $teacherId;
-    }
-
-    /**
-     * Quién ocupa el turno de un docente en una fecha: él mismo o, si entonces tiene quien le sustituya, el último de la cadena.
-     *
-     * @param list<TeacherSubstitution> $substitutions
-     */
-    private function occupant(array $substitutions, string $teacherId, \DateTimeImmutable $on): string
-    {
-        $seen = [];
-        while (!isset($seen[$teacherId])) {
-            $seen[$teacherId] = true;
-            foreach ($substitutions as $s) {
-                if (self::idOf($s->getReplaced()) === $teacherId && ($s->getEndedOn() === null || $on < $s->getEndedOn())) {
-                    $teacherId = self::idOf($s->getSubstitute());
-                    continue 2;
-                }
-            }
-
-            break;
         }
 
         return $teacherId;

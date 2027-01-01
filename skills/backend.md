@@ -159,10 +159,13 @@ that. Guard shifts are **never rewritten**: `GuardAccumulation` works out, from 
 for on a given date. Order candidates with `GuardAccumulation`, not with `GuardShiftRepository::accumulated()` directly;
 the guard report uses the raw shifts on purpose (who actually did each one).
 
-Substitutions can be chained (A ← B ← C). When B leaves the year, `endAllBy()` hands A over to C with a new substitution;
-B ← C stays open only if B had assignments of their own, and then what was handed over is marked `lost` in it (each key
-must belong to one open substitution, or `withdraw()` believes the other one still needs it). No method flushes and all of them query the database: **flush
-between two calls that depend on each other**, inside a transaction with a pessimistic lock on the year.
+Substitutions are a **stack per post** (`SubstitutionStacks`): `replaced` is always the holder of the post, and whoever
+arrived last does the job. If Nico replaces Ana and then Quim replaces Nico, both rows say Ana. When someone comes back,
+everyone who arrived after them leaves (`above()`); when someone in the middle leaves the year, only their own rows end. If
+Nico also had something of his own, that is another post (his), and Quim takes it too with a second row. Never point a row at
+the previous substitute: ask `below()`/`over()` who directly replaces whom. Rows are ordered by id (UUID v7). No method of
+`TeacherReplacement` flushes and all of them query the database: **flush between two calls that depend on each other**,
+inside a transaction with a pessimistic lock on the year.
 
 - **General roles are not inherited** (centre admins = «equipo directivo», global admin). `profile:admin` is still understood
   when withdrawing, because older substitutions did copy it; it moves to the substitute's other open substitution if that
@@ -170,12 +173,10 @@ between two calls that depend on each other**, inside a transaction with a pessi
 - **A substitution belongs to one academic year**: activating another one ends those still open (`endAll()`), because the copied
   profiles belong to the centre and would otherwise stay with the substitute. Those left open by versions up to 1.49.0 are ended
   overnight (`EndPastSubstitutionsHandler`); a profile the substitute also needs in the active year moves to that substitution.
-- **`inherited` vs `lost`**: `InheritedAssignmentListener` (onFlush) notes in `lost` whatever the substitute stops having, with
-  the day. `getInherited()` leaves it out (given again, it is theirs), but `hadInherited($key, $date)` still says whose the
-  earlier guard shifts were: never delete keys from `inherited`.
-- **What was taken away is not given back** by calling `start()` again (it returns how many things as `withheld`), not even
-  after a handover, which copies the heir's `lost` to the new substitution. And
-  `changeStart()` corrects the date without touching any assignment. `breakdown()` feeds the «Gestionar sustitución» page.
+- **`inherited` is what was given, not what is left**: if something is taken away by hand during the substitution the key stays,
+  so the earlier guard shifts still count for the holder and calling `start()` again doesn't give it back (it returns how many
+  things as `withheld`). What the substitute no longer has is worked out by comparing it with their current assignments.
+- `changeStart()` corrects the date without touching any assignment. `breakdown()` feeds the «Gestionar sustitución» page.
 - **After waiting for the lock, check the year is still the active one** (`EducationalCentreRepository::isActiveYear()`, which
   asks the database): the entity in memory was read before waiting.
 - **Whatever deletes a teacher must end their open substitutions first** (`TeacherController::endSubstitutionsOf()`): the row,

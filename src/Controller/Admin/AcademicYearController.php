@@ -52,7 +52,7 @@ class AcademicYearController extends AbstractController
             'centre'       => $centre,
             'years'        => $years,
             // Las que terminarán al activar otro curso: se avisa antes.
-            'openSubstitutions' => $active !== null ? count($this->substitutions->findOpenByAcademicYear($active)) : 0,
+            'openSubstitutions' => $active !== null ? $this->substitutions->findOpenStacks($active)->count() : 0,
             // Los cursos cuyo alumnado se puede anonimizar (ya terminados y que no son el activo).
             'anonymizable' => array_values(array_map(
                 static fn (AcademicYear $y): string => $y->getId()->toRfc4122(),

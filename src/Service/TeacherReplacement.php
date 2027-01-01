@@ -27,6 +27,8 @@ use Symfony\Component\Clock\ClockInterface;
  *
  * Queda anotado qué se añadió ({@see TeacherSubstitution}) y al terminar la sustitución se le quita al sustituto/a eso y solo eso.
  *
+ * Si al sustituto/a también le sustituyen, las plazas se apilan ({@see SubstitutionStacks}): quien llega ocupa todas las del anterior.
+ *
  * Una sustitución es de un solo curso: al activar otro terminan las que sigan abiertas ({@see endAll()}). Si no, el sustituto/a se
  * quedaría con los perfiles, que son del centro y no del curso.
  *
@@ -81,83 +83,127 @@ final class TeacherReplacement
             throw new TeacherReplacementException(TeacherReplacementException::FUTURE_START);
         }
 
-        $substitution = $this->substitutions->findOpenByReplaced($year, $from);
-        if ($substitution !== null && $substitution->getSubstitute() !== $to) {
-            throw new TeacherReplacementException(TeacherReplacementException::ALREADY_REPLACED, $from, $substitution->getSubstitute());
+        $stacks = $this->substitutions->findOpenStacks($year);
+        $rows   = [];
+        foreach ($stacks->over($from) as $substitution) {
+            if ($substitution->getSubstitute() !== $to) {
+                throw new TeacherReplacementException(TeacherReplacementException::ALREADY_REPLACED, $from, $substitution->getSubstitute());
+            }
+            $rows[$substitution->getReplaced()->getId()->toRfc4122()] = $substitution;
         }
         // Quien ahora mismo tiene quien le sustituya no puede sustituir a nadie (tampoco se podría cerrar un círculo).
-        $own = $this->substitutions->findOpenByReplaced($year, $to);
-        if ($own !== null) {
-            throw new TeacherReplacementException(TeacherReplacementException::SUBSTITUTE_IS_REPLACED, $to, $own->getSubstitute());
+        $over = $stacks->over($to)[0] ?? null;
+        if ($over !== null) {
+            throw new TeacherReplacementException(TeacherReplacementException::SUBSTITUTE_IS_REPLACED, $to, $over->getSubstitute());
         }
 
-        if ($substitution === null) {
-            $substitution = new TeacherSubstitution($year, $from, $to, $startsOn ?? $today, $actor);
-            $this->em->persist($substitution);
-        } elseif ($startsOn !== null) {
-            $substitution->setStartsOn($startsOn);
+        $since = $startsOn ?? ((reset($rows) ?: null)?->getStartsOn() ?? $today);
+        if ($startsOn !== null) {
+            foreach ($rows as $substitution) {
+                $substitution->setStartsOn($startsOn);
+            }
         }
 
-        $copied    = ['profiles' => 0, 'tutorships' => 0, 'subjects' => 0, 'guards' => 0];
-        $inherited = [];
-        $withheld  = 0;
-        $lost      = $substitution->getLost();
-        foreach ($this->inheritableFrom($from, $year) as $key => $item) {
-            if ($this->has($to, $key, $item, $year)) {
-                if ($adopt) {
+        $items    = $this->inheritableFrom($from, $year);
+        $copied   = ['profiles' => 0, 'tutorships' => 0, 'subjects' => 0, 'guards' => 0];
+        $withheld = 0;
+        foreach ($this->byPost($from, array_keys($items), $stacks) as [$titular, $keys]) {
+            $substitution = $rows[$titular->getId()->toRfc4122()] ?? null;
+            if ($substitution === null) {
+                $substitution = new TeacherSubstitution($year, $titular, $to, $since, $actor);
+                $this->em->persist($substitution);
+            }
+            $inherited = [];
+            foreach ($keys as $key) {
+                if ($this->has($to, $key, $items[$key], $year)) {
+                    if ($adopt) {
+                        $inherited[] = $key;
+                    }
+                } elseif ($substitution->hasInherited($key)) {
+                    // Lo tuvo y se le quitó por el camino: no se le devuelve.
+                    ++$withheld;
+                } else {
+                    $this->add($to, $key, $items[$key], $year);
                     $inherited[] = $key;
+                    ++$copied[self::COUNTERS[self::kindOf($key)]];
                 }
-                continue;
             }
-            if (isset($lost[$key])) {
-                ++$withheld;
-                continue;
-            }
-            $this->add($to, $key, $item, $year);
-            $inherited[] = $key;
-            ++$copied[self::COUNTERS[self::kindOf($key)]];
+            $substitution->addInherited($inherited);
         }
-        $substitution->addInherited($inherited);
 
-        return $copied + ['withheld' => $withheld, 'since' => $substitution->getStartsOn()];
+        return $copied + ['withheld' => $withheld, 'since' => $since];
+    }
+
+    /**
+     * Reparte lo que tiene un docente entre las plazas que ocupa: la de cada titular al que sustituye y la suya propia, que solo cuenta
+     * si tiene algo por su cuenta (o si no sustituye a nadie). Quien le sustituya las ocupará todas.
+     *
+     * @param list<string> $keys
+     *
+     * @return list<array{0: Teacher, 1: list<string>}>
+     */
+    private function byPost(Teacher $teacher, array $keys, SubstitutionStacks $stacks): array
+    {
+        $result = [];
+        foreach ($stacks->by($teacher) as $substitution) {
+            $result[] = [$substitution->getReplaced(), array_values(array_intersect($keys, $substitution->getInherited()))];
+            $keys     = array_values(array_diff($keys, $substitution->getInherited()));
+        }
+        if ($keys !== [] || $result === []) {
+            $result[] = [$teacher, $keys];
+        }
+
+        return $result;
     }
 
     /**
      * Corrige desde cuándo se sustituye a un docente, sin tocar las asignaciones de nadie (también si su sustituto/a está sustituido).
      *
-     * @return TeacherSubstitution|null la sustitución corregida (null: nadie le sustituye)
+     * @return Teacher|null quién le sustituye (null: nadie)
      *
      * @throws TeacherReplacementException
      */
-    public function changeStart(Teacher $replaced, AcademicYear $year, \DateTimeImmutable $startsOn): ?TeacherSubstitution
+    public function changeStart(Teacher $replaced, AcademicYear $year, \DateTimeImmutable $startsOn): ?Teacher
     {
         if ($startsOn > $this->clock->now()->setTime(0, 0)) {
             throw new TeacherReplacementException(TeacherReplacementException::FUTURE_START);
         }
 
-        return $this->substitutions->findOpenByReplaced($year, $replaced)?->setStartsOn($startsOn);
+        $substitute = null;
+        foreach ($this->substitutions->findOpenStacks($year)->over($replaced) as $substitution) {
+            $substitute = $substitution->setStartsOn($startsOn)->getSubstitute();
+        }
+
+        return $substitute;
     }
 
     /**
-     * Lo que tiene el sustituto/a de una sustitución en curso, según de dónde le viene, y lo que heredó y ya no tiene.
+     * Lo que tiene quien sustituye ahora a un docente, según de dónde le viene, y lo que heredó y ya no tiene.
      *
      * @return array{own: list<InheritableAssignment>, others: list<InheritableAssignment>, inherited: list<InheritableAssignment>, lost: list<InheritableAssignment>}
      */
-    public function breakdown(TeacherSubstitution $substitution): array
+    public function breakdown(Teacher $replaced, AcademicYear $year): array
     {
-        $year   = $substitution->getAcademicYear();
         $result = ['own' => [], 'others' => [], 'inherited' => [], 'lost' => []];
+        $stacks = $this->substitutions->findOpenStacks($year);
+        $over   = $stacks->over($replaced);
+        if ($over === []) {
+            return $result;
+        }
 
+        $substitute = $over[0]->getSubstitute();
+        $inherited  = [];
         /** @var array<string, Teacher> $others */
         $others = [];
-        foreach ($this->substitutions->findOpenBySubstitute($year, $substitution->getSubstitute()) as $other) {
-            if ($other !== $substitution) {
-                $others += array_fill_keys($other->getInherited(), $other->getReplaced());
+        foreach ($stacks->by($substitute) as $substitution) {
+            if (in_array($substitution, $over, true)) {
+                $inherited += array_fill_keys($substitution->getInherited(), true);
+            } else {
+                $others += array_fill_keys($substitution->getInherited(), $stacks->below($substitution));
             }
         }
 
-        $inherited = array_flip($substitution->getInherited());
-        $current   = $this->assignmentsOf($substitution->getSubstitute(), $year);
+        $current = $this->assignmentsOf($substitute, $year);
         foreach ($current as $key => $item) {
             $source = match (true) {
                 isset($inherited[$key]) => 'inherited',
@@ -166,23 +212,37 @@ final class TeacherReplacement
             };
             $result[$source][] = self::describe($key, $item instanceof GroupTeacher ? $item->getGroup() : $item, $source === 'others' ? $others[$key] : null);
         }
+        $result['lost'] = $this->describeKeys(array_keys(array_diff_key($inherited, $current)), $year);
 
-        // Lo que falta solo se conoce por su clave: el grupo o el tramo hay que buscarlo (si se ha borrado, no se enseña).
-        $gone = array_diff_key(array_fill_keys(array_keys($inherited), null) + $substitution->getLost(), $current);
-        if ($gone !== []) {
-            $items = [];
-            foreach ([
-                ...$this->groups->findByActiveYearOfCentreOrderedByName($year->getEducationalCentre(), $year),
-                ...$this->timeSlots->findByAcademicYearOrdered($year),
-            ] as $item) {
-                $items[$item->getId()->toRfc4122()] = $item;
-            }
-            foreach (array_keys(self::COUNTERS) as $kind) {
-                foreach ($gone as $key => $day) {
-                    $item = $items[explode(':', $key, 3)[1] ?? ''] ?? null;
-                    if (self::kindOf($key) === $kind && ($kind === self::PROFILE || $item !== null)) {
-                        $result['lost'][] = self::describe($key, $item, lostOn: $day !== null ? new \DateTimeImmutable($day) : null);
-                    }
+        return $result;
+    }
+
+    /**
+     * De lo que alguien ya no tiene solo se conoce la clave: el grupo o el tramo hay que buscarlo (si se ha borrado, no se enseña).
+     *
+     * @param list<string> $keys
+     *
+     * @return list<InheritableAssignment>
+     */
+    private function describeKeys(array $keys, AcademicYear $year): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+        $items = [];
+        foreach ([
+            ...$this->groups->findByActiveYearOfCentreOrderedByName($year->getEducationalCentre(), $year),
+            ...$this->timeSlots->findByAcademicYearOrdered($year),
+        ] as $item) {
+            $items[$item->getId()->toRfc4122()] = $item;
+        }
+
+        $result = [];
+        foreach (array_keys(self::COUNTERS) as $kind) {
+            foreach ($keys as $key) {
+                $item = $items[explode(':', $key, 3)[1] ?? ''] ?? null;
+                if (self::kindOf($key) === $kind && ($kind === self::PROFILE || $item !== null)) {
+                    $result[] = self::describe($key, $item);
                 }
             }
         }
@@ -190,7 +250,7 @@ final class TeacherReplacement
         return $result;
     }
 
-    private static function describe(string $key, Group|TimeSlot|null $item, ?Teacher $from = null, ?\DateTimeImmutable $lostOn = null): InheritableAssignment
+    private static function describe(string $key, Group|TimeSlot|null $item, ?Teacher $from = null): InheritableAssignment
     {
         $kind = self::kindOf($key);
 
@@ -201,22 +261,25 @@ final class TeacherReplacement
             subject: $kind === self::SUBJECT ? explode(':', $key, 3)[2] ?? null : null,
             slot: $item instanceof TimeSlot ? $item : null,
             from: $from,
-            lostOn: $lostOn,
         );
     }
 
     /**
-     * Termina la sustitución en curso de un docente: el tiempo de guardia acumulado vuelve a él y al sustituto/a se le quita lo que se
-     * le añadió.
+     * Un docente vuelve: terminan las sustituciones de quienes llegaron después que él, recupera el tiempo de guardia acumulado y a
+     * ellos se les quita lo que se les añadió.
      *
-     * @return array{substitute: Teacher, removed: int, kept: int}|null lo que se ha quitado y cuántas materias se conservan porque
-     *                                                                  tienen tareas de sanción (null: nadie le sustituía)
+     * @return array{substitute: Teacher, removed: int, kept: int}|null quién le sustituía, lo que se le ha quitado y cuántas materias
+     *                                                                  conserva porque tienen tareas de sanción (null: nadie le sustituía)
      */
     public function end(Teacher $replaced, AcademicYear $year, ?Teacher $actor = null): ?array
     {
-        $substitution = $this->substitutions->findOpenByReplaced($year, $replaced);
+        $stacks     = $this->substitutions->findOpenStacks($year);
+        $substitute = ($stacks->over($replaced)[0] ?? null)?->getSubstitute();
+        if ($substitute === null) {
+            return null;
+        }
 
-        return $substitution === null ? null : $this->finish($substitution, $actor);
+        return ['substitute' => $substitute] + $this->finish($stacks->above($replaced), $year, $actor)[$substitute->getId()->toRfc4122()];
     }
 
     /**
@@ -226,121 +289,70 @@ final class TeacherReplacement
      */
     public function endAll(AcademicYear $year, ?Teacher $actor = null): int
     {
-        $open = $this->substitutions->findOpenByAcademicYear($year);
-        foreach ($open as $substitution) {
-            $this->finish($substitution, $actor);
-        }
+        $open  = $this->substitutions->findOpenByAcademicYear($year);
+        $count = SubstitutionStacks::open($open)->count();
+        $this->finish($open, $year, $actor);
 
-        return count($open);
+        return $count;
     }
 
     /**
      * Termina todas las sustituciones que esté haciendo un docente (porque deja el curso). Si a él también le sustituye alguien, esa
-     * persona pasa a sustituir directamente a quienes él sustituía y conserva lo que ya había heredado.
+     * persona sigue en las mismas plazas, ahora sustituyendo directamente a quienes él sustituía.
      *
      * @return array{replaced: list<Teacher>, heir: Teacher|null} a quienes sustituía y quién les sustituye ahora (null: nadie)
      */
     public function endAllBy(Teacher $substitute, AcademicYear $year, ?Teacher $actor = null): array
     {
-        $ending = $this->substitutions->findOpenBySubstitute($year, $substitute);
-        $next   = $ending === [] ? null : $this->substitutions->findOpenByReplaced($year, $substitute);
-        if ($next !== null) {
-            $this->handOver($ending, $next, $actor);
-        } else {
-            foreach ($ending as $substitution) {
-                $this->finish($substitution, $actor);
-            }
-        }
-
-        return [
-            'replaced' => array_map(static fn (TeacherSubstitution $s): Teacher => $s->getReplaced(), $ending),
-            'heir'     => $next?->getSubstitute(),
+        $stacks = $this->substitutions->findOpenStacks($year);
+        $ending = $stacks->by($substitute);
+        $result = [
+            'replaced' => array_map($stacks->below(...), $ending),
+            'heir'     => $ending === [] ? null : ($stacks->over($substitute)[0] ?? null)?->getSubstitute(),
         ];
+        $this->finish($ending, $year, $actor);
+
+        return $result;
     }
 
     /**
-     * Quita de en medio de una cadena a un docente: su sustituto/a ($next) toma, desde hoy, las sustituciones que él hacía ($ending).
-     *
-     * La sustitución $next se cierra también, salvo que el docente tuviera algo por su cuenta: entonces su sustituto/a lo sigue
-     * cubriendo, y se termina aparte.
-     *
      * @param list<TeacherSubstitution> $ending
-     */
-    private function handOver(array $ending, TeacherSubstitution $next, ?Teacher $actor): void
-    {
-        $year   = $next->getAcademicYear();
-        $leaver = $next->getReplaced();
-        $heir   = $next->getSubstitute();
-        $own    = array_keys($this->inheritableFrom($leaver, $year));
-
-        $handedOver = [];
-        foreach ($ending as $substitution) {
-            $replaced = $substitution->getReplaced();
-            // Lo que tiene el sustituido y al heredero le llegó por el docente que se va, aunque este lo tuviera ya por su cuenta.
-            $covered = array_diff(
-                [...$substitution->getInherited(), ...array_keys($this->inheritableFrom($replaced, $year))],
-                [self::PROFILE . self::CENTRE_ADMIN],
-            );
-            $keys = array_values(array_intersect($next->getInherited(), $covered));
-
-            $direct = new TeacherSubstitution($year, $replaced, $heir, $this->clock->now(), $actor);
-            $this->em->persist($direct->addInherited($keys));
-            // Lo que ya se le había quitado al heredero sigue quitado: repetir «Sustituir» no se lo devuelve.
-            foreach (array_intersect_key($next->getLost(), array_flip($covered)) as $key => $day) {
-                $direct->addInherited([$key])->markLost([$key], new \DateTimeImmutable($day));
-            }
-            $handedOver = [...$handedOver, ...$keys];
-
-            $this->finish($substitution, $actor, cascade: false);
-            $own = array_diff($own, $substitution->getInherited());
-        }
-
-        if ($own === []) {
-            $next->end($this->clock->now(), $actor);
-            $this->withdraw($heir, array_values(array_diff($next->getInherited(), $handedOver)), $next, $year);
-        } else {
-            // Lo traspasado ya no es de $next: si siguiera anotado, no se le quitaría al heredero al volver el primer sustituido.
-            $next->markLost(array_values(array_diff($handedOver, $own)), $this->clock->now());
-        }
-    }
-
-    /**
-     * @param bool $cascade si lo quitado se le quita también a quien sustituya al sustituto/a
      *
-     * @return array{substitute: Teacher, removed: int, kept: int}
+     * @return array<string, array{removed: int, kept: int}> por id (RFC 4122) del sustituto/a
      */
-    private function finish(TeacherSubstitution $substitution, ?Teacher $actor, bool $cascade = true): array
+    private function finish(array $ending, AcademicYear $year, ?Teacher $actor): array
     {
-        $year       = $substitution->getAcademicYear();
-        $substitute = $substitution->getSubstitute();
-        // Una fecha anterior al comienzo no puede ser: las dos son de hoy como muy tarde.
-        $substitution->end($this->clock->now(), $actor);
+        // Primero se cierran todas: así ninguna de ellas cuenta como motivo para conservar algo.
+        foreach ($ending as $substitution) {
+            $substitution->end($this->clock->now(), $actor);
+        }
 
-        [$removed, $kept] = $this->withdraw($substitute, $substitution->getInherited(), $substitution, $year, $cascade);
+        $result = [];
+        foreach ($ending as $substitution) {
+            $id = $substitution->getSubstitute()->getId()->toRfc4122();
+            [$removed, $kept] = $this->withdraw($substitution->getSubstitute(), $substitution->getInherited(), $year);
+            $result[$id] = ['removed' => ($result[$id]['removed'] ?? 0) + $removed, 'kept' => ($result[$id]['kept'] ?? 0) + $kept];
+        }
 
-        return ['substitute' => $substitute, 'removed' => $removed, 'kept' => $kept];
+        return $result;
     }
 
     /**
-     * Quita a un docente lo que heredó en una sustitución, salvo lo que le siga correspondiendo por otra en curso. Si a él también le
-     * sustituye alguien, que lo heredó a su vez, se le quita igualmente (con $cascade).
+     * Quita a un docente lo que heredó en una sustitución ya cerrada, salvo lo que le siga correspondiendo por otra en curso.
      *
      * @param list<string> $keys
      *
      * @return array{0: int, 1: int} lo quitado y las materias conservadas
      */
-    private function withdraw(Teacher $teacher, array $keys, TeacherSubstitution $ended, AcademicYear $year, bool $cascade = true): array
+    private function withdraw(Teacher $teacher, array $keys, AcademicYear $year): array
     {
-        $others = $this->substitutions->findOpenBySubstitute($year, $teacher);
+        $others = $this->substitutions->findOpenStacks($year)->by($teacher);
         // Los perfiles son del centro: al terminar una sustitución de un curso anterior, puede necesitarlos por otra del activo.
         $active = $year->getEducationalCentre()->getActiveAcademicYear();
         if ($active !== null && $active !== $year) {
-            $others = [...$others, ...$this->substitutions->findOpenBySubstitute($active, $teacher)];
+            $others = [...$others, ...$this->substitutions->findOpenStacks($active)->by($teacher)];
         }
         foreach ($others as $other) {
-            if ($other === $ended) {
-                continue;
-            }
             // También lo que esa otra ya tiene anotado, aunque el sustituido haya dejado de tenerlo: se le quitará cuando termine ella.
             // Y el equipo directivo, que solo puede venir de una sustitución anterior a la 1.50.0: esas lo conservan hasta que terminen.
             $stillNeeded = array_values(array_intersect(
@@ -358,11 +370,6 @@ final class TeacherReplacement
             } else {
                 ++$kept;
             }
-        }
-
-        $next = $cascade ? $this->substitutions->findOpenByReplaced($year, $teacher) : null;
-        if ($next !== null) {
-            $this->withdraw($next->getSubstitute(), array_values(array_intersect($keys, $next->getInherited())), $next, $year);
         }
 
         return [$removed, $kept];
