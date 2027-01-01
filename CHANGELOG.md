@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.51.0] - 2027-01-01
+
+### Added
+
+- **Decidir qué ocurre cuando vuelve el docente.** Al terminar una sustitución se elige el día de la vuelta, que puede ser anterior a hoy. También se decide qué pasa a quien vuelve de lo que se asignó mientras tanto, y qué deja de tener de lo que se le quitó al sustituto/a.
+- **Quitar del curso a los sustitutos al volver el docente.** Se propone para todos los que llegaron después que él y no tienen nada más en el curso. Conservan su cuenta y todo lo que registraron, y se les puede volver a añadir.
+
+### Changed
+
+- **Las sustituciones se apilan.** En la plaza de quien falta ejerce siempre el último en llegar. Cuando vuelve alguien, terminan las sustituciones de todos los que llegaron después que él. Las que estén encadenadas al actualizar se convierten solas.
+- **Una sola tarea de sanción por materia.** Durante una sustitución, las tareas se piden solo al sustituto/a, que recibe también las que estaban por rellenar. Al volver el docente, todas pasan a él. Antes se pedía también al docente ausente, que no podía rellenarla.
+- **Las ausencias tienen en cuenta las sustituciones.** Quien tiene sustituto/a registrado ya no sale como ausente esos días en el calendario, las guardias ni el tablón, aunque su ausencia no tenga marcado «Existe docente sustituto/a».
+- Lo que se le quita a un sustituto/a y después se le vuelve a asignar se le quita también al terminar la sustitución.
+
+### Fixed
+
+- Al volver el primer docente después de que alguien dejara el centro, recupera lo suyo y las guardias se le cuentan a él.
+- Quien sustituye a dos miembros del equipo directivo desde antes de la versión 1.50.0 conserva ese perfil hasta que termina la segunda sustitución.
+- Borrar una cuenta ya no termina otra vez una sustitución que otra persona acababa de cerrar.
+- Las sustituciones que quedaron abiertas en un curso que ya no es el activo terminan solas durante la noche.
+
+En las sustituciones que ya estén abiertas no se sabe qué se asignó durante ellas: aparece como **Suyo** y hay que repartirlo a mano al terminarlas.
+
+Incluye las migraciones 100 (convierte las sustituciones encadenadas y quita la columna `lost` de `teacher_substitution`) y 101 (añade la columna `own`). No hace falta ninguna acción al actualizar.
+
 ## [1.50.0] - 2026-12-27
 
 ### Added
