@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Borrar una cuenta ya no termina otra vez una sustitución que otra persona acababa de cerrar.
 - Las sustituciones que quedaron abiertas en un curso que ya no es el activo terminan solas durante la noche.
 
+### Security
+
+- Se actualizan las bibliotecas que generan los PDF y las hojas de cálculo y la que comprueba las direcciones de correo, por avisos de seguridad publicados estos días.
+
 En las sustituciones que ya estén abiertas no se sabe qué se asignó durante ellas: aparece como **Suyo** y hay que repartirlo a mano al terminarlas.
 
 Incluye las migraciones 100 (convierte las sustituciones encadenadas y quita la columna `lost` de `teacher_substitution`) y 101 (añade la columna `own`). No hace falta ninguna acción al actualizar.
