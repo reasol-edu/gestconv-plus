@@ -39,8 +39,8 @@ jobs:
       - name: Cachear binario de Tailwind
         uses: actions/cache@v4
         with:
-          path: var/tailwind/v4.1.11
-          key: tailwind-v4.1.11-linux-x64
+          path: var/tailwind/v4.3.5
+          key: tailwind-v4.3.5-linux-x64
 
       - name: Compilar Tailwind CSS
         run: php bin/console tailwind:build
@@ -168,8 +168,8 @@ jobs:
       - name: Cachear binario de Tailwind
         uses: actions/cache@v4
         with:
-          path: var/tailwind/v4.1.11
-          key: tailwind-v4.1.11-linux-x64
+          path: var/tailwind/v4.3.5
+          key: tailwind-v4.3.5-linux-x64
 
       - name: Compilar Tailwind CSS
         run: php bin/console tailwind:build

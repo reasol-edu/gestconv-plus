@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Una sola tarea de sanción por materia.** Durante una sustitución, las tareas se piden solo al sustituto/a, que recibe también las que estaban por rellenar. Al volver el docente, todas pasan a él. Antes se pedía también al docente ausente, que no podía rellenarla.
 - **Las ausencias tienen en cuenta las sustituciones.** Quien tiene sustituto/a registrado ya no sale como ausente esos días en el calendario, las guardias ni el tablón, aunque su ausencia no tenga marcado «Existe docente sustituto/a».
 - Lo que se le quita a un sustituto/a y después se le vuelve a asignar se le quita también al terminar la sustitución.
+- Se actualizan todas las bibliotecas que usa la aplicación a sus últimas versiones, entre ellas Symfony 8.2.3 y Tailwind CSS 4.3.5. No hace falta ninguna acción al actualizar.
 
 ### Fixed
 
