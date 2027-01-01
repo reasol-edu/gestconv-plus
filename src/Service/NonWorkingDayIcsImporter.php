@@ -28,15 +28,13 @@ class NonWorkingDayIcsImporter
         $seen     = [];
 
         foreach ($iCal->events() as $event) {
-            if (!$event instanceof Event || !is_string($event->dtstart)) {
+            if (!$event instanceof Event || ($start = self::text($event->dtstart)) === null) {
                 continue;
             }
 
-            $summary     = is_string($event->summary) ? $event->summary : '';
-            $eventDesc   = is_string($event->description) ? $event->description : '';
-            $description = trim($eventDesc !== '' ? $eventDesc : $summary);
+            $description = trim(self::text($event->description) ?? self::text($event->summary) ?? '');
 
-            foreach ($this->daysOf($iCal, $event->dtstart, is_string($event->dtend) ? $event->dtend : null) as $date) {
+            foreach ($this->daysOf($iCal, $start, self::text($event->dtend)) as $date) {
                 $dateKey = $date->format('Y-m-d');
                 if (isset($seen[$dateKey]) || $this->nonWorkingDays->findByAcademicYearAndDate($year, $date) !== null) {
                     $existing++;
@@ -60,6 +58,12 @@ class NonWorkingDayIcsImporter
         return ['new' => $new, 'existing' => $existing];
     }
 
+    /** La biblioteca declara como cadenas todos los campos de un evento, pero los que no trae el fichero están a nulo. */
+    private static function text(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
     /**
      * Los días que ocupa un evento. En iCalendar el final no se incluye: «del 23 al 7» termina el día 8 (o a medianoche). De uno de
      * varios días no se guardan los fines de semana, que ya son no lectivos.
@@ -70,7 +74,10 @@ class NonWorkingDayIcsImporter
     {
         $timezone = new \DateTimeZone(date_default_timezone_get());
         $read     = static function (string $value) use ($iCal, $timezone): \DateTimeImmutable {
-            $date = \DateTimeImmutable::createFromMutable($iCal->iCalDateToDateTime($value));
+            $date = $iCal->iCalDateToDateTime($value, true);
+            if ($date === false) {
+                throw new \UnexpectedValueException('Invalid iCal date format.');
+            }
 
             // Un día sin hora no es un instante: no se cambia de zona.
             return preg_match('/\d{8}T\d{6}/', $value) === 1
