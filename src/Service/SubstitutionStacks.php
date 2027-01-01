@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Absence;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
 
@@ -46,6 +47,49 @@ final readonly class SubstitutionStacks
             $substitutions,
             static fn (TeacherSubstitution $s): bool => $s->getStartsOn() <= $day && ($s->getEndedOn() === null || $day < $s->getEndedOn()),
         )));
+    }
+
+    /**
+     * Los días de una ausencia en que nadie sustituye al docente, por tramos seguidos (vacío: está cubierta entera).
+     *
+     * @param list<TeacherSubstitution> $substitutions las de su curso
+     *
+     * @return list<UncoveredAbsence>
+     */
+    public static function uncovered(array $substitutions, Absence $absence): array
+    {
+        if ($absence->hasSubstitute()) {
+            return [];
+        }
+        $from = $absence->getStartDate();
+        $to   = $absence->getEndDate();
+        // Solo cambia algo los días en que empieza o termina alguna sustitución: basta con mirar entre uno y otro.
+        $days = [$from->format('Y-m-d') => $from];
+        foreach ($substitutions as $substitution) {
+            foreach ([$substitution->getStartsOn(), $substitution->getEndedOn()] as $day) {
+                if ($day !== null && $day > $from && $day <= $to) {
+                    $days[$day->format('Y-m-d')] = $day;
+                }
+            }
+        }
+        ksort($days);
+        $days = array_values($days);
+
+        $result = [];
+        $start  = null;
+        foreach ($days as $i => $day) {
+            $covered = isset(self::on($substitutions, $day)->absentIds()[self::idOf($absence->getTeacher())]);
+            if (!$covered) {
+                $start ??= $day;
+            }
+            $last = !isset($days[$i + 1]);
+            if ($start !== null && ($covered || $last)) {
+                $result[] = new UncoveredAbsence($absence, $start, $covered ? $day->modify('-1 day') : $to);
+                $start    = null;
+            }
+        }
+
+        return $result;
     }
 
     /** @return list<TeacherSubstitution> las que hace un docente, una por cada plaza que ocupa */

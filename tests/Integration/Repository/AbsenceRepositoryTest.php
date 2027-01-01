@@ -6,10 +6,16 @@ namespace App\Tests\Integration\Repository;
 
 use App\Entity\AcademicYear;
 use App\Entity\Absence;
+use App\Entity\Activity;
+use App\Entity\TeacherSubstitution;
+use App\Entity\TimeSlot;
 use App\Entity\EducationalCentre;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
 use App\Repository\AbsenceRepository;
+use App\Repository\ActivityRepository;
+use App\Service\AbsenceCover;
+use App\Service\UncoveredAbsence;
 use App\Tests\Integration\RepositoryTestCase;
 
 class AbsenceRepositoryTest extends RepositoryTestCase
@@ -80,12 +86,54 @@ class AbsenceRepositoryTest extends RepositoryTestCase
         self::assertCount(2, $this->repo->createFilteredQuery($year)->getResult());
         self::assertSame(
             [$open->getId()->toRfc4122()],
-            array_map(static fn (Absence $a): string => $a->getId()->toRfc4122(), $this->repo->findWithDatesForAcademicYear($year)),
+            array_map(static fn (UncoveredAbsence $a): string => $a->absence->getId()->toRfc4122(), $this->repo->findWithDatesForAcademicYear($year)),
         );
         self::assertSame(
             [$open->getTeacher()->getId()->toRfc4122()],
             array_map(static fn (Teacher $t): string => $t->getId()->toRfc4122(), $this->repo->findTeachersAbsentOn($year, new \DateTimeImmutable('2026-01-11'))),
         );
+    }
+
+    public function testTheDaysOfASubstitutionAreCoveredWithoutMarkingTheAbsence(): void
+    {
+        $year = $this->makeYear();
+        $ana  = $this->makeTeacher('ana.baja');
+        $nico = $this->makeTeacher('nico.sustituto');
+        $long = $this->makeAbsence($year, $ana, '2026-01-12', '2026-01-30');
+        $past = $this->makeAbsence($year, $ana, '2026-01-20', '2026-01-21');
+        $sick = $this->makeAbsence($year, $nico, '2026-01-22', '2026-01-22');
+        $slot = (new TimeSlot())->setAcademicYear($year)->setDayOfWeek(0)->setName('1ª')->setStartTime(new \DateTimeImmutable('08:00'))->setEndTime(new \DateTimeImmutable('09:00'));
+        $done = new TeacherSubstitution($year, $ana, $nico, new \DateTimeImmutable('2026-01-19'));
+        $done->end(new \DateTimeImmutable('2026-01-26'));
+        $this->persist($slot, $done);
+        foreach (['2026-01-12', '2026-01-19', '2026-01-26'] as $day) {
+            $this->persist((new Activity())->setAbsence($long)->setDate(new \DateTimeImmutable($day))->setTimeSlot($slot)->setDescription('Lectura'));
+        }
+        $this->flush();
+
+        // En el calendario sale hasta la víspera de que llegue el sustituto y desde que deja de estar.
+        self::assertSame(
+            ['2026-01-12..2026-01-18', '2026-01-26..2026-01-30', '2026-01-22..2026-01-22'],
+            array_map(static fn (UncoveredAbsence $a): string => $a->start->format('Y-m-d') . '..' . $a->end->format('Y-m-d'), $this->repo->findWithDatesForAcademicYear($year)),
+        );
+
+        $days  = array_map(static fn (string $d): \DateTimeImmutable => new \DateTimeImmutable($d), ['2026-01-16', '2026-01-19', '2026-01-22', '2026-01-26']);
+        $names = static fn (array $teachers): array => array_map(static fn (Teacher $t): string => implode('.', array_slice(explode('.', (string) $t->getUsername()), 0, 2)), $teachers);
+        $byDay = array_map($names, $this->repo->findTeachersAbsentOnDays($year, $days));
+        self::assertSame(['2026-01-16' => ['ana.baja'], '2026-01-19' => [], '2026-01-22' => ['nico.sustituto'], '2026-01-26' => ['ana.baja']], $byDay);
+        foreach ($days as $day) {
+            self::assertSame($byDay[$day->format('Y-m-d')], $names($this->repo->findTeachersAbsentOn($year, $day)));
+        }
+
+        $activities = self::getContainer()->get(ActivityRepository::class);
+        $count      = static fn (string $day): array => [
+            count($activities->findByAcademicYearAndDate($year, new \DateTimeImmutable($day))),
+            count($activities->findByTimeSlotAndDate($slot, new \DateTimeImmutable($day))),
+        ];
+        self::assertSame([[1, 1], [0, 0], [1, 1]], array_map($count, ['2026-01-12', '2026-01-19', '2026-01-26']));
+
+        $cover = self::getContainer()->get(AbsenceCover::class);
+        self::assertSame([false, true, false], array_map($cover->isCovered(...), [$long, $past, $sick]));
     }
 
     public function testAbsentTeachersForSeveralDaysMatchTheOneDayQueryForEachDay(): void
@@ -149,8 +197,8 @@ class AbsenceRepositoryTest extends RepositoryTestCase
         $results = $this->repo->findWithDatesForAcademicYear($yearA);
 
         self::assertCount(2, $results);
-        self::assertSame($earlier->getId()->toRfc4122(), $results[0]->getId()->toRfc4122());
-        self::assertSame($later->getId()->toRfc4122(), $results[1]->getId()->toRfc4122());
+        self::assertSame($earlier->getId()->toRfc4122(), $results[0]->absence->getId()->toRfc4122());
+        self::assertSame($later->getId()->toRfc4122(), $results[1]->absence->getId()->toRfc4122());
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

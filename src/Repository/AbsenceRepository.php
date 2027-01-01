@@ -8,8 +8,9 @@ use App\Entity\AcademicYear;
 use App\Entity\Absence;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
-use App\Service\SubstitutionStacks;
 use App\Service\DateInput;
+use App\Service\SubstitutionStacks;
+use App\Service\UncoveredAbsence;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query;
@@ -37,9 +38,9 @@ class AbsenceRepository extends ServiceEntityRepository
     }
 
     /**
-     * Las ausencias del curso para el calendario. Las que tienen docente sustituto/a no se muestran.
+     * Las ausencias del curso para el calendario: los días en que no hay quien sustituya al docente.
      *
-     * @return list<Absence>
+     * @return list<UncoveredAbsence>
      */
     public function findWithDatesForAcademicYear(AcademicYear $year): array
     {
@@ -53,12 +54,13 @@ class AbsenceRepository extends ServiceEntityRepository
             ->orderBy('a.startDate', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
+        $substitutions = $this->substitutionsOf($year);
 
-        return $result;
+        return array_merge(...array_map(static fn (Absence $a): array => SubstitutionStacks::uncovered($substitutions, $a), $result));
     }
 
     /**
-     * Lo mismo que {@see findTeachersAbsentOn()} para varios días a la vez, con una sola consulta en vez de dos
+     * Lo mismo que {@see findTeachersAbsentOn()} para varios días a la vez, con dos consultas en total en vez de tres
      * por día. La clave de cada entrada es el día en formato Y-m-d; los días sin ausencias llevan una lista vacía.
      *
      * @param list<\DateTimeImmutable> $days
@@ -78,7 +80,7 @@ class AbsenceRepository extends ServiceEntityRepository
         $first = min($days);
         $last  = max($days);
 
-        // Una sola consulta: las ausencias del rango con su docente cargado, ya ordenadas por nombre.
+        // Las ausencias del rango con su docente cargado, ya ordenadas por nombre.
         /** @var list<Absence> $absences */
         $absences = $this->createQueryBuilder('a')
             ->addSelect('t')
@@ -95,7 +97,11 @@ class AbsenceRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        $seen = [];
+        $substitutions = $this->substitutionsOf($year);
+        $seen          = [];
+        foreach ($days as $day) {
+            $seen[$day->format('Y-m-d')] = SubstitutionStacks::on($substitutions, $day)->absentIds();
+        }
         foreach ($absences as $absence) {
             $teacher = $absence->getTeacher();
             foreach ($days as $day) {
@@ -111,7 +117,8 @@ class AbsenceRepository extends ServiceEntityRepository
     }
 
     /**
-     * El profesorado ausente un día, sin las ausencias que tienen docente sustituto/a (están cubiertas).
+     * El profesorado ausente un día, sin quienes tienen docente sustituto/a (porque lo dice su ausencia o porque hay una
+     * sustitución en curso).
      *
      * @return list<Teacher>
      */
@@ -145,8 +152,15 @@ class AbsenceRepository extends ServiceEntityRepository
             ->addOrderBy('t.name.firstName', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
+        $substituted = SubstitutionStacks::on($this->substitutionsOf($year), $date)->absentIds();
 
-        return $result;
+        return array_values(array_filter($result, static fn (Teacher $t): bool => !isset($substituted[$t->getId()->toRfc4122()])));
+    }
+
+    /** @return list<TeacherSubstitution> */
+    private function substitutionsOf(AcademicYear $year): array
+    {
+        return $this->getEntityManager()->getRepository(TeacherSubstitution::class)->findByAcademicYear($year);
     }
 
     /**
@@ -171,8 +185,7 @@ class AbsenceRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        $substitutions = $this->getEntityManager()->getRepository(TeacherSubstitution::class)->findByAcademicYear($year);
-        $result        = SubstitutionStacks::on($substitutions, $date)->absentIds();
+        $result = SubstitutionStacks::on($this->substitutionsOf($year), $date)->absentIds();
         foreach ($rows as $row) {
             if ($row['id'] instanceof \Symfony\Component\Uid\Uuid) {
                 $result[$row['id']->toRfc4122()] = true;

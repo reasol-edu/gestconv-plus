@@ -177,6 +177,9 @@ inside a transaction with a pessimistic lock on the year.
   so the earlier guard shifts still count for the holder and calling `start()` again doesn't give it back (it returns how many
   things as `withheld`). What the substitute no longer has is worked out by comparing it with their current assignments.
 - `changeStart()` corrects the date without touching any assignment. `breakdown()` feeds the «Gestionar sustitución» page.
+- **A substituted teacher counts as covered on those days**, whatever the absence's `hasSubstitute` says: `AbsenceRepository` and
+  `ActivityRepository` leave them out day by day, the calendar gets `UncoveredAbsence` stretches, and `AbsenceCover` (Twig:
+  `absence_covered()`) says whether a whole absence is covered. Don't check `hasSubstitute()` on its own.
 - **After waiting for the lock, check the year is still the active one** (`EducationalCentreRepository::isActiveYear()`, which
   asks the database): the entity in memory was read before waiting.
 - **Whatever deletes a teacher must end their open substitutions first** (`TeacherController::endSubstitutionsOf()`): the row,

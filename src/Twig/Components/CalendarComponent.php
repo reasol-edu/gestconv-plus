@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Twig\Components;
 
 use App\Entity\AcademicYear;
-use App\Entity\Absence;
 use App\Entity\EducationalCentre;
 use App\Entity\Sanction;
 use App\Entity\SchoolEvent;
@@ -20,6 +19,7 @@ use App\Service\FeatureToggle;
 use App\Service\GroupColorPalette;
 use App\Service\NonWorkingDayChecker;
 use App\Service\TenantContext;
+use App\Service\UncoveredAbsence;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -51,7 +51,7 @@ class CalendarComponent extends AbstractCalendarComponent
     #[LiveProp]
     public array $hiddenTypes = [];
 
-    /** @var list<Sanction|Absence|SchoolEvent>|null */
+    /** @var list<Sanction|UncoveredAbsence|SchoolEvent>|null */
     private ?array $itemsCache = null;
 
     public function __construct(
@@ -121,11 +121,11 @@ class CalendarComponent extends AbstractCalendarComponent
         );
     }
 
-    private static function typeOf(Sanction|Absence|SchoolEvent $item): string
+    private static function typeOf(Sanction|UncoveredAbsence|SchoolEvent $item): string
     {
         return match (true) {
             $item instanceof Sanction => 'sanction',
-            $item instanceof Absence  => 'absence',
+            $item instanceof UncoveredAbsence  => 'absence',
             default                   => 'event',
         };
     }
@@ -149,14 +149,14 @@ class CalendarComponent extends AbstractCalendarComponent
         }
         $items = array_values(array_filter(
             $this->getItemsForYear($centre, $academicYear),
-            static fn (Sanction|Absence|SchoolEvent $item): bool => !in_array(self::typeOf($item), $hidden, true),
+            static fn (Sanction|UncoveredAbsence|SchoolEvent $item): bool => !in_array(self::typeOf($item), $hidden, true),
         ));
 
         return $this->gridBuilder->build(
             $this->year,
             $this->month,
             $items,
-            function (Sanction|Absence|SchoolEvent $item): ?array {
+            function (Sanction|UncoveredAbsence|SchoolEvent $item): ?array {
                 if ($item instanceof Sanction) {
                     $start = $item->getEffectiveFrom();
 
@@ -166,11 +166,11 @@ class CalendarComponent extends AbstractCalendarComponent
                         'end'   => $item->getEffectiveTo() ?? $start,
                     ];
                 }
-                if ($item instanceof Absence) {
+                if ($item instanceof UncoveredAbsence) {
                     return [
-                        'id'    => 'absence-' . $item->getId()->toRfc4122(),
-                        'start' => $item->getStartDate(),
-                        'end'   => $item->getEndDate(),
+                        'id'    => 'absence-' . $item->absence->getId()->toRfc4122() . '-' . $item->start->format('Ymd'),
+                        'start' => $item->start,
+                        'end'   => $item->end,
                     ];
                 }
 
@@ -180,7 +180,7 @@ class CalendarComponent extends AbstractCalendarComponent
                     'end'   => $item->getDate(),
                 ];
             },
-            function (Sanction|Absence|SchoolEvent $item): array {
+            function (Sanction|UncoveredAbsence|SchoolEvent $item): array {
                 if ($item instanceof Sanction) {
                     $group = $item->getGroup();
 
@@ -191,9 +191,9 @@ class CalendarComponent extends AbstractCalendarComponent
                         'icon'    => 'heroicons:exclamation-triangle',
                     ];
                 }
-                if ($item instanceof Absence) {
+                if ($item instanceof UncoveredAbsence) {
                     return [
-                        'label'   => $item->getTeacher()->getName()->full(),
+                        'label'   => $item->absence->getTeacher()->getName()->full(),
                         'details' => '',
                         'color'   => $this->colorPalette->fromHex(self::ABSENCE_COLOR),
                         'icon'    => 'heroicons:user-circle',
@@ -216,7 +216,7 @@ class CalendarComponent extends AbstractCalendarComponent
     }
 
     /**
-     * @return list<Sanction|Absence|SchoolEvent>
+     * @return list<Sanction|UncoveredAbsence|SchoolEvent>
      */
     private function getItemsForYear(EducationalCentre $centre, AcademicYear $academicYear): array
     {

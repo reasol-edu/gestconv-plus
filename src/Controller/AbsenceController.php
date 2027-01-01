@@ -19,6 +19,7 @@ use App\Repository\GuardCoverageRepository;
 use App\Repository\TeacherRepository;
 use App\Repository\TimeSlotRepository;
 use App\Security\Voter\AbsenceVoter;
+use App\Service\AbsenceCover;
 use App\Service\ActivityLogService;
 use App\Service\AttachmentDownloadResponder;
 use App\Service\NonWorkingDayChecker;
@@ -73,6 +74,7 @@ class AbsenceController extends AbstractController
         private readonly AttachmentDownloadResponder $downloadResponder,
         private readonly NonWorkingDayChecker $nonWorkingDayChecker,
         private readonly ClockInterface $clock,
+        private readonly AbsenceCover $absenceCover,
         private readonly UploadLimits $uploadLimits,
     ) {}
 
@@ -346,7 +348,7 @@ class AbsenceController extends AbstractController
         $this->denyIfViewingPastYear($centre);
 
         // Con docente sustituto/a la ausencia está cubierta: no se piden tareas.
-        if ($absence->hasSubstitute()) {
+        if ($this->absenceCover->isCovered($absence)) {
             $this->addFlash('error', $this->t('activity.error.has_substitute'));
 
             return $this->redirectToRoute('app_absences_show', ['id' => $id]);

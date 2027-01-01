@@ -7,7 +7,9 @@ namespace App\Repository;
 use App\Entity\AcademicYear;
 use App\Entity\Activity;
 use App\Entity\EducationalCentre;
+use App\Entity\TeacherSubstitution;
 use App\Entity\TimeSlot;
+use App\Service\SubstitutionStacks;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -59,6 +61,7 @@ class ActivityRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
+        $activities = $this->withoutSubstituted($activities, $year, $date);
         $this->preloadAttachments($activities);
 
         return $activities;
@@ -136,7 +139,25 @@ class ActivityRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        return $result;
+        return $this->withoutSubstituted($result, $slot->getAcademicYear(), $date);
+    }
+
+    /**
+     * Quita las de quienes ese día tienen una sustitución en curso: la clase la da el sustituto/a.
+     *
+     * @param list<Activity> $activities
+     *
+     * @return list<Activity>
+     */
+    private function withoutSubstituted(array $activities, AcademicYear $year, \DateTimeImmutable $date): array
+    {
+        if ($activities === []) {
+            return [];
+        }
+        $substitutions = $this->getEntityManager()->getRepository(TeacherSubstitution::class)->findByAcademicYear($year);
+        $substituted   = SubstitutionStacks::on($substitutions, $date)->absentIds();
+
+        return array_values(array_filter($activities, static fn (Activity $a): bool => !isset($substituted[$a->getAbsence()->getTeacher()->getId()->toRfc4122()])));
     }
 
     /** @return Activity[] */
